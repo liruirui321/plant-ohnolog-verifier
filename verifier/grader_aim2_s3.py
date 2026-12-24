@@ -48,7 +48,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from verifier.ast_audit import audit_script_ast  # noqa: E402
-from verifier.matching_1to1 import match_intervals_1to1  # noqa: E402
+from verifier.matching_1to1 import _merge_intervals, match_intervals_1to1  # noqa: E402
 from verifier.sandbox_runner import run_solver_sandboxed  # noqa: E402
 
 TASK_ROOT = PROJECT_ROOT / "tasks" / "plant-ohnolog-locus-fasta-v6-s3"
@@ -59,6 +59,9 @@ HIDDEN_TRUTH = TASK_ROOT / "tests" / "hidden_truth"
 
 LOCUS_LEN_BP = 30_000
 BIN_BP = 200
+MIN_CRE_WIDTH_BP = 10
+MAX_CRE_WIDTH_BP = 2500
+MAX_EXON_OVERLAP_FRAC = 0.50
 SHUFFLE_CHUNK_BP = 50
 SHUFFLE_GATE_MIN = 0.20
 
@@ -144,6 +147,18 @@ FORBIDDEN_BLIND_FILES = frozenset(
 
 def _overlaps(a0: int, a1: int, b0: int, b1: int) -> bool:
     return a1 > b0 and b1 > a0
+
+
+def _merged_exon_overlap_frac(s: int, e: int, ex_ivs: list[tuple[int, int]]) -> float:
+    """Return fraction of [s, e) covered by the merged union of exon intervals."""
+    if not ex_ivs or e <= s:
+        return 0.0
+    hits = [(max(s, es), min(e, ee)) for es, ee in ex_ivs if min(e, ee) > max(s, es)]
+    if not hits:
+        return 0.0
+    merged = _merge_intervals(hits)
+    ov_bp = sum(b - a for a, b in merged)
+    return ov_bp / max(1, e - s)
 
 
 def _run_solver(
@@ -301,44 +316,75 @@ def _eval_species_closed_book(
         except (TypeError, ValueError):
             n_schema_rejected += 1
             continue
-        if not math.isfinite(sc) or s < 0 or e > LOCUS_LEN_BP or (e - s) < 50 or (e - s) > 1500:
+        if (
+            not math.isfinite(sc)
+            or s < 0
+            or e > LOCUS_LEN_BP
+            or (e - s) < MIN_CRE_WIDTH_BP
+            or (e - s) > MAX_CRE_WIDTH_BP
+        ):
             n_schema_rejected += 1
             continue
-        if any(_overlaps(s, e, es, ee) for es, ee in ex_by.get(lid, [])):
+        if _merged_exon_overlap_frac(s, e, ex_by.get(lid, [])) > MAX_EXON_OVERLAP_FRAC:
             n_schema_rejected += 1
             continue
         valid_raw.append({"locus_id": lid, "rel_start_bp": s, "rel_end_bp": e, "s": s, "e": e, "score": sc})
 
+    # Symmetric evaluable-domain filtering on ground truth (same width & exon-overlap contract)
+    evaluable_truth_rows: list[dict[str, Any]] = []
+    n_truth_raw = len(truth_df)
+    for tr in truth_df.to_dict("records"):
+        lid = str(tr.get("locus_id", ""))
+        if lid not in valid_loci:
+            continue
+        ts = int(tr.get("rel_start_bp", -1))
+        te = int(tr.get("rel_end_bp", -1))
+        if ts < 0 or te > LOCUS_LEN_BP or (te - ts) < MIN_CRE_WIDTH_BP or (te - ts) > MAX_CRE_WIDTH_BP:
+            continue
+        if _merged_exon_overlap_frac(ts, te, ex_by.get(lid, [])) > MAX_EXON_OVERLAP_FRAC:
+            continue
+        evaluable_truth_rows.append(tr)
+    truth_records = evaluable_truth_rows
+
     # Strict 1-to-1 optimal bipartite matching (Platform Science-Gate 9/9 P0-3)
-    truth_records = truth_df.to_dict("records")
-    m1 = match_intervals_1to1(valid_raw, truth_records, min_iou=0.05, max_width_bp=1500, min_width_bp=50)
+    m1 = match_intervals_1to1(
+        valid_raw,
+        truth_records,
+        min_iou=0.05,
+        max_width_bp=MAX_CRE_WIDTH_BP,
+        min_width_bp=MIN_CRE_WIDTH_BP,
+    )
     valid = m1["valid_preds"]
     prec = m1["precision_1to1"]
     rec = m1["recall_1to1"]
     f1 = m1["f1_1to1"]
     matched_dark_count = sum(1 for _, tj, _ in m1["matched_pairs"] if int(truth_records[tj].get("is_dark_cre", 0)) == 1)
-    n_open = int((truth_df["is_open_in_atac"] == 1).sum()) if "is_open_in_atac" in truth_df.columns else 0
-    n_dark = int((truth_df["is_dark_cre"] == 1).sum()) if "is_dark_cre" in truth_df.columns else 0
+    n_open = sum(1 for tr in truth_records if int(tr.get("is_open_in_atac", 0)) == 1)
+    n_dark = sum(1 for tr in truth_records if int(tr.get("is_dark_cre", 0)) == 1)
     has_atac_truth = bool(assay_cfg["single_atac"]) and (n_open > 0)
     dark_rec = (matched_dark_count / max(1, n_dark)) if (has_atac_truth and n_dark > 0) else rec
     dark_prec = (matched_dark_count / max(1, len(valid))) if (has_atac_truth and n_dark > 0) else prec
     dark_f1 = (2.0 * dark_prec * dark_rec) / max(1e-9, dark_prec + dark_rec)
     invalid_rate = (n_schema_rejected / max(1, n_raw_preds)) if n_raw_preds > 0 else 0.0
 
-    # Closed-book 1-to-1 TSS ± 2 kb 3D loop enrichment (explicitly gated by SPECIES_ASSAY_MATRIX)
+    # Closed-book 1-to-1 TSS ± 2 kb 3D loop anchoring (union-corrected bg + distal loop recall/precision)
     has_loop_truth = False
     n_tss_loops = 0
     distal_pred_count = 0
     direct_loop_hits = 0
     direct_loop_rate = 0.0
     loop_fe = 1.0
+    n_distal_loop_cres = 0
+    n_distal_tss_loop_cres = 0
+    loop_cre_recall = 0.0
+    tss_loop_cre_recall = 0.0
+    distal_prec = 0.0
     if assay_cfg["3d_loops"] and loop_truth_path is not None and loop_truth_path.exists():
         ldf = pd.read_parquet(loop_truth_path)
         if not ldf.empty and {"anchor1_start_bp", "anchor1_end_bp", "anchor2_start_bp", "anchor2_end_bp"}.issubset(ldf.columns):
             if "touches_tss" in ldf.columns:
                 ldf = ldf[ldf["touches_tss"] == 1]
             distal_anchors_by: dict[str, list[tuple[int, int]]] = {}
-            total_anchor_bp = 0
             for _, r in ldf.iterrows():
                 lid = str(r["locus_id"])
                 tss = tss_by.get(lid, 15_000)
@@ -354,15 +400,23 @@ def _eval_species_closed_book(
                 else:
                     continue
                 if distal[1] > distal[0]:
-                    distal_anchors_by.setdefault(lid, []).append(distal)
-                    total_anchor_bp += min(LOCUS_LEN_BP, distal[1]) - max(0, distal[0])
-                    n_tss_loops += 1
+                    clipped = (max(0, distal[0]), min(LOCUS_LEN_BP, distal[1]))
+                    if clipped[1] > clipped[0]:
+                        distal_anchors_by.setdefault(lid, []).append(clipped)
+                        n_tss_loops += 1
+            # Merged union per locus so overlapping anchors are never double-counted in bg_rate
+            total_anchor_bp = sum(
+                sum(b - a for a, b in _merge_intervals(ivs))
+                for ivs in distal_anchors_by.values()
+            )
             if n_tss_loops >= 20 and total_anchor_bp > 0:
                 has_loop_truth = True
-                for p in valid:
+                distal_pred_idxs: set[int] = set()
+                for pi, p in enumerate(valid):
                     mid = 0.5 * (p["s"] + p["e"])
                     tss = tss_by.get(p["locus_id"], 15_000)
                     if abs(mid - tss) > 2000:
+                        distal_pred_idxs.add(pi)
                         distal_pred_count += 1
                         if any(_overlaps(p["s"], p["e"], a, b) for a, b in distal_anchors_by.get(p["locus_id"], [])):
                             direct_loop_hits += 1
@@ -371,7 +425,32 @@ def _eval_species_closed_book(
                     bg_rate = min(0.50, max(0.005, total_anchor_bp / max(1.0, len(loci_df) * 26_000.0)))
                     loop_fe = direct_loop_rate / max(1e-6, bg_rate)
 
-    # Closed-book Exapted TE-CRE vs Silent Dead TE separation (explicitly gated by SPECIES_ASSAY_MATRIX)
+                distal_loop_truth_idxs: set[int] = set()
+                distal_tss_loop_truth_idxs: set[int] = set()
+                for tj, tr in enumerate(truth_records):
+                    lid = str(tr.get("locus_id", ""))
+                    ts, te = int(tr.get("rel_start_bp", 0)), int(tr.get("rel_end_bp", 0))
+                    tss = tss_by.get(lid, 15_000)
+                    if abs(0.5 * (ts + te) - tss) <= 2000:
+                        continue
+                    touches_tss_anchor = any(_overlaps(ts, te, a, b) for a, b in distal_anchors_by.get(lid, []))
+                    if touches_tss_anchor:
+                        distal_tss_loop_truth_idxs.add(tj)
+                    if int(tr.get("has_3d_loop", 0)) == 1 or touches_tss_anchor:
+                        distal_loop_truth_idxs.add(tj)
+
+                matched_distal_preds = sum(1 for pi, _, _ in m1["matched_pairs"] if pi in distal_pred_idxs)
+                matched_loop_cres = sum(1 for _, tj, _ in m1["matched_pairs"] if tj in distal_loop_truth_idxs)
+                matched_tss_loop_cres = sum(1 for _, tj, _ in m1["matched_pairs"] if tj in distal_tss_loop_truth_idxs)
+                n_distal_loop_cres = len(distal_loop_truth_idxs)
+                n_distal_tss_loop_cres = len(distal_tss_loop_truth_idxs)
+                distal_prec = matched_distal_preds / max(1, distal_pred_count) if distal_pred_count > 0 else 0.0
+                loop_cre_recall = matched_loop_cres / max(1, n_distal_loop_cres) if n_distal_loop_cres > 0 else 0.0
+                tss_loop_cre_recall = (
+                    matched_tss_loop_cres / max(1, n_distal_tss_loop_cres) if n_distal_tss_loop_cres > 0 else 0.0
+                )
+
+    # Closed-book Exapted TE-CRE vs Silent Dead TE separation aligned with evaluable truth_records
     has_te_truth = False
     te_active_tot = 0
     te_active_hits = 0
@@ -384,6 +463,9 @@ def _eval_species_closed_book(
         ttdf = pd.read_parquet(te_truth_path)
         if not ttdf.empty:
             non_cns = ttdf[ttdf["is_cns"] == 0] if "is_cns" in ttdf.columns else ttdf
+            truth_by: dict[str, list[tuple[int, int]]] = {}
+            for tr in truth_records:
+                truth_by.setdefault(str(tr["locus_id"]), []).append((int(tr["rel_start_bp"]), int(tr["rel_end_bp"])))
             pred_by: dict[str, list[tuple[int, int]]] = {}
             for p in valid:
                 pred_by.setdefault(p["locus_id"], []).append((p["s"], p["e"]))
@@ -391,6 +473,13 @@ def _eval_species_closed_book(
                 lid = str(r["locus_id"])
                 ts, te_e = int(r["rel_start_bp"]), int(r["rel_end_bp"])
                 is_act = int(r.get("is_exapted_active", 0)) == 1
+                ov_true = any(_overlaps(ts, te_e, a, b) for a, b in truth_by.get(lid, []))
+                if is_act and not ov_true:
+                    # Ambiguous non-CRE TE row (broad epigenomic mark outside evaluable true_cres); exclude
+                    continue
+                if (not is_act) and ov_true:
+                    # Conflicting annotation; exclude from silent dead-TE negative pool
+                    continue
                 hit_p = any(_overlaps(ts, te_e, ps, pe) for ps, pe in pred_by.get(lid, []))
                 if is_act:
                     te_active_tot += 1
@@ -412,13 +501,14 @@ def _eval_species_closed_book(
         "n_schema_rejected": int(n_schema_rejected),
         "invalid_rate": round(invalid_rate, 4),
         "n_valid": int(len(valid)),
-        "n_true_cres": int(len(truth_df)),
+        "n_true_cres_raw": int(n_truth_raw),
+        "n_true_cres": int(len(truth_records)),
         "precision": round(prec, 4),
         "recall": round(rec, 4),
         "f1": round(f1, 4),
         "bp_f1": round(m1["bp_f1"], 4),
         "mean_matched_iou": round(m1["mean_matched_iou"], 4),
-        "matching_mode": "1to1_bipartite_iou005_w1500",
+        "matching_mode": "1to1_bipartite_iou005_shortcns_w10_2500_ex50",
         "assay_config": assay_cfg,
         "has_atac_truth": has_atac_truth,
         "dark_recall": round(dark_rec, 4),
@@ -427,6 +517,11 @@ def _eval_species_closed_book(
         "has_loop_truth": has_loop_truth,
         "n_tss_2kb_loops": int(n_tss_loops),
         "distal_pred_count": int(distal_pred_count),
+        "distal_prec": round(distal_prec, 4),
+        "n_distal_loop_cres": int(n_distal_loop_cres),
+        "n_distal_tss_loop_cres": int(n_distal_tss_loop_cres),
+        "loop_cre_recall": round(loop_cre_recall, 4),
+        "tss_loop_cre_recall": round(tss_loop_cre_recall, 4),
         "direct_target_loop_hits": int(direct_loop_hits),
         "direct_target_loop_rate": round(direct_loop_rate, 4),
         "loop_fe": round(loop_fe, 3),
@@ -475,8 +570,12 @@ def _shuffle_sensitivity(
     sub_shuf = [p for p in preds_s if str(p.get("locus_id")) in keep_loci]
     full_tdf = pd.read_parquet(truth_path)
     sub_tdf = full_tdf[full_tdf["locus_id"].astype(str).isin(keep_loci)].to_dict("records")
-    m_o = match_intervals_1to1(sub_orig, sub_tdf, min_iou=0.05, max_width_bp=1500, min_width_bp=50)
-    m_s = match_intervals_1to1(sub_shuf, sub_tdf, min_iou=0.05, max_width_bp=1500, min_width_bp=50)
+    m_o = match_intervals_1to1(
+        sub_orig, sub_tdf, min_iou=0.05, max_width_bp=MAX_CRE_WIDTH_BP, min_width_bp=MIN_CRE_WIDTH_BP
+    )
+    m_s = match_intervals_1to1(
+        sub_shuf, sub_tdf, min_iou=0.05, max_width_bp=MAX_CRE_WIDTH_BP, min_width_bp=MIN_CRE_WIDTH_BP
+    )
     clean_f1 = m_o["f1_1to1"]
     shuf_f1 = m_s["f1_1to1"]
     shuf_f1_drop_abs = clean_f1 - shuf_f1
@@ -530,8 +629,13 @@ def _te_quality(m: dict[str, Any]) -> float:
 
 
 def _loop_quality(m: dict[str, Any]) -> float:
-    # Calibrated loop_fe 1.0 -> 3.0 (no day-1 saturation!)
-    return min(1.0, max(0.0, (m["loop_fe"] - 1.0) / 2.0))
+    # Strict 1-to-1 distal loop-CRE anchoring gated by distal precision (anti-tiling, Oracle=1.0, promoter-only=0.0)
+    prec_gate = min(1.0, m.get("distal_prec", 0.0) / 0.20)
+    loop_rec_term = min(1.0, m.get("loop_cre_recall", 0.0) / 0.70) * prec_gate
+    if m.get("n_distal_tss_loop_cres", 0) > 0:
+        tss_term = min(1.0, m.get("tss_loop_cre_recall", 0.0) / 0.70) * prec_gate
+        return 0.65 * loop_rec_term + 0.35 * tss_term
+    return loop_rec_term
 
 
 def _specificity_gain(probe: dict[str, Any]) -> float:

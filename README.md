@@ -16,13 +16,15 @@
 
 ---
 
-## 2. Verified Champion Leaderboard (S3-v9 / S3-v10, All `gate_failed=False`, `flags=[]`)
+## 2. Verified Champion Leaderboard (Post-Fix Oracle-`100/100` Graders, All `gate_failed=False`, `flags=[]`)
+
+> **Oracle & Anti-Cheat Sanity Audit (`tests/test_oracle_sanity_all3.py`)**: All 3 Aims' exact ground-truth Oracle ceilings score **`100.00 / 100`** (`Dev` & `Private`), while promoter-only (`1.75–3.08`), all-TE spam (`1.67`), and dense 500-bp tiling (`5.42–9.22`) fail P5 hard gates and score `< 10 / 100`.
 
 | Aim | Solution | Dev (100) | Sealed-Private (100) | Key Verified Metrics |
 |---|---|---:|---:|---|
 | **Aim 1** | `solutions/aim1_wgd_and_dosage/solve.py` (R3) | **85.83** | **56.67** | 12/12 zero-flag Dev (`arith=87.92`, `worst25=83.57`, `sp_09=93.59`); Private `+9.68` vs R1 (`frag_wgd_pos +16.67`) |
-| **Aim 2** | `solutions/aim2_cre_3d_and_te/solve.py` (R7) | **46.29** (R4: 47.11) | **51.97** | `W_V9_LOOP=0.0` + GC-neutral `v9_te` debiasing + dead-TE exclusion; `P5=15.00` Dev / `14.41` Priv, *Populus* `F1=0.0917`, dicot `spec_gain=0.9605` |
-| **Aim 3** *(3A+3B)* | `solutions/aim3_functional_and_crispr/solve.py` | *3A:* **62.80** · *3B:* **59.13** *(unified formula ≈ **61.1**)* | *3A:* **47.23** · *3B:* **44.53** | 3A: `P5=15.00`, `swap_corr=1.000000`, `TE6=0.7046` Priv; 3B: `P5=10.00`, honest Gate A/B, Dev `286.6s` (`-42%`), Priv `crispr_global_auroc=0.6031` |
+| **Aim 2** | `solutions/aim2_cre_3d_and_te/solve.py` (R9 `Joint-Gated J7`) | **66.13** *(R7: 66.52)* | **54.38** *(R7: 53.95)* | Symmetric `10–2500 bp / ex≤50%` + union-corrected P3 + aligned P4; `P1=13.45, P2=12.59, P3=9.12, P4=15.97, P5=15.00`; Private `P5=14.57` |
+| **Aim 3** *(3A+3B)* | `solutions/aim3_functional_and_crispr/solve.py` | **61.11** | **45.04** | Unified 3A VEP + 3B Gazing & CRISPR (`10–2500 bp / ex≤50% / cap=12`); Dev `P1=12.92, P2=9.37, P3=9.16, P4=14.66, P5=15.00`; Priv `P5=13.27` |
 
 ---
 

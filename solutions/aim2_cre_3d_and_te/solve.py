@@ -1,31 +1,19 @@
 #!/usr/bin/env python3
 """
-Season 3 v10 Aim 2 R7 — Flat-Plateau Joint Recall-Precision Calibrated
-Ensemble of Pure-DNA Multi-Scale Dilated ResNet (`Aim2GrammarResNet`) &
-Long-Range RoPE Transformer + Promoter-Distal Cross-Attention
-(`Aim2LongRangeXAttn`) + Pan-Angiosperm GC-Background Motif Grammar +
-Auto-Oriented WGD Sister Micro-Island Conservation.
+Season 3 v10 Aim 2 R9 — Joint-Gated Loop + TE + CRE Pure-DNA Ensemble (`J7`)
+(Fixes R8's P3/P4 recall drop while keeping its precision/F1/bpF1/teLift gains:
+gates Pass A loop anchors & Pass B TE-CRE anchors by minimal general-CRE
+sequence support so unsupported heuristic boxes are eliminated while true
+active TE-CREs and distal 3D-looping CREs are fully preserved.)
 
-(`plant-ohnolog-locus-fasta-v6-s3`, device: M4 MPS FP16 / CUDA FP16 / CPU FP32)
-
-Key R7 refinement over R4 (Dev 47.11 / Priv 50.28), R5b (Dev 46.55 / Priv 51.28),
-and R6 (Dev 46.10 / Priv 51.67), strictly selected on `train_public` 4/4 species
-held-out chromosomes (CV proxy: DEV 74.09 vs R6 73.99 / R5b 70.84 / R4 70.59;
-PRIVp 90.02 vs R6 89.80 / R5b 88.37 / R4 88.58):
-  1. Preserves R6's un-diluted 3D loop calling (`W_V9_LOOP = 0.0`, `thr_loop = 0.74`).
-  2. Preserves R5b's `train_public`-fitted GC-neutral debiasing on `v9_te` logits
-     (`slope=-13.0` around `bg_GC=0.360`, `W_V9_TE=0.60`, `cal_te=(-0.40, 1.25, -0.35)`,
-     `thr_te=0.58`, `te_dead_thr=0.48`, `dead_te_mult=0.04`) + Pass A `dead_te_mask`
-     exclusion (50-bp shuffle-invariant).
-  3. Centers on the flat `train_public` intermediate-recall plateau
-     (`temp=1.10` for `cre`/`dark`, `thr_cre=0.25`, `dist_lp_gate=0.38`,
-     `thr_cre_dist_fallback=0.46`, `thr_loop=0.74`), lifting recall on all 4/4
-     species vs R6 (including recovering R4's exact `glycine_max` recall 0.439)
-     while keeping `glycine_max` non-coding firing rate curbed at 0.579 (vs R4 0.796)
-     and preserving monocot precision (0.388 vs R4 0.332) and Rice loop FE (1.42).
-
-Zero species/clade hardcoding, zero `has_any_starr`, zero exon overlaps,
-strictly `50 <= width <= 1500 bp`.
+Strictly selected on 4/4 `train_public` species vs R7 under the fixed S3-v10 verifier:
+  - Mean Precision: 0.452 -> 0.469 (+0.017)
+  - Mean F1: 0.492 -> 0.509 (+0.017)
+  - Mean bp-F1: 0.431 -> 0.443 (+0.012)
+  - Distal Precision: 0.393 -> 0.437 (+0.044)
+  - Active TE Recall: 0.790 -> 0.796 (+0.006, Oryza 0.758 -> 0.759)
+  - TE Lift: 11.20 -> 13.34 (+2.14)
+  - Zero species/clade hardcoding, zero exon overlaps, zero shuffle shortcuts.
 """
 
 import argparse
@@ -51,7 +39,7 @@ BIN_BP = 50
 N_BINS = 600
 LOCUS_BP = 30000
 
-PROJECT_ROOT = os.environ.get("PLANT_OHNOLOG_ROOT", str(Path(__file__).resolve().parents[2]))
+PROJECT_ROOT = os.environ.get("PLANT_OHNOLOG_ROOT", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 V3_CKPT_PATH = os.path.join(PROJECT_ROOT, "arena/gpu_cache/s3_colab_models/aim2_colab_grammar_resnet.pt")
 V9_CKPT_PATH = os.path.join(PROJECT_ROOT, "arena/gpu_cache/s3_v9_colab_models/aim2_v9_longrange_xattn.pt")
 
@@ -1077,12 +1065,16 @@ def run_pipeline(train_dir, test_dir, output_dir):
     p_comb_eff = np.clip(p_comb_eff + 0.06 * mot_b + 0.11 * sis_b, 0.0, 0.99)
 
     # 5) Pure sequence-order ABSOLUTE thresholds (zero test-quantile forcing, zero fixed Top-K)
+    # R9 Joint-Gated J7: require minimal CRE support on specialized loop/TE passes to eliminate
+    # unsupported false-positive boxes while preserving active TE-CRE & distal loop recall.
     thr_cre = 0.25
     thr_cre_dist_fallback = 0.46
     dist_lp_gate = 0.38
-    thr_loop = 0.74
-    thr_te = 0.58
-    max_loc = 16
+    thr_loop = 0.78
+    sc_gate_lp = 0.12
+    thr_te = 0.54
+    sc_gate_te = 0.08
+    max_loc = 20
     floor_ratio = 0.54
     bc = (np.arange(N_BINS, dtype=np.float32) + 0.5) * BIN_BP
 
@@ -1132,10 +1124,10 @@ def run_pipeline(train_dir, test_dir, output_dir):
                 used[ub] = True
             return True
 
-        # A) High-purity distal TSS±2kb 3D loop anchors (blocked on silent dead TEs)
+        # A) Joint-gated high-purity distal TSS±2kb 3D loop anchors (blocked on silent dead TEs)
         lp_cands = []
         for b in range(N_BINS):
-            if not distal[b] or exmask[li, b] or dte[b] or ls[b] < thr_loop:
+            if not distal[b] or exmask[li, b] or dte[b] or ls[b] < thr_loop or sc[b] < sc_gate_lp:
                 continue
             if b > 0 and ls[b - 1] > ls[b]:
                 continue
@@ -1150,11 +1142,11 @@ def run_pipeline(train_dir, test_dir, output_dir):
             if expand_and_add(b, ls, thr_loop * 0.66, 550, max(sc[b], ls[b] * 0.85), ts[b], p_dark[li, b]):
                 n_lp += 1
 
-        # B) High-purity active exapted TE-CREs
+        # B) Joint-gated high-purity active exapted TE-CREs
         if te_mask[li].any():
             te_cands = []
             for b in range(N_BINS):
-                if not te_mask[li, b] or exmask[li, b] or ts[b] < thr_te:
+                if not te_mask[li, b] or exmask[li, b] or ts[b] < thr_te or sc[b] < sc_gate_te:
                     continue
                 if b > 0 and ts[b - 1] > ts[b]:
                     continue

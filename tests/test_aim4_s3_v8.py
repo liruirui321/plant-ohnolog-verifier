@@ -244,7 +244,7 @@ def test_v9_dual_clade_350_loci_7_species_and_zero_overlap() -> None:
     assert oa["train_private_window_overlap"] == 0
     assert oa["dev_private_window_overlap"] == 0
     assert filecmp.cmp(
-        PROJECT_ROOT / "04_aim4_gazing_crispr/instruction.md",
+        PROJECT_ROOT / "03_aim3_functional_and_crispr/track_3b_crispr/task/instruction.md",
         TASK_DIR / "instruction.md",
         shallow=False,
     )

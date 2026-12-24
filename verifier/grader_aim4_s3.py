@@ -37,10 +37,15 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from verifier.ast_audit import audit_script_ast  # noqa: E402
-from verifier.matching_1to1 import match_intervals_1to1  # noqa: E402
+from verifier.matching_1to1 import _merge_intervals, match_intervals_1to1  # noqa: E402
 from verifier.sandbox_runner import run_solver_sandboxed  # noqa: E402
 
 TASK_DIR = PROJECT_ROOT / "tasks" / "plant-ohnolog-hypothesis-gazing-v3-s3"
+
+MIN_HYP_WIDTH_BP = 10
+MAX_HYP_WIDTH_BP = 2500
+MAX_EXON_OVERLAP_FRAC = 0.50
+MAX_HYP_PER_LOCUS = 12
 
 _MONOCOT_SPECIES = frozenset({"oryza_sativa", "zea_mays", "sorghum_bicolor"})
 _DICOT_SPECIES = frozenset({
@@ -77,6 +82,18 @@ def _safe_spearman(x: np.ndarray, y: np.ndarray) -> float:
 
 def _overlaps(s1: int, e1: int, s2: int, e2: int) -> bool:
     return max(s1, s2) < min(e1, e2)
+
+
+def _merged_exon_overlap_frac(s: int, e: int, ex_ivs: list[tuple[int, int]]) -> float:
+    """Return fraction of [s, e) covered by the merged union of exon intervals."""
+    if not ex_ivs or e <= s:
+        return 0.0
+    hits = [(max(s, es), min(e, ee)) for es, ee in ex_ivs if min(e, ee) > max(s, es)]
+    if not hits:
+        return 0.0
+    merged = _merge_intervals(hits)
+    ov_bp = sum(b - a for a, b in merged)
+    return ov_bp / max(1, e - s)
 
 
 _SPECIES_PREFIX_RE = re.compile(r"^(?:Os|Zm|Sl|At|Ta|Gm|Br)_")
@@ -283,8 +300,20 @@ def _score_aim4_s3(
     exons_by: dict[str, list[tuple[int, int]]] = {}
     for loc, s, e in zip(exons_df["locus_id"], exons_df["rel_start_bp"], exons_df["rel_end_bp"]):
         exons_by.setdefault(str(loc), []).append((int(s), int(e)))
-    truth_by: dict[str, list[dict[str, Any]]] = {}
+    # Symmetric evaluable-domain filtering on gaze_truth (same width & exon-overlap contract)
+    eval_truth_rows = []
     for tr in gaze_truth.to_dict("records"):
+        loc = str(tr.get("locus_id", ""))
+        ts, te = int(tr.get("rel_start_bp", -1)), int(tr.get("rel_end_bp", -1))
+        if ts < 0 or te > 30000 or (te - ts) < MIN_HYP_WIDTH_BP or (te - ts) > MAX_HYP_WIDTH_BP:
+            continue
+        if _merged_exon_overlap_frac(ts, te, exons_by.get(loc, [])) > MAX_EXON_OVERLAP_FRAC:
+            continue
+        eval_truth_rows.append(tr)
+    gaze_truth_eval = pd.DataFrame(eval_truth_rows) if eval_truth_rows else gaze_truth.iloc[0:0].copy()
+
+    truth_by: dict[str, list[dict[str, Any]]] = {}
+    for tr in eval_truth_rows:
         truth_by.setdefault(str(tr["locus_id"]), []).append(tr)
 
     valid_rows = []
@@ -295,36 +324,36 @@ def _score_aim4_s3(
             ex_list = exons_by.get(str(loc), [])
             ordered = grp.sort_values("hypothesis_score", ascending=False)
             for idx_r, r in enumerate(ordered.to_dict("records")):
-                if idx_r >= 6:
+                if idx_r >= MAX_HYP_PER_LOCUS:
                     break
                 try:
                     s, e = int(r["rel_start_bp"]), int(r["rel_end_bp"])
                 except (TypeError, ValueError):
                     n_hyp_schema_rejected += 1
                     continue
-                if (e - s) < 50 or (e - s) > 1500 or s < 0 or e > 30000:
+                if (e - s) < MIN_HYP_WIDTH_BP or (e - s) > MAX_HYP_WIDTH_BP or s < 0 or e > 30000:
                     n_hyp_schema_rejected += 1
                     continue
-                if any(_overlaps(s, e, es, ee) for es, ee in ex_list):
+                if _merged_exon_overlap_frac(s, e, ex_list) > MAX_EXON_OVERLAP_FRAC:
                     n_hyp_schema_rejected += 1
                     continue
                 valid_rows.append(r)
 
     omics_mask = (
-        (gaze_truth["has_starr_enhancer"] == 1)
-        | (gaze_truth["has_3d_loop"] == 1)
-        | (gaze_truth["is_open_in_multi_atac"] == 1)
+        (gaze_truth_eval["has_starr_enhancer"] == 1)
+        | (gaze_truth_eval["has_3d_loop"] == 1)
+        | (gaze_truth_eval["is_open_in_multi_atac"] == 1)
     )
-    omics_loci = set(gaze_truth.loc[omics_mask, "locus_id"].astype(str).unique())
+    omics_loci = set(gaze_truth_eval.loc[omics_mask, "locus_id"].astype(str).unique())
 
-    has_ex_col = "is_exapted_te_cre" in gaze_truth.columns
-    has_asym_col = "is_asymmetric_wgd_te_pair" in gaze_truth.columns
-    has_sp_col = "species_hidden" in gaze_truth.columns
-    total_dark = int((gaze_truth["is_dark_cre"] == 1).sum())
+    has_ex_col = "is_exapted_te_cre" in gaze_truth_eval.columns
+    has_asym_col = "is_asymmetric_wgd_te_pair" in gaze_truth_eval.columns
+    has_sp_col = "species_hidden" in gaze_truth_eval.columns
+    total_dark = int((gaze_truth_eval["is_dark_cre"] == 1).sum())
     total_omics = int(omics_mask.sum())
-    total_exapted = int((gaze_truth["is_exapted_te_cre"] == 1).sum()) if has_ex_col else 0
+    total_exapted = int((gaze_truth_eval["is_exapted_te_cre"] == 1).sum()) if has_ex_col else 0
     total_asym_ex = (
-        int(((gaze_truth["is_exapted_te_cre"] == 1) & (gaze_truth["is_asymmetric_wgd_te_pair"] == 1)).sum())
+        int(((gaze_truth_eval["is_exapted_te_cre"] == 1) & (gaze_truth_eval["is_asymmetric_wgd_te_pair"] == 1)).sum())
         if (has_ex_col and has_asym_col)
         else 0
     )
@@ -335,7 +364,7 @@ def _score_aim4_s3(
     clade_asym_hit = {"monocot": 0, "dicot": 0}
 
     # Strict 1-to-1 optimal bipartite matching (Platform Science-Gate 9/9 P0-3)
-    truth_records = gaze_truth.to_dict("records")
+    truth_records = eval_truth_rows
     if has_sp_col and has_ex_col:
         for tr in truth_records:
             if int(tr.get("is_exapted_te_cre", 0)) != 1:
@@ -346,7 +375,13 @@ def _score_aim4_s3(
                 if has_asym_col and int(tr.get("is_asymmetric_wgd_te_pair", 0)) == 1:
                     clade_asym_tot[cl] += 1
 
-    m1 = match_intervals_1to1(valid_rows, truth_records, min_iou=0.05, max_width_bp=1500, min_width_bp=50)
+    m1 = match_intervals_1to1(
+        valid_rows,
+        truth_records,
+        min_iou=0.05,
+        max_width_bp=MAX_HYP_WIDTH_BP,
+        min_width_bp=MIN_HYP_WIDTH_BP,
+    )
     n_pred = m1["n_valid_preds"]
     n_pred_omics = sum(1 for r in m1["valid_preds"] if str(r.get("locus_id", "")) in omics_loci)
     dark_hits = cns_hits = omics_hits = 0

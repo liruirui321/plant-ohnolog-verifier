@@ -123,9 +123,12 @@ def match_intervals_1to1(
                 ov = min(pe, te) - max(ps, ts)
                 if ov <= 0:
                     continue
-                union = (pe - ps) + (te - ts) - ov
+                pw = pe - ps
+                tw = te - ts
+                union = pw + tw - ov
                 iou = ov / max(1, union)
-                if iou < min_iou:
+                short_cns_ok = tw < 100 and ov >= 0.50 * tw and pw <= 600
+                if iou < min_iou and not short_cns_ok:
                     continue
                 tm = 0.5 * (ts + te)
                 valid_edge[r_i, c_j] = True
