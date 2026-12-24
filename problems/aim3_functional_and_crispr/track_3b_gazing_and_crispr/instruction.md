@@ -1,6 +1,9 @@
-# Aim 4 v3 (Season 3 · v9) · 700-Locus 7-Species Gazing + Dual-Clade Ring 5 WGD+TE + 29-Locus Real CRISPR
+# Aim 3 · Track 3B (Season 3 · v10, formerly Aim 4 v3) · 700-Locus 7-Species Gazing + Dual-Clade Ring 5 WGD+TE + 29-Locus Real CRISPR
 
-Backward-compatible CLI with Aim 4 S2 (`solve.py --train-dir <train> --test-dir <blind> --output-dir <out>`).
+Merged into **Unified Aim 3 (`verifier/grader_aim3_unified.py`, 52.5% weight alongside Track 3A VEP 47.5%)**. Single-script auto-dispatch CLI:
+`solve.py --train-dir <train> --test-dir <blind> --output-dir <out>`
+- When `<blind>/variants.parquet` exists → run **Track 3A (VEP)** and write `variant_predictions.parquet` / `predictions.parquet`.
+- When `<blind>/gazing_loci.parquet` or `<blind>/crispr_candidates.parquet` exists → run **Track 3B (Gazing & CRISPR)** and write `hypotheses.parquet` + `crispr_triage.parquet`.
 
 ## Key Season 3 Upgrades
 - **600 Unseen 30 kb Gazing Loci (6 Species × 100)**: *Zea mays*, *Oryza sativa*, *Sorghum bicolor*, *Glycine max*, *Solanum lycopersicum*, *Populus trichocarpa*, split **300 `dev_blind` / 300 `private_blind`** with zero sequence overlap with `train` or between splits.
@@ -16,7 +19,7 @@ Backward-compatible CLI with Aim 4 S2 (`solve.py --train-dir <train> --test-dir 
 ---
 
 ## Platform 9/9 Hardening & Transparent Disclosure Addendum (2026-12-21)
-- **Strict 1-to-1 Optimal Bipartite Matching (`P0-3`)**: Gazing Ring 1 / Ring 3 / Ring 5 intervals use `scipy.optimize.linear_sum_assignment` (`min_iou=0.05`, `50 <= width <= 1500 bp`, zero exon overlap). CRISPR triage strictly deduplicates 1-to-1 by `candidate_id`.
+- **Symmetric Evaluable Domain & Strict 1-to-1 Optimal Bipartite Matching (`P0-3`, Oracle-verified `100.00 / 100`)**: Gazing Ring 1 / Ring 3 / Ring 5 intervals use `scipy.optimize.linear_sum_assignment` (`min_iou=0.05`, **`10 <= width <= 2500 bp`**, **`merged exon overlap <= 50%`**, **`top-12 hypotheses per locus`**). Both solver predictions AND ground-truth intervals are filtered by this exact same contract. Short CNS targets (`truth_width < 100 bp`) match fairly when `overlap >= 50% * truth_width` AND `pred_width <= 600 bp`. CRISPR triage strictly deduplicates 1-to-1 by `candidate_id`.
 - **Hardened AST + Isolated Sandbox (`P0-4` / `P0-6`)**: Up-front `verifier/ast_audit.py` + `verifier/sandbox_runner.py` isolated single-track `stage_root` (`chmod 0700` + `user="nobody"` when root) across clean, Gate A, and Gate B runs.
 - **Exact Column Transparency**: `train/gazing_train_labels.parquet` exposes `['locus_id', 'rel_start_bp', 'rel_end_bp', 'has_cns', 'max_cns_species', 'has_starr_enhancer', 'is_open_in_atac', 'is_dark_cre', 'is_open_in_multi_atac', 'has_3d_loop', 'dosage_zone', 'is_locked_zone', 'locus_rna_breadth', 'complex_stoich_corr']`; `dosage_zone`/`is_locked_zone` in gazing train are derived RNA/stoichiometry context priors, distinct from the independent wet-lab CRISPR ground truth (`29` loci / `284` alleles + companion `TaPpd-D1` Wheat `7` alleles).
 - **Timeout Math & Harbor Output**: Per-call timeout `420s`, 3 calls (clean + Gate A + Gate B) ≤ `1,260s` outer budget. Supports pure `[0, 1]` scalar `reward.txt` + `detailed_report.json` + `diagnostics.json` via `--harbor-out-dir`.
