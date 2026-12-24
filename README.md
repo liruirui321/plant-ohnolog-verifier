@@ -22,9 +22,14 @@
 
 | Aim | Solution | Dev (100) | Sealed-Private (100) | Key Verified Metrics |
 |---|---|---:|---:|---|
-| **Aim 1** | `solutions/aim1_wgd_and_dosage/solve.py` (R3) | **85.83** | **56.67** | 12/12 zero-flag Dev (`arith=87.92`, `worst25=83.57`, `sp_09=93.59`); Private `+9.68` vs R1 (`frag_wgd_pos +16.67`) |
-| **Aim 2** | `solutions/aim2_cre_3d_and_te/solve.py` (R9 `Joint-Gated J7`) | **66.13** *(R7: 66.52)* | **54.38** *(R7: 53.95)* | Symmetric `10–2500 bp / ex≤50%` + union-corrected P3 + aligned P4; `P1=13.45, P2=12.59, P3=9.12, P4=15.97, P5=15.00`; Private `P5=14.57` |
-| **Aim 3** *(3A+3B)* | `solutions/aim3_functional_and_crispr/solve.py` | **61.11** | **45.04** | Unified 3A VEP + 3B Gazing & CRISPR (`10–2500 bp / ex≤50% / cap=12`); Dev `P1=12.92, P2=9.37, P3=9.16, P4=14.66, P5=15.00`; Priv `P5=13.27` |
+| **Aim 1** | `solutions/aim1_wgd_and_dosage/solve_r2_dev8588.py` (Gemini R2) | **85.88** | **48.07** *(arith 76.25)* | `P1=17.31, P2=23.49, P3=24.58, P4=12.67, P5=10.00`; MCScanX gap/diag DP + low-Ks tandem rep + clique LP diffusion |
+| **Aim 1** | `solutions/aim1_wgd_and_dosage/solve.py` (Gemini R1) | 85.83 | **56.67** | 12/12 zero-flag Dev (`arith=87.92`, `worst25=83.57`, `sp_09=93.59`); strongest Sealed-Private Aim 1 |
+| **Aim 1** | DeepSeek-V4-Pro R2 *(Arena)* | **85.71** | — | `+77.99` from R1 `7.72` via 2.7× vectorized k=6/codon/Murphy speedup + `max_freq=80` |
+| **Aim 1** | GPT-6-Astra (Codex) R1 *(Arena)* | **85.40** | — | 0.48 pt 3-vendor photo finish (`P1=17.24, P2=23.49, P3=24.58, P4=12.12, P5=10.00`) |
+| **Aim 2** | `solutions/aim2_cre_3d_and_te/solve.py` (Gemini R4) | **67.69** | **55.57** | All-time Dev & Private high (`+1.17 / +1.19` vs R7/R9); anti-prior GC-debiased `v9_loop` + pure `v3_te/v9_te` + dead-TE border guard (`P1=14.06, P2=12.17, P3=10.46, P4=16.00, P5=15.00`) |
+| **Aim 3** *(3A+3B)* | `solutions/aim3_functional_and_crispr/solve.py` (Gemini R3) | **61.11** | **47.37** | All-time Private high (`+2.33` vs R1 `45.04`); R1 3A (`62.80`) + R2 fair `ex≤0.45 / Top-12` 3B Gazing (`exapted_te_cre_recall=0.492` Priv!) + R1 3B CRISPR |
+
+> **Per-Submission S4 Auto-Plotting (`arena/submission_plotter.py`)**: Every completed S3 submission automatically renders a Nature Plants / Morandi diagnostic figure (`figure_s4.png`) gated by S4 L1–L3 QA (`28/28 PASS, warn=0`).
 
 ---
 
