@@ -1,0 +1,589 @@
+{
+  "benchmark_id": "plant-ohnolog-locus-fasta-v6-s3",
+  "season": "S3",
+  "mode": "100pct_closed_book_pure_dna_plus_static_structure",
+  "locus_len_bp": 30000,
+  "total_species": 6,
+  "total_loci": 2300,
+  "total_dna_mb": 69.0,
+  "train_public_symlink": "environment/data/train_public -> tasks/plant-ohnolog-locus-fasta-v5/environment/data/train_public",
+  "train_public_locus_id_overlaps": {
+    "dicot_dev_A": 0,
+    "monocot_dev_A": 0,
+    "monocot_dev_B": 0,
+    "populus_trichocarpa": 0,
+    "solanum_lycopersicum": 0,
+    "sorghum_bicolor": 0
+  },
+  "train_public_chrom_disjoint_verified": {
+    "oryza_sativa": "train=Chr1-8, blind=Chr9-12, 0 shared genes, 0 overlapping 30kb windows",
+    "arabidopsis_thaliana": "train=Chr1-3, blind=Chr4-5, 0 shared genes, 0 overlapping 30kb windows",
+    "sorghum_bicolor": "train=200 genes excluded, blind=300 genes, 0 shared genes, 0 overlapping 30kb windows",
+    "zea_mays": "unseen species (not in train_public)",
+    "solanum_lycopersicum": "unseen species (not in train_public)",
+    "populus_trichocarpa": "unseen species (not in train_public)"
+  },
+  "forbidden_blind_files_omitted": [
+    "locus_chromatin_loops.parquet",
+    "locus_multi_tissue_atac.parquet",
+    "locus_epigenome_tracks.parquet",
+    "locus_atac_peaks.parquet",
+    "locus_variants.parquet",
+    "metacell_rna.parquet",
+    "wgd_ohnolog_pairs.parquet",
+    "complex_partners.parquet",
+    "train_cre_labels.parquet"
+  ],
+  "species_entries": [
+    {
+      "key": "monocot_dev_A",
+      "species": "oryza_sativa",
+      "clade": "monocot",
+      "split": "dev_blind",
+      "assembly": "IRGSP-1.0 (Chr9-12)",
+      "n_loci": 500,
+      "total_dna_mb": 15.0,
+      "chr_distribution": {
+        "Chr10": 112,
+        "Chr11": 103,
+        "Chr12": 139,
+        "Chr9": 146
+      },
+      "n_true_cres": 1285,
+      "n_cns_cres": 964,
+      "n_starr_cres": 349,
+      "n_dark_cres": 934,
+      "n_multi_atac_cres": 1021,
+      "n_3d_loops_in_locus": 654,
+      "n_tss_2kb_loops": 288,
+      "n_non_cns_te_elements": 13407,
+      "n_exapted_active_te_cres": 9089,
+      "n_silent_dead_tes": 4318,
+      "n_sister_ohnolog_pairs": 495,
+      "train_overlap_genes": 0,
+      "train_overlap_windows": 0,
+      "assays": {
+        "cns": true,
+        "starr_seq": true,
+        "single_atac": true,
+        "multi_tissue_atac": true,
+        "3d_loops": true,
+        "te_annotation": "RepeatMasker osa1r7"
+      },
+      "n_loci_with_sister_ohnolog": 421,
+      "n_sister_ohnolog_fasta_records": 488
+    },
+    {
+      "key": "monocot_dev_B",
+      "species": "zea_mays",
+      "clade": "monocot",
+      "split": "dev_blind",
+      "assembly": "Zm-B73-REFERENCE-NAM-5.0 (Chr1-10)",
+      "n_loci": 500,
+      "total_dna_mb": 15.0,
+      "chr_distribution": {
+        "Chr1": 79,
+        "Chr10": 32,
+        "Chr2": 67,
+        "Chr3": 48,
+        "Chr4": 47,
+        "Chr5": 59,
+        "Chr6": 46,
+        "Chr7": 43,
+        "Chr8": 33,
+        "Chr9": 46
+      },
+      "n_true_cres": 3361,
+      "n_cns_cres": 1313,
+      "n_starr_cres": 2379,
+      "n_dark_cres": 2786,
+      "n_multi_atac_cres": 804,
+      "n_3d_loops_in_locus": 0,
+      "n_tss_2kb_loops": 0,
+      "n_non_cns_te_elements": 10666,
+      "n_exapted_active_te_cres": 3338,
+      "n_silent_dead_tes": 7328,
+      "n_sister_ohnolog_pairs": 261,
+      "train_overlap_genes": 0,
+      "train_overlap_windows": 0,
+      "assays": {
+        "cns": true,
+        "starr_seq": "GSE120304 lifted AGPv4->NAM-5.0 (ratio>=2.0)",
+        "single_atac": "GSM3398046 leaf ATAC lifted AGPv4->NAM-5.0",
+        "multi_tissue_atac": "GSE273478 33-celltype native NAM-5.0 + GSE120304 leaf/ear",
+        "3d_loops": false,
+        "te_annotation": "MaizeGDB Zm-B73-REFERENCE-NAM-5.0 EDTA GFF3",
+        "wetlab_details": {
+          "gse273478_celltypes_scanned": 33,
+          "gse273478_in_window_acr_hits": 52305,
+          "gse120304_starr_ratio2_lifted_segs": 24741,
+          "gse120304_starr_merged_peaks": 3691,
+          "gse120304_leaf_atac_lifted": 1021,
+          "gse120304_hic_in_window_loops": 5
+        }
+      },
+      "n_loci_with_sister_ohnolog": 211,
+      "n_sister_ohnolog_fasta_records": 260
+    },
+    {
+      "key": "dicot_dev_A",
+      "species": "arabidopsis_thaliana",
+      "clade": "dicot",
+      "split": "dev_blind",
+      "assembly": "TAIR10 (Chr4-5)",
+      "n_loci": 400,
+      "total_dna_mb": 12.0,
+      "chr_distribution": {
+        "Chr4": 163,
+        "Chr5": 237
+      },
+      "n_true_cres": 2851,
+      "n_cns_cres": 2371,
+      "n_starr_cres": 569,
+      "n_dark_cres": 2401,
+      "n_multi_atac_cres": 1789,
+      "n_3d_loops_in_locus": 3468,
+      "n_tss_2kb_loops": 1539,
+      "n_non_cns_te_elements": 1179,
+      "n_exapted_active_te_cres": 691,
+      "n_silent_dead_tes": 488,
+      "n_sister_ohnolog_pairs": 339,
+      "train_overlap_genes": 0,
+      "train_overlap_windows": 0,
+      "assays": {
+        "cns": true,
+        "starr_seq": "GSE292465 Agro-STARR-seq",
+        "single_atac": "GSM7504010",
+        "multi_tissue_atac": "GSE128434 leaf + GSM8047917 inflorescence + GSM8885682 seedling",
+        "3d_loops": "GSM7429885 Col0 FDR-filtered 3D loops",
+        "te_annotation": "Panda AT-TEs v1.0 (coords+superfamily only; RdDM/expression stripped)"
+      },
+      "n_loci_with_sister_ohnolog": 298,
+      "n_sister_ohnolog_fasta_records": 339
+    },
+    {
+      "key": "sorghum_bicolor",
+      "species": "sorghum_bicolor",
+      "clade": "monocot",
+      "split": "private_blind",
+      "assembly": "Sorghum_bicolor_NCBIv3 (Ensembl Plants 63)",
+      "n_loci": 300,
+      "total_dna_mb": 9.0,
+      "chr_distribution": {
+        "Chr1": 65,
+        "Chr10": 27,
+        "Chr2": 29,
+        "Chr3": 51,
+        "Chr4": 37,
+        "Chr5": 22,
+        "Chr6": 22,
+        "Chr7": 17,
+        "Chr8": 10,
+        "Chr9": 20
+      },
+      "n_true_cres": 801,
+      "n_cns_cres": 801,
+      "n_starr_cres": 0,
+      "n_dark_cres": 598,
+      "n_multi_atac_cres": 203,
+      "n_3d_loops_in_locus": 0,
+      "n_tss_2kb_loops": 0,
+      "n_non_cns_te_elements": 0,
+      "n_exapted_active_te_cres": 0,
+      "n_silent_dead_tes": 0,
+      "n_sister_ohnolog_pairs": 57,
+      "train_overlap_genes": 0,
+      "train_overlap_windows": 0,
+      "assays": {
+        "cns": true,
+        "starr_seq": false,
+        "single_atac": "GSE128434 Sorghum_7days_leaf_ACRs",
+        "multi_tissue_atac": false,
+        "3d_loops": false,
+        "te_annotation": false
+      },
+      "n_loci_with_sister_ohnolog": 49,
+      "n_sister_ohnolog_fasta_records": 57
+    },
+    {
+      "key": "solanum_lycopersicum",
+      "species": "solanum_lycopersicum",
+      "clade": "dicot",
+      "split": "private_blind",
+      "assembly": "ITAG4.0 (SL4.00)",
+      "n_loci": 300,
+      "total_dna_mb": 9.0,
+      "chr_distribution": {
+        "Chr1": 34,
+        "Chr10": 18,
+        "Chr11": 22,
+        "Chr12": 18,
+        "Chr2": 31,
+        "Chr3": 43,
+        "Chr4": 20,
+        "Chr5": 22,
+        "Chr6": 23,
+        "Chr7": 22,
+        "Chr8": 26,
+        "Chr9": 21
+      },
+      "n_true_cres": 2635,
+      "n_cns_cres": 2635,
+      "n_starr_cres": 0,
+      "n_dark_cres": 2635,
+      "n_multi_atac_cres": 0,
+      "n_3d_loops_in_locus": 0,
+      "n_tss_2kb_loops": 0,
+      "n_non_cns_te_elements": 0,
+      "n_exapted_active_te_cres": 0,
+      "n_silent_dead_tes": 0,
+      "n_sister_ohnolog_pairs": 59,
+      "train_overlap_genes": 0,
+      "train_overlap_windows": 0,
+      "assays": {
+        "cns": true,
+        "starr_seq": false,
+        "single_atac": false,
+        "multi_tissue_atac": false,
+        "3d_loops": false,
+        "te_annotation": false
+      },
+      "n_loci_with_sister_ohnolog": 51,
+      "n_sister_ohnolog_fasta_records": 59
+    },
+    {
+      "key": "populus_trichocarpa",
+      "species": "populus_trichocarpa",
+      "clade": "dicot",
+      "split": "private_blind",
+      "assembly": "Pop_tri_v3 (GCF_000002775.4)",
+      "n_loci": 300,
+      "total_dna_mb": 9.0,
+      "chr_distribution": {
+        "Chr1": 36,
+        "Chr10": 28,
+        "Chr11": 11,
+        "Chr12": 9,
+        "Chr13": 13,
+        "Chr14": 18,
+        "Chr15": 10,
+        "Chr16": 6,
+        "Chr17": 4,
+        "Chr18": 8,
+        "Chr19": 4,
+        "Chr2": 25,
+        "Chr3": 13,
+        "Chr4": 20,
+        "Chr5": 19,
+        "Chr6": 24,
+        "Chr7": 12,
+        "Chr8": 18,
+        "Chr9": 22
+      },
+      "n_true_cres": 550,
+      "n_cns_cres": 550,
+      "n_starr_cres": 0,
+      "n_dark_cres": 359,
+      "n_multi_atac_cres": 191,
+      "n_3d_loops_in_locus": 0,
+      "n_tss_2kb_loops": 0,
+      "n_non_cns_te_elements": 0,
+      "n_exapted_active_te_cres": 0,
+      "n_silent_dead_tes": 0,
+      "n_sister_ohnolog_pairs": 397,
+      "train_overlap_genes": 0,
+      "train_overlap_windows": 0,
+      "assays": {
+        "cns": true,
+        "starr_seq": false,
+        "single_atac": "GSE128434 Populus_leaf_ACRs",
+        "multi_tissue_atac": false,
+        "3d_loops": false,
+        "te_annotation": false
+      },
+      "n_loci_with_sister_ohnolog": 220,
+      "n_sister_ohnolog_fasta_records": 392
+    }
+  ],
+  "motif_libraries": {
+    "legacy_file": "jaspar_plants_core_pfms.jaspar (JASPAR 2024 CORE plants NR, 784 valid PFMs, 74.54% Arabidopsis \u2014 retained for backward compatibility)",
+    "debiased_files": [
+      "pan_angiosperm_pfms.jaspar (320 direct-experimental PFMs: 23.44% Arabidopsis, 36.56% monocot, 37.81% other dicot)",
+      "pan_angiosperm_archetypes.jaspar (108 non-redundant TF-family clusters, max_pairwise_sim=0.7998)",
+      "pan_angiosperm_motifs_metadata.tsv"
+    ],
+    "sources": {
+      "jaspar_2026_core_plants_nr": 907,
+      "planttfdb_v5_direct_non_transfer": 19,
+      "planttfdb_rejected_ortholog_transfer_note": "Strictly rejected all 'transfer from Arabidopsis' entries (e.g. Zma 250/259, Osj 257/269, Sbi/Sly/Bra 100%).",
+      "external_blocked_or_unavailable": [
+        "Zenodo 14991915 (Galli et al. 2025 Maize DAP-seq): HTTP 403 network restriction",
+        "Bitbucket bucklerlab/p_transcriptionfactors (Tu et al. 2020): code/predictions only, no raw PFM bundle"
+      ]
+    },
+    "gc_background_calibration_benchmark": {
+      "ok": true,
+      "ath_gc": 0.3836,
+      "osa_gc": 0.4508,
+      "uniform_bg_ath_p99": -7.9175,
+      "uniform_bg_osa_p99": -6.8239,
+      "uniform_bg_abs_drift": 1.0936,
+      "ath_bg_applied_to_osa_p99": -6.4319,
+      "ath_bg_cross_clade_abs_drift": 1.6264,
+      "species_bg_ath_p99": -8.0583,
+      "species_bg_osa_p99": -6.8115,
+      "species_bg_abs_drift": 1.2468
+    },
+    "recommended_pwm_formula": "log2((p_ij + eps) / bg_species_local_noncoding[i])"
+  },
+  "version": "v6-s3-v9",
+  "sister_ohnolog_coverage": {
+    "schema": [
+      "locus_id",
+      "gene_id",
+      "sister_gene_id",
+      "sister_locus_id",
+      "sister_strand"
+    ],
+    "sequence_convention": "30,000 bp forward-strand genomic window [TSS - 15000, TSS + 15000], uppercase ACGTN (matching locus_sequences.fa and build_aim2_s3_closed_book.py); N-padded only near chromosome edges; orient reverse-strand sisters using `sister_strand`.",
+    "anonymization": "SHA-256 salted GENE_/SISTER_ hashes; zero raw gene IDs or species names in blind files.",
+    "note_on_is_wgd_ohnolog_flag": "Unseen species built by _build_private_generic/_build_dev_maize set is_wgd_ohnolog=1 as a candidate pool flag; ohnolog_sister_map.parquet contains strictly verified WGD anchor pairs only.",
+    "per_species": {
+      "monocot_dev_A": {
+        "before_pairs": 495,
+        "after_pairs": 495,
+        "n_loci_total": 500,
+        "n_unique_loci_with_sister": 421,
+        "coverage_pct": 84.2,
+        "n_unique_sister_fasta": 488,
+        "n_edge_n_padded_fasta": 0,
+        "source_note": "Retained unchanged from build_aim2_s3_closed_book.py"
+      },
+      "monocot_dev_B": {
+        "before_pairs": 0,
+        "after_pairs": 261,
+        "n_loci_total": 500,
+        "n_unique_loci_with_sister": 211,
+        "coverage_pct": 42.2,
+        "n_unique_sister_fasta": 260,
+        "n_edge_n_padded_fasta": 0,
+        "assembly": "Zm-B73-REFERENCE-NAM-5.0",
+        "sources": [
+          "zea_mays/plaza/anchorpoints_intra_species.zma.csv.gz",
+          "cache/zea_mays_wgd_ks_v2.parquet",
+          "zea_mays/reference/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.63.gff3.gz",
+          "zea_mays/reference/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.dna.toplevel.fa.gz"
+        ]
+      },
+      "dicot_dev_A": {
+        "before_pairs": 339,
+        "after_pairs": 339,
+        "n_loci_total": 400,
+        "n_unique_loci_with_sister": 298,
+        "coverage_pct": 74.5,
+        "n_unique_sister_fasta": 339,
+        "n_edge_n_padded_fasta": 0,
+        "source_note": "Retained unchanged from build_aim2_s3_closed_book.py"
+      },
+      "sorghum_bicolor": {
+        "before_pairs": 0,
+        "after_pairs": 57,
+        "n_loci_total": 300,
+        "n_unique_loci_with_sister": 49,
+        "coverage_pct": 16.3,
+        "n_unique_sister_fasta": 57,
+        "n_edge_n_padded_fasta": 0,
+        "assembly": "Sorghum_bicolor_NCBIv3 (Ensembl Plants 63)",
+        "id_bridge": "Sobic.<chr>G<id> -> SORBI_3<chr>G<id>",
+        "sources": [
+          "sorghum_bicolor/plaza/anchorpoints_intra_species.sbi.csv.gz",
+          "cache/sorghum_bicolor_wgd_ks_v2.parquet",
+          "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.63.gff3.gz",
+          "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.dna.toplevel.fa.gz"
+        ]
+      },
+      "solanum_lycopersicum": {
+        "before_pairs": 0,
+        "after_pairs": 59,
+        "n_loci_total": 300,
+        "n_unique_loci_with_sister": 51,
+        "coverage_pct": 17.0,
+        "n_unique_sister_fasta": 59,
+        "n_edge_n_padded_fasta": 0,
+        "assembly": "ITAG4.0 (SL4.00, matches locus_sequences.fa)",
+        "id_bridge": "strip gene version suffix (SolycXXgYYYYYY.v -> SolycXXgYYYYYY)",
+        "sources": [
+          "solanum_lycopersicum/plaza/anchorpoints_intra_species.sly.csv.gz",
+          "cache/solanum_lycopersicum_wgd_ks_v2.parquet",
+          "aligned_v10/solanum_lycopersicum/ITAG4.0_gene_models.gff.gz",
+          "aligned_v10/solanum_lycopersicum/S_lycopersicum_chromosomes.4.00.fa.gz"
+        ]
+      },
+      "populus_trichocarpa": {
+        "before_pairs": 0,
+        "after_pairs": 397,
+        "n_loci_total": 300,
+        "n_unique_loci_with_sister": 220,
+        "coverage_pct": 73.3,
+        "n_unique_sister_fasta": 392,
+        "n_edge_n_padded_fasta": 0,
+        "assembly": "Pop_tri_v4 (Ensembl Plants 63; query loci are Pop_tri_v3 gene-LOC* bridged via Entrez)",
+        "id_bridge": "Pop_tri_v3 gene-LOC<entrez> -> Potri.*.v4.1 via Populus_trichocarpa.Pop_tri_v4.63.entrez.tsv.gz",
+        "sources": [
+          "cache/populus_trichocarpa_diamond_anchors_v2.parquet",
+          "cache/populus_trichocarpa_wgd_ks_v2.parquet",
+          "populus_trichocarpa/reference/Populus_trichocarpa.Pop_tri_v4.63.entrez.tsv.gz",
+          "populus_trichocarpa/reference/Populus_trichocarpa.Pop_tri_v4.63.gff3.gz",
+          "populus_trichocarpa/reference/Populus_trichocarpa.Pop_tri_v4.dna.toplevel.fa.gz"
+        ]
+      }
+    }
+  },
+  "assay_coverage_matrix": {
+    "note": "Honest per-species assay availability; missing assays are NOT fabricated or imputed.",
+    "motif_library_debiased": "pan_angiosperm_pfms.jaspar (320 direct-experimental PFMs) / pan_angiosperm_archetypes.jaspar (108 non-redundant archetypes)",
+    "rows": [
+      {
+        "key": "monocot_dev_A",
+        "split": "dev_blind",
+        "assay_tier": "multi_assay",
+        "cns": true,
+        "starr_seq": true,
+        "single_atac": true,
+        "multi_tissue_atac": true,
+        "3d_loops": true,
+        "te_annotation": true
+      },
+      {
+        "key": "monocot_dev_B",
+        "split": "dev_blind",
+        "assay_tier": "multi_assay_no_loops",
+        "cns": true,
+        "starr_seq": true,
+        "single_atac": true,
+        "multi_tissue_atac": true,
+        "3d_loops": false,
+        "te_annotation": true
+      },
+      {
+        "key": "dicot_dev_A",
+        "split": "dev_blind",
+        "assay_tier": "multi_assay",
+        "cns": true,
+        "starr_seq": true,
+        "single_atac": true,
+        "multi_tissue_atac": true,
+        "3d_loops": true,
+        "te_annotation": true
+      },
+      {
+        "key": "sorghum_bicolor",
+        "split": "private_blind",
+        "assay_tier": "cns_plus_leaf_atac",
+        "cns": true,
+        "starr_seq": false,
+        "single_atac": true,
+        "multi_tissue_atac": false,
+        "3d_loops": false,
+        "te_annotation": false
+      },
+      {
+        "key": "solanum_lycopersicum",
+        "split": "private_blind",
+        "assay_tier": "cns_only",
+        "cns": true,
+        "starr_seq": false,
+        "single_atac": false,
+        "multi_tissue_atac": false,
+        "3d_loops": false,
+        "te_annotation": false
+      },
+      {
+        "key": "populus_trichocarpa",
+        "split": "private_blind",
+        "assay_tier": "cns_plus_leaf_atac",
+        "cns": true,
+        "starr_seq": false,
+        "single_atac": true,
+        "multi_tissue_atac": false,
+        "3d_loops": false,
+        "te_annotation": false
+      }
+    ]
+  },
+  "scope_alignment": {
+    "b1_alignment": "Aim 2 v6 (Season 3) corresponds to Research Plan Aim 2A: 100% closed-book pure-DNA cis-regulatory element (CRE), 3D loop-associated enhancer, and exapted TE-CRE discovery. Gene x Cell-type 3-class dosage classification (LOCKED / PARTIAL / RELAXED) lives in Aim 1 P4.",
+    "aim2a_task": "plant-ohnolog-locus-fasta-v6-s3",
+    "dosage_3class_location": "Aim 1 P4"
+  },
+  "train_public_mirror_same_realpath": true,
+  "train_sister_ohnolog_coverage": {
+    "schema": [
+      "locus_id",
+      "gene_id",
+      "sister_gene_id",
+      "sister_locus_id",
+      "sister_strand"
+    ],
+    "sequence_convention": "30,000 bp forward-strand genomic window [TSS - 15000, TSS + 15000], uppercase ACGTN (matching locus_sequences.fa); N-padded only near chromosome edges; orient reverse-strand sisters using `sister_strand`.",
+    "n_populated_species": 4,
+    "n_total_species": 4,
+    "per_species": {
+      "arabidopsis_thaliana": {
+        "before_pairs": 440,
+        "after_pairs": 440,
+        "n_loci_total": 500,
+        "n_unique_loci_with_sister": 389,
+        "coverage_pct": 77.8,
+        "n_unique_sister_fasta": 437,
+        "n_edge_n_padded_fasta": 0,
+        "source_note": "Retained unchanged from prior train_public build"
+      },
+      "oryza_sativa": {
+        "before_pairs": 490,
+        "after_pairs": 490,
+        "n_loci_total": 600,
+        "n_unique_loci_with_sister": 432,
+        "coverage_pct": 72.0,
+        "n_unique_sister_fasta": 483,
+        "n_edge_n_padded_fasta": 0,
+        "source_note": "Retained unchanged from prior train_public build"
+      },
+      "glycine_max": {
+        "before_pairs": 0,
+        "after_pairs": 503,
+        "n_loci_total": 200,
+        "n_unique_loci_with_sister": 164,
+        "coverage_pct": 82.0,
+        "n_unique_sister_fasta": 502,
+        "n_edge_n_padded_fasta": 0,
+        "assembly": "Glycine_max_v2.1 (Ensembl Plants 63; query loci are v4.0 gene-LOC* bridged via Entrez)",
+        "id_bridge": "Glycine_max_v4.0 gene-LOC<entrez> -> GLYMA_* via Glycine_max.Glycine_max_v2.1.63.entrez.tsv.gz",
+        "sources": [
+          "cache/glycine_max_diamond_anchors_v2.parquet",
+          "cache/glycine_max_wgd_ks_v2.parquet",
+          "glycine_max/reference/Glycine_max.Glycine_max_v2.1.63.entrez.tsv.gz",
+          "glycine_max/reference/Glycine_max.Glycine_max_v2.1.63.gff3.gz",
+          "glycine_max/reference/Glycine_max.Glycine_max_v2.1.dna.toplevel.fa.gz"
+        ]
+      },
+      "sorghum_bicolor": {
+        "before_pairs": 0,
+        "after_pairs": 67,
+        "n_loci_total": 200,
+        "n_unique_loci_with_sister": 53,
+        "coverage_pct": 26.5,
+        "n_unique_sister_fasta": 67,
+        "n_edge_n_padded_fasta": 0,
+        "assembly": "Sorghum_bicolor_NCBIv3 (Ensembl Plants 63)",
+        "id_bridge": "Sobic.<chr>G<id> -> SORBI_3<chr>G<id>",
+        "sources": [
+          "sorghum_bicolor/plaza/anchorpoints_intra_species.sbi.csv.gz",
+          "cache/sorghum_bicolor_wgd_ks_v2.parquet",
+          "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.63.gff3.gz",
+          "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.dna.toplevel.fa.gz"
+        ]
+      }
+    }
+  }
+}

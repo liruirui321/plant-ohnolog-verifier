@@ -1,0 +1,905 @@
+{
+  "benchmark_id": "plant-ohnolog-hypothesis-gazing-v3-s3",
+  "season": "S3",
+  "train": {
+    "n_loci": 200,
+    "species": [
+      "arabidopsis_thaliana",
+      "oryza_sativa"
+    ]
+  },
+  "gazing_dev": {
+    "n_loci": 350,
+    "n_exons": 6536,
+    "n_truth_intervals": 5629,
+    "n_asymmetric_wgd_te_loci": 107,
+    "n_exapted_te_cre_intervals": 1241,
+    "n_rna_lock_loci": 290,
+    "species_counts": {
+      "arabidopsis_thaliana": 50,
+      "glycine_max": 50,
+      "oryza_sativa": 50,
+      "populus_trichocarpa": 50,
+      "solanum_lycopersicum": 50,
+      "sorghum_bicolor": 50,
+      "zea_mays": 50
+    },
+    "ath_added": {
+      "n_loci": 50,
+      "n_intervals": 1213,
+      "n_exons_added": 1963,
+      "n_cns": 1046,
+      "n_atac_open": 520,
+      "n_dark_cre": 693,
+      "n_starr": 44,
+      "n_loop3d": 108,
+      "n_in_te": 226,
+      "n_exapted_te_cre": 167,
+      "n_exapted_te_cre_le1500": 133,
+      "n_asym_wgd_te_loci": 50,
+      "n_rna_lock_loci": 50,
+      "locus_zones": {
+        "RELAXED": 28,
+        "LOCKED": 22
+      },
+      "chr_counts": {
+        "Chr1": 22,
+        "Chr2": 13,
+        "Chr3": 15
+      }
+    }
+  },
+  "gazing_private": {
+    "n_loci": 350,
+    "n_exons": 6674,
+    "n_truth_intervals": 5891,
+    "n_asymmetric_wgd_te_loci": 107,
+    "n_exapted_te_cre_intervals": 1111,
+    "n_rna_lock_loci": 290,
+    "species_counts": {
+      "arabidopsis_thaliana": 50,
+      "glycine_max": 50,
+      "oryza_sativa": 50,
+      "populus_trichocarpa": 50,
+      "solanum_lycopersicum": 50,
+      "sorghum_bicolor": 50,
+      "zea_mays": 50
+    },
+    "ath_added": {
+      "n_loci": 50,
+      "n_intervals": 1383,
+      "n_exons_added": 2032,
+      "n_cns": 1249,
+      "n_atac_open": 557,
+      "n_dark_cre": 826,
+      "n_starr": 34,
+      "n_loop3d": 116,
+      "n_in_te": 181,
+      "n_exapted_te_cre": 134,
+      "n_exapted_te_cre_le1500": 108,
+      "n_asym_wgd_te_loci": 50,
+      "n_rna_lock_loci": 50,
+      "locus_zones": {
+        "RELAXED": 28,
+        "LOCKED": 22
+      },
+      "chr_counts": {
+        "Chr1": 21,
+        "Chr2": 13,
+        "Chr3": 16
+      }
+    }
+  },
+  "ring5_wgd_te": {
+    "total_asymmetric_pairs_cataloged": 2290,
+    "maize_asymmetric_pairs": 141,
+    "rice_asymmetric_pairs": 16,
+    "arabidopsis_asymmetric_pairs": 2133,
+    "arabidopsis_strict_multimodal_or_starr_pairs": 661,
+    "clade_counts": {
+      "dicot": 2133,
+      "monocot": 157
+    },
+    "embedded_in_dev_blind_loci": 107,
+    "embedded_in_private_blind_loci": 107,
+    "source_script": "verifier/validate_te_cis_innovation.py + data_generator/upgrade_aim4_s3_v8_debias.py + data_generator/upgrade_aim4_s3_v9_dicot_ring5.py",
+    "embedded_in_dev_by_clade": {
+      "monocot": 57,
+      "dicot": 50
+    },
+    "embedded_in_private_by_clade": {
+      "monocot": 57,
+      "dicot": 50
+    }
+  },
+  "crispr_total": {
+    "n_alleles": 284,
+    "n_loci": 29,
+    "n_unique_genes": 24,
+    "n_species": 4,
+    "n_dois": 14,
+    "fasta_match_count": 284,
+    "fasta_match_rate": 1.0,
+    "unique_ref_alt_pairs": 284,
+    "dev_private_gene_overlap": 0,
+    "species_counts": {
+      "oryza_sativa": 130,
+      "solanum_lycopersicum": 86,
+      "arabidopsis_thaliana": 52,
+      "zea_mays": 16
+    },
+    "trait_counts": {
+      "fruit_locule_number": 51,
+      "days_to_heading": 29,
+      "silique_locule_number_sensitized": 26,
+      "thousand_grain_weight_g": 23,
+      "relative_fruit_weight": 20,
+      "plant_height_and_expression": 20,
+      "IPA1_panicle_shoot_expr_and_yield": 18,
+      "FT_expression_and_flowering_time": 15,
+      "secondary_branches_per_primary_branch": 14,
+      "kernel_row_number_homozygous": 11,
+      "silique_locule_number": 11,
+      "fruit_locule_number_r4_sensitized": 9,
+      "plant_height_cm": 7,
+      "endosperm_amylose_content_pct": 7,
+      "kernel_expression_and_tocopherol": 5,
+      "RBL1_expression_and_blast_resistance": 4,
+      "spikelets_per_panicle_and_yield": 3,
+      "Xoo_lesion_length_cm": 3,
+      "OsPHO1_2_expression_and_Pi_transport": 2,
+      "fruit_locule_number_r1": 2,
+      "fruit_locule_number_r1_sensitized": 2,
+      "fruit_locule_number_r4": 2
+    },
+    "dosage_zone_counts": {
+      "Buffered": 118,
+      "Tunable": 115,
+      "Forbidden": 51
+    }
+  },
+  "crispr_dev": {
+    "n_alleles": 194,
+    "n_loci": 18,
+    "n_genes": 15,
+    "n_species": 4,
+    "species_counts": {
+      "oryza_sativa": 102,
+      "solanum_lycopersicum": 66,
+      "arabidopsis_thaliana": 15,
+      "zea_mays": 11
+    },
+    "locus_counts": {
+      "Sl_CLV3": 34,
+      "Os_GS3": 23,
+      "Os_D18": 20,
+      "Os_IPA1": 18,
+      "At_FT": 15,
+      "Os_TAW1": 14,
+      "Sl_CLV3_R4": 11,
+      "Sl_CLV3_3p": 10,
+      "Os_Hd1": 8,
+      "Os_GBSS1": 7,
+      "Sl_WUS": 7,
+      "Zm_CLE7": 6,
+      "Zm_FCP1": 5,
+      "Sl_CLV3_R1": 4,
+      "Os_RBL1": 4,
+      "Os_D2": 3,
+      "Os_APO1": 3,
+      "Os_SWEET11": 2
+    },
+    "dosage_zone_counts": {
+      "Buffered": 83,
+      "Tunable": 75,
+      "Forbidden": 36
+    }
+  },
+  "crispr_private": {
+    "n_alleles": 90,
+    "n_loci": 11,
+    "n_genes": 9,
+    "n_species": 4,
+    "species_counts": {
+      "arabidopsis_thaliana": 37,
+      "oryza_sativa": 28,
+      "solanum_lycopersicum": 20,
+      "zea_mays": 5
+    },
+    "locus_counts": {
+      "Sl_KLUH": 20,
+      "At_CLV3_3p_sens": 18,
+      "Os_Ghd7": 14,
+      "At_CLV3": 11,
+      "At_CLV3_5p_sens": 8,
+      "Os_DTH8": 7,
+      "Zm_VTE4": 5,
+      "Os_SD1": 2,
+      "Os_D11": 2,
+      "Os_PHO1_2": 2,
+      "Os_SWEET14": 1
+    },
+    "dosage_zone_counts": {
+      "Tunable": 40,
+      "Buffered": 35,
+      "Forbidden": 15
+    }
+  },
+  "crispr_loci_provenance": [
+    {
+      "locus": "Os_IPA1",
+      "species": "oryza_sativa",
+      "gene_id": "Os08g0509600",
+      "doi": "10.1038/s41587-022-01281-7",
+      "citation": "Song et al., Nature Biotechnology 40, 1403–1411 (2022)",
+      "raw_files": [
+        "song2022_ipa1/41587_2022_1281_Fig1_HTML.png",
+        "song2022_ipa1/41587_2022_1281_MOESM1_ESM.pdf",
+        "song2022_ipa1/41587_2022_1281_MOESM3_ESM.xlsx",
+        "song2022_ipa1/41587_2022_1281_MOESM6_ESM.xlsx"
+      ],
+      "n_alleles": 18,
+      "n_functional": 13,
+      "ref_verification": "IPA1-Pro10 54-bp probe verbatim 54/54 match at chr8:25278768..25278821 (-); 11/11 TS29..TS39 0-bp match to TTS=25274430"
+    },
+    {
+      "locus": "Os_APO1",
+      "species": "oryza_sativa",
+      "gene_id": "Os06g0665400",
+      "doi": "10.1186/s12284-025-00804-5",
+      "citation": "Zhuang et al., Rice 18: 44 (2025)",
+      "raw_files": [
+        "apo1_2025/12284_2025_804_Fig1_HTML.png",
+        "apo1_2025/12284_2025_804_MOESM1_ESM.docx",
+        "apo1_2025/12284_2025_804_MOESM2_ESM.docx"
+      ],
+      "n_alleles": 3,
+      "n_functional": 2,
+      "ref_verification": "6/6 APO1 CRE1/2/3 gRNAs + verbatim Fig. 1F deleted sequences 100% match on IRGSP-1.0 chr6"
+    },
+    {
+      "locus": "Zm_CLE7",
+      "species": "zea_mays",
+      "gene_id": "Zm00001eb168730",
+      "doi": "10.1038/s41477-021-00858-5",
+      "citation": "Liu et al., Nature Plants 7, 287–294 (2021)",
+      "raw_files": [
+        "liu2021_maize_cle/41477_2021_858_MOESM3_ESM.xlsx",
+        "liu2021_maize_cle/41477_2021_858_MOESM7_ESM.xlsx",
+        "liu2021_maize_cle/41477_2021_858_MOESM8_ESM.xlsx"
+      ],
+      "n_alleles": 6,
+      "n_functional": 5,
+      "ref_verification": "100% verbatim 2314-bp promoter match on B73 NAM-5.0 chr4:8528836..8531149"
+    },
+    {
+      "locus": "Zm_FCP1",
+      "species": "zea_mays",
+      "gene_id": "Zm00001eb077410",
+      "doi": "10.1038/s41477-021-00858-5",
+      "citation": "Liu et al., Nature Plants 7, 287–294 (2021)",
+      "raw_files": [
+        "liu2021_maize_cle/41477_2021_858_MOESM3_ESM.xlsx",
+        "liu2021_maize_cle/41477_2021_858_MOESM7_ESM.xlsx",
+        "liu2021_maize_cle/41477_2021_858_MOESM8_ESM.xlsx"
+      ],
+      "n_alleles": 5,
+      "n_functional": 1,
+      "ref_verification": "100% verbatim 1338-bp promoter match on B73 NAM-5.0 chr2:40136095..40137432"
+    },
+    {
+      "locus": "Sl_CLV3",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1038/s41477-021-00898-x",
+      "citation": "Wang et al., Nature Plants 7, 419–427 (2021)",
+      "raw_files": [
+        "wang2021_clv3/41477_2021_898_MOESM1_ESM.pdf",
+        "wang2021_clv3/41477_2021_898_MOESM3_ESM.xlsx",
+        "wang2021_clv3/41477_2021_898_MOESM4_ESM.xlsx",
+        "wang2021_clv3/41477_2021_898_Fig2_HTML.png"
+      ],
+      "n_alleles": 15,
+      "n_functional": 6,
+      "ref_verification": "14/14 SlCLV3 gRNAs 100% verbatim match on SL3.0 chr11"
+    },
+    {
+      "locus": "Sl_WUS",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc02g083950",
+      "doi": "10.1038/s41477-021-00898-x",
+      "citation": "Wang et al., Nature Plants 7, 419–427 (2021)",
+      "raw_files": [
+        "wang2021_clv3/41477_2021_898_MOESM1_ESM.pdf",
+        "wang2021_clv3/41477_2021_898_MOESM6_ESM.xlsx",
+        "wang2021_clv3/41477_2021_898_Fig4_HTML.png"
+      ],
+      "n_alleles": 7,
+      "n_functional": 1,
+      "ref_verification": "8/8 SlWUS gRNAs + verbatim 15-bp lc CArG motif (GTTTACTAATTGGAC -> 6-bp TTACTA del) 100% match on SL3.0 chr2"
+    },
+    {
+      "locus": "Sl_CLV3 (v2 expanded tiling)",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1038/s41477-021-00898-x",
+      "citation": "Wang et al., Nature Plants 7, 419–427 (2021)",
+      "raw_files": [
+        "wang2021_clv3/41477_2021_898_Fig1_HTML.png",
+        "wang2021_clv3/41477_2021_898_MOESM3_ESM.xlsx",
+        "wang2021_clv3/41477_2021_898_MOESM4_ESM.xlsx"
+      ],
+      "n_alleles": 19,
+      "n_functional": 14,
+      "ref_verification": "8/8 SlCLV3 upstream tiling gRNAs + R4 gRNAs 100% verbatim match on SL3.0 chr11"
+    },
+    {
+      "locus": "At_CLV3",
+      "species": "arabidopsis_thaliana",
+      "gene_id": "AT2G27250",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx",
+        "ciren2024_clv3/pgen.1011174.s008.xlsx"
+      ],
+      "n_alleles": 11,
+      "n_functional": 5,
+      "ref_verification": "24/24 AtCLV3 upstream & downstream gRNAs 100% verbatim match on TAIR10 chr2"
+    },
+    {
+      "locus": "Sl_CLV3_3p",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx",
+        "ciren2024_clv3/pgen.1011174.s008.xlsx"
+      ],
+      "n_alleles": 10,
+      "n_functional": 4,
+      "ref_verification": "7/7 SlCLV3 3' downstream gRNAs 100% verbatim match on SL3.0 chr11"
+    },
+    {
+      "locus": "At_FT",
+      "species": "arabidopsis_thaliana",
+      "gene_id": "AT1G65480",
+      "doi": "10.1186/s13059-026-04064-4",
+      "citation": "Genome Biology 27: s13059-026-04064-4 (2026)",
+      "raw_files": [
+        "genomebiol2026_atft/13059_2026_4064_MOESM4_ESM.xlsx",
+        "genomebiol2026_atft/13059_2026_4064_Fig2_HTML.png",
+        "genomebiol2026_atft/13059_2026_4064_Fig3_HTML.png",
+        "genomebiol2026_atft/13059_2026_4064_Fig4_HTML.png"
+      ],
+      "n_alleles": 15,
+      "n_functional": 10,
+      "ref_verification": "17/17 AtFT gRNAs + verbatim 63-bp Block E core & 38-bp e7 CCAAT+G-box deletion 100% match on TAIR10 chr1"
+    },
+    {
+      "locus": "Os_GBSS1",
+      "species": "oryza_sativa",
+      "gene_id": "Os06g0133000",
+      "doi": "10.1038/s41477-023-01384-2",
+      "citation": "Zhou et al., Nature Plants 9, 588–601 (2023)",
+      "raw_files": [
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM1_ESM.pdf",
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM3_ESM.xlsx"
+      ],
+      "n_alleles": 7,
+      "n_functional": 6,
+      "ref_verification": "7/7 OsGBSS1 crRNAs/sgRNAs 100% verbatim match on IRGSP-1.0 chr6"
+    },
+    {
+      "locus": "Os_GS3",
+      "species": "oryza_sativa",
+      "gene_id": "Os03g0407400",
+      "doi": "10.1038/s41477-023-01384-2",
+      "citation": "Zhou et al., Nature Plants 9, 588–601 (2023)",
+      "raw_files": [
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM1_ESM.pdf",
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM3_ESM.xlsx"
+      ],
+      "n_alleles": 20,
+      "n_functional": 10,
+      "ref_verification": "7/7 OsGS3 crRNAs/sgRNAs 100% verbatim match on IRGSP-1.0 chr3"
+    },
+    {
+      "locus": "Os_D18",
+      "species": "oryza_sativa",
+      "gene_id": "Os01g0177400",
+      "doi": "10.1038/s41477-023-01384-2",
+      "citation": "Zhou et al., Nature Plants 9, 588–601 (2023)",
+      "raw_files": [
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM1_ESM.pdf",
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM3_ESM.xlsx"
+      ],
+      "n_alleles": 20,
+      "n_functional": 10,
+      "ref_verification": "44/44 OsD18 crRNAs/sgRNAs 100% verbatim match on IRGSP-1.0 chr1"
+    },
+    {
+      "locus": "Os_D2",
+      "species": "oryza_sativa",
+      "gene_id": "Os01g0197100",
+      "doi": "10.1038/s41477-023-01384-2",
+      "citation": "Zhou et al., Nature Plants 9, 588–601 (2023)",
+      "raw_files": [
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM1_ESM.pdf",
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM3_ESM.xlsx"
+      ],
+      "n_alleles": 2,
+      "n_functional": 2,
+      "ref_verification": "13/13 OsD2 crRNAs/sgRNAs 100% verbatim match on IRGSP-1.0 chr1"
+    },
+    {
+      "locus": "Os_D11",
+      "species": "oryza_sativa",
+      "gene_id": "Os04g0469800",
+      "doi": "10.1038/s41477-023-01384-2",
+      "citation": "Zhou et al., Nature Plants 9, 588–601 (2023)",
+      "raw_files": [
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM1_ESM.pdf",
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM3_ESM.xlsx"
+      ],
+      "n_alleles": 2,
+      "n_functional": 2,
+      "ref_verification": "7/7 OsD11 crRNAs/sgRNAs 100% verbatim match on IRGSP-1.0 chr4"
+    },
+    {
+      "locus": "Os_SD1",
+      "species": "oryza_sativa",
+      "gene_id": "Os01g0883800",
+      "doi": "10.1038/s41477-023-01384-2",
+      "citation": "Zhou et al., Nature Plants 9, 588–601 (2023)",
+      "raw_files": [
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM1_ESM.pdf",
+        "zhou2023_cas12a_rice/41477_2023_1384_MOESM3_ESM.xlsx"
+      ],
+      "n_alleles": 2,
+      "n_functional": 2,
+      "ref_verification": "8/8 OsSD1 crRNAs/sgRNAs 100% verbatim match on IRGSP-1.0 chr1"
+    },
+    {
+      "locus": "Zm_VTE4",
+      "species": "zea_mays",
+      "gene_id": "Zm00001eb251860",
+      "doi": "10.1186/s13059-025-03516-7",
+      "citation": "Genome Biology 26: s13059-025-03516-7 (2025)",
+      "raw_files": [
+        "gb2025_plasticity/13059_2025_3516_MOESM11_ESM.xlsx"
+      ],
+      "n_alleles": 5,
+      "n_functional": 2,
+      "ref_verification": "13/13 ZmVTE4 gRNAs 100% verbatim match on B73 NAM-5.0 chr5"
+    },
+    {
+      "locus": "Os_RBL1",
+      "species": "oryza_sativa",
+      "gene_id": "Os01g0758400",
+      "doi": "10.1186/s13059-025-03841-x",
+      "citation": "Han et al., Genome Biology 26: s13059-025-03841-x (2025)",
+      "raw_files": [
+        "gb2025_pathogen/13059_2025_3841_MOESM2_ESM.docx",
+        "gb2025_pathogen/13059_2025_3841_Fig2_HTML.png",
+        "gb2025_pathogen/13059_2025_3841_Fig3_HTML.png"
+      ],
+      "n_alleles": 4,
+      "n_functional": 4,
+      "ref_verification": "8/8 OsRBL1 gRNAs 100% verbatim match on IRGSP-1.0 chr1"
+    },
+    {
+      "locus": "Sl_KLUH",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc03g114940",
+      "doi": "10.3389/fpls.2022.879642",
+      "citation": "Li et al., Frontiers in Plant Science 13: 879642 (2022)",
+      "raw_files": [
+        "li2022_slkluh/PMC9037380_fig4_fpls-13-879642-g002.jpg",
+        "li2022_slkluh/PMC9037380_fig3_fpls-13-879642-g003.jpg"
+      ],
+      "n_alleles": 20,
+      "n_functional": 8,
+      "ref_verification": "SlKLUH R2-M9 promoter anchor 100% verbatim match on SL3.0 chr3 (Solyc03g114940)"
+    },
+    {
+      "locus": "Os_TAW1",
+      "species": "oryza_sativa",
+      "gene_id": "Os10g0478000",
+      "doi": "10.1111/pbi.70043",
+      "citation": "Kuroha et al., Plant Biotechnology Journal 23: pbi.70043 (2025)",
+      "raw_files": [
+        "pmc_cell_science/PMC12205854.xml",
+        "pbj2025_taw1/PMC12205854_fig1_PBI-23-2667-g001.jpg"
+      ],
+      "n_alleles": 14,
+      "n_functional": 6,
+      "ref_verification": "OsTAW1 (Os10g0478000) downstream CNS (+885..+1006 bp) 100% verified on IRGSP-1.0 chr10"
+    },
+    {
+      "locus": "Os_Hd1",
+      "species": "oryza_sativa",
+      "gene_id": "Os06g0275000",
+      "doi": "10.1111/pbi.14221",
+      "citation": "Zhou et al., Plant Biotechnology Journal 22: pbi.14221 (2024)",
+      "raw_files": [
+        "pmc_cell_science/PMC10893950.xml",
+        "pbj2024_heading/PMC10893950_fig3_PBI-22-751-g002.jpg",
+        "pbj2024_heading/PMC10893950_fig2_PBI-22-751-g001.jpg"
+      ],
+      "n_alleles": 8,
+      "n_functional": 6,
+      "ref_verification": "OsHd1 Fig. 2h 258-bp critical promoter region 100% verbatim match on IRGSP-1.0 chr6"
+    },
+    {
+      "locus": "Os_PHO1_2",
+      "species": "oryza_sativa",
+      "gene_id": "Os02g0809800",
+      "doi": "10.1111/pbi.70165",
+      "citation": "Plant Biotechnology Journal 23: pbi.70165 (2025)",
+      "raw_files": [
+        "pmc_cell_science/PMC12392960.xml",
+        "pbj2025_pho12/PMC12392960_fig3_PBI-23-3864-g004.jpg"
+      ],
+      "n_alleles": 2,
+      "n_functional": 2,
+      "ref_verification": "OsPHO1;2 Fig. 3b 67-bp W-box promoter sequence 100% verbatim match on IRGSP-1.0 chr2"
+    },
+    {
+      "locus": "Os_SWEET11",
+      "species": "oryza_sativa",
+      "gene_id": "Os08g0535200",
+      "doi": "10.1038/s41587-019-0267-z",
+      "citation": "Oliva et al., Nature Biotechnology 37, 1344–1350 (2019)",
+      "raw_files": [
+        "oliva2019_sweet/41587_2019_267_Fig2_HTML.png"
+      ],
+      "n_alleles": 2,
+      "n_functional": 2,
+      "ref_verification": "OsSWEET11 Fig. 2b PthXo1 EBE promoter sequence 100% verbatim match on IRGSP-1.0 chr8"
+    },
+    {
+      "locus": "Os_SWEET14",
+      "species": "oryza_sativa",
+      "gene_id": "Os11g0508600",
+      "doi": "10.1038/s41587-019-0267-z",
+      "citation": "Oliva et al., Nature Biotechnology 37, 1344–1350 (2019)",
+      "raw_files": [
+        "oliva2019_sweet/41587_2019_267_Fig2_HTML.png"
+      ],
+      "n_alleles": 1,
+      "n_functional": 1,
+      "ref_verification": "OsSWEET14 Fig. 2b PthXo3/AvrXa7 EBE promoter sequence 100% verbatim match on IRGSP-1.0 chr11"
+    },
+    {
+      "locus": "Os_DTH8",
+      "species": "oryza_sativa",
+      "gene_id": "Os08g0174500",
+      "doi": "10.1111/pbi.14221",
+      "citation": "Zhou et al., Plant Biotechnology Journal 22: pbi.14221 (2024)",
+      "raw_files": [
+        "pmc_cell_science/PMC10893950.xml",
+        "pbj2024_heading/PMC10893950_fig4_PBI-22-751-g003.jpg"
+      ],
+      "n_alleles": 7,
+      "n_functional": 6,
+      "ref_verification": "7/7 OsDTH8 promoter alleles 100% verbatim match on IRGSP-1.0 chr8 (Os08g0174500)"
+    },
+    {
+      "locus": "Os_Ghd7",
+      "species": "oryza_sativa",
+      "gene_id": "Os07g0261200",
+      "doi": "10.1111/pbi.14221",
+      "citation": "Zhou et al., Plant Biotechnology Journal 22: pbi.14221 (2024)",
+      "raw_files": [
+        "pmc_cell_science/PMC10893950.xml",
+        "pbj2024_heading/PMC10893950_fig4_PBI-22-751-g003.jpg"
+      ],
+      "n_alleles": 14,
+      "n_functional": 8,
+      "ref_verification": "14/14 OsGhd7 promoter alleles 100% verbatim match on IRGSP-1.0 chr7 (Os07g0261200)"
+    },
+    {
+      "locus": "At_CLV3_3p_sens",
+      "species": "arabidopsis_thaliana",
+      "gene_id": "AT2G27250",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 13,
+      "n_functional": 9,
+      "ref_verification": "13/13 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=AtCLV3Reg5'-8, n=140/allele)"
+    },
+    {
+      "locus": "At_CLV3_3p_sens",
+      "species": "arabidopsis_thaliana",
+      "gene_id": "AT2G27250",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 5,
+      "n_functional": 3,
+      "ref_verification": "5/5 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=AtCLV3Reg5'-7, n=140/allele)"
+    },
+    {
+      "locus": "At_CLV3_5p_sens",
+      "species": "arabidopsis_thaliana",
+      "gene_id": "AT2G27250",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 9,
+      "n_functional": 8,
+      "ref_verification": "9/9 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=AtCLV3Reg3'-3, n=140/allele)"
+    },
+    {
+      "locus": "Sl_CLV3_R1",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 3,
+      "n_functional": 2,
+      "ref_verification": "3/3 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=WT, n=140/allele)"
+    },
+    {
+      "locus": "Sl_CLV3_R1",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 3,
+      "n_functional": 1,
+      "ref_verification": "3/3 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=SlCLV3Reg3'-11, n=140/allele)"
+    },
+    {
+      "locus": "Sl_CLV3_R4",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 2,
+      "n_functional": 2,
+      "ref_verification": "2/2 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=WT, n=140/allele)"
+    },
+    {
+      "locus": "Sl_CLV3_R4",
+      "species": "solanum_lycopersicum",
+      "gene_id": "Solyc11g071380",
+      "doi": "10.1371/journal.pgen.1011174",
+      "citation": "Ciren, Zebell & Lippman, PLOS Genetics 20(3): e1011174 (2024)",
+      "raw_files": [
+        "ciren2024_clv3/pgen.1011174.s004.pdf",
+        "ciren2024_clv3/pgen.1011174.s005.xlsx",
+        "ciren2024_clv3/pgen.1011174.s006.xlsx"
+      ],
+      "n_alleles": 9,
+      "n_functional": 3,
+      "ref_verification": "9/9 alleles verified via Ciren 2024 S2 Table gRNAs (baseline=R4-5, n=140/allele)"
+    }
+  ],
+  "motif_libraries": {
+    "legacy_file": "jaspar_plants_core_pfms.jaspar (JASPAR 2024 CORE plants NR, 784 valid PFMs, 74.54% Arabidopsis — retained for backward compatibility)",
+    "debiased_files": [
+      "pan_angiosperm_pfms.jaspar (320 direct-experimental PFMs: 23.44% Arabidopsis, 36.56% monocot, 37.81% other dicot)",
+      "pan_angiosperm_archetypes.jaspar (108 non-redundant TF-family clusters, max_pairwise_sim=0.7998)",
+      "pan_angiosperm_motifs_metadata.tsv"
+    ],
+    "sources": {
+      "jaspar_2026_core_plants_nr": 907,
+      "planttfdb_v5_direct_non_transfer": 19,
+      "planttfdb_rejected_ortholog_transfer_note": "Strictly rejected all 'transfer from Arabidopsis' entries (e.g. Zma 250/259, Osj 257/269, Sbi/Sly/Bra 100%).",
+      "external_blocked_or_unavailable": [
+        "Zenodo 14991915 (Galli et al. 2025 Maize DAP-seq): HTTP 403 network restriction",
+        "Bitbucket bucklerlab/p_transcriptionfactors (Tu et al. 2020): code/predictions only, no raw PFM bundle"
+      ]
+    },
+    "gc_background_calibration_benchmark": {
+      "ok": true,
+      "ath_gc": 0.3836,
+      "osa_gc": 0.4508,
+      "uniform_bg_ath_p99": -7.9175,
+      "uniform_bg_osa_p99": -6.8239,
+      "uniform_bg_abs_drift": 1.0936,
+      "ath_bg_applied_to_osa_p99": -6.4319,
+      "ath_bg_cross_clade_abs_drift": 1.6264,
+      "species_bg_ath_p99": -8.0583,
+      "species_bg_osa_p99": -6.8115,
+      "species_bg_abs_drift": 1.2468
+    },
+    "recommended_pwm_formula": "log2((p_ij + eps) / bg_species_local_noncoding[i])"
+  },
+  "v8_debias": {
+    "script": "data_generator/upgrade_aim4_s3_v8_debias.py",
+    "b1_alignment": "Aim 4 benchmark corresponds to Research Plan Aim 3; full Gene x Cell-type LOCKED/PARTIAL/RELAXED 3-class truth lives in Aim 1 P4.",
+    "rice_ring2_rna_lock": {
+      "source_rna": "rice_wgd_pilot/processed/multiome_metacell_rna_log2cpm.tsv (27,764 genes x 105 metacells, MSU7)",
+      "source_id_map": "rice_wgd_pilot/raw/plaza_id_conversion.osa.csv.gz (MSU7 <-> RAP-DB)",
+      "rule": "exact _compute_rna_lock_map logic (breadth = mean(log2CPM > 1.0), is_locked = breadth >= q75=0.990476)",
+      "seq_matched": "100/100 verbatim IRGSP-1.0 30 kb matches",
+      "gene_matched": "100/100 exact TSS gene matches",
+      "dev_coverage_before_after": "0/50 -> 50/50 (LOCKED=18, RELAXED=32 loci; rows LOCKED=211, RELAXED=538)",
+      "private_coverage_before_after": "0/50 -> 49/50 (LOCKED=18, RELAXED=31, UNKNOWN=1 loci; rows LOCKED=268, RELAXED=435, UNKNOWN=11)"
+    },
+    "soybean_sorghum_real_atac": {
+      "source": "arabidopsis_thaliana/atac_multi_tissue/GSE128434_BED_files.tar.gz",
+      "glycine_max": {
+        "member": "Soybean_10days_leaf_ACRs.bed.gz (24,041 chr-filtered peaks)",
+        "seq_matched": "100/100 verbatim Glycine_max_v2.1 30 kb matches",
+        "dev_open_before_after": "0 -> 32/957 intervals (0 -> 6/50 loci; dark_cre 957 -> 925)",
+        "private_open_before_after": "0 -> 11/781 intervals (0 -> 5/50 loci; dark_cre 781 -> 770)"
+      },
+      "sorghum_bicolor": {
+        "member": "Sorghum_7days_leaf_ACRs.bed.gz (21,489 chr-filtered peaks)",
+        "seq_matched": "100/100 verbatim Sorghum_bicolor_NCBIv3 30 kb matches",
+        "dev_open_before_after": "0 -> 36/324 intervals (0 -> 15/50 loci; dark_cre 324 -> 288)",
+        "private_open_before_after": "0 -> 70/385 intervals (0 -> 18/50 loci; dark_cre 385 -> 315)"
+      }
+    },
+    "ring5_arabidopsis_dicot": {
+      "assets": [
+        "ath_wgd_ohnologs.tsv",
+        "Panda_AT-TEs_annotation_v1.0.bed",
+        "GSE292465_Agro-STARR-Seq_merged.narrowPeak.gz",
+        "GSM7504010_ATAC_Control1_atac_peaks.bed.gz",
+        "GSM7429885_Col0_3D_loops.FDRfiltered.txt.gz (PET>=3, dist<=200kb)",
+        "Arabidopsis_thaliana.TAIR10.63.gff3.gz",
+        "conservatoryV10.Athaliana.gff.zip"
+      ],
+      "pairs_evaluated": 4211,
+      "symmetric_zero": 796,
+      "symmetric_both_active": 1282,
+      "asymmetric_pairs": 2133,
+      "asymmetric_pct": 50.65,
+      "strict_multimodal_or_starr_pairs": 661,
+      "clade_note": "Breaks prior 100% monocot bias (157 monocot -> 157 monocot + 2,133 dicot = 2,290 total); downstream Ring 5 summaries should clade-stratify monocot vs dicot due to Arabidopsis compact euchromatin density."
+    },
+    "crispr_p4_macro_averaging": {
+      "helper": "verifier/grader_aim4_s3.py:_canonical_gene_family",
+      "weights": "0.25*macro_locus_auc + 0.15*macro_species_auc + 0.20*macro_locus_rho + 0.15*ws_small_auc + 0.10*top_tun + 0.15*macro_family_zone_acc",
+      "new_metrics": [
+        "crispr_macro_species_auroc",
+        "crispr_macro_family_zone_acc",
+        "n_crispr_gene_families"
+      ],
+      "preserved_metrics": [
+        "crispr_global_auroc",
+        "crispr_zone_acc"
+      ],
+      "v7_gates_preserved": true
+    }
+  },
+  "v9_dicot_ring5": {
+    "script": "data_generator/upgrade_aim4_s3_v9_dicot_ring5.py",
+    "gazing_loci_per_split": 350,
+    "gazing_loci_total_blind": 700,
+    "n_species_per_split": 7,
+    "held_out_species_added": "arabidopsis_thaliana",
+    "n_added_dev": 50,
+    "n_added_private": 50,
+    "overlap_audit": {
+      "train_ath_loci_located": 100,
+      "train_ath_chrs": [
+        "Chr4",
+        "Chr5"
+      ],
+      "train_center_genes_excluded": 76,
+      "train_window_genes_excluded": 876,
+      "train_dev_gene_overlap": 0,
+      "train_private_gene_overlap": 0,
+      "dev_private_gene_overlap": 0,
+      "train_dev_window_overlap": 0,
+      "train_private_window_overlap": 0,
+      "dev_private_window_overlap": 0,
+      "train_dev_seq_hash_overlap": 0,
+      "train_private_seq_hash_overlap": 0,
+      "dev_private_seq_hash_overlap": 0
+    },
+    "selection_stats": {
+      "candidates_in_ring5": 2133,
+      "selected": 100,
+      "skipped_train_gene": 4,
+      "skipped_train_window": 0,
+      "skipped_internal_overlap": 76,
+      "skipped_no_exapted_after_mask": 7,
+      "skipped_no_rna": 0,
+      "skipped_hash_dup": 0,
+      "chr_counts": {
+        "Chr1": 43,
+        "Chr2": 26,
+        "Chr3": 31
+      },
+      "n_lead_3mod": 8,
+      "n_lead_2mod": 92,
+      "n_lead_1mod": 0,
+      "n_lead_starr": 40
+    },
+    "ath_rna_lock_stats": {
+      "n_genes_tsv": 32833,
+      "n_metacells": 50,
+      "q75_breadth_threshold": 0.94,
+      "locked_frac": 0.2526
+    },
+    "dev_ath_added": {
+      "n_loci": 50,
+      "n_intervals": 1213,
+      "n_exons_added": 1963,
+      "n_cns": 1046,
+      "n_atac_open": 520,
+      "n_dark_cre": 693,
+      "n_starr": 44,
+      "n_loop3d": 108,
+      "n_in_te": 226,
+      "n_exapted_te_cre": 167,
+      "n_exapted_te_cre_le1500": 133,
+      "n_asym_wgd_te_loci": 50,
+      "n_rna_lock_loci": 50,
+      "locus_zones": {
+        "RELAXED": 28,
+        "LOCKED": 22
+      },
+      "chr_counts": {
+        "Chr1": 22,
+        "Chr2": 13,
+        "Chr3": 15
+      }
+    },
+    "private_ath_added": {
+      "n_loci": 50,
+      "n_intervals": 1383,
+      "n_exons_added": 2032,
+      "n_cns": 1249,
+      "n_atac_open": 557,
+      "n_dark_cre": 826,
+      "n_starr": 34,
+      "n_loop3d": 116,
+      "n_in_te": 181,
+      "n_exapted_te_cre": 134,
+      "n_exapted_te_cre_le1500": 108,
+      "n_asym_wgd_te_loci": 50,
+      "n_rna_lock_loci": 50,
+      "locus_zones": {
+        "RELAXED": 28,
+        "LOCKED": 22
+      },
+      "chr_counts": {
+        "Chr1": 21,
+        "Chr2": 13,
+        "Chr3": 16
+      }
+    },
+    "ring5_scoring": "macro-clade average (0.5 * monocot + 0.5 * dicot) in verifier/grader_aim4_s3.py"
+  }
+}

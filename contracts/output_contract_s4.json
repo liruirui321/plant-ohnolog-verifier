@@ -1,0 +1,170 @@
+{
+  "contract_version": "s4-1.0",
+  "challenge_id": "plant-ohnolog-closed-loop-s4",
+  "execution_mode_supported": ["modular", "chained_e2e"],
+  "default_execution_mode": "modular",
+  "global_figure_policy": {
+    "required_formats": ["pdf", "png"],
+    "optional_formats": ["svg"],
+    "png_min_dpi": 300,
+    "png_min_width_px": 1800,
+    "png_min_height_px": 900,
+    "png_min_gray_std": 8.0,
+    "png_min_nonwhite_frac": 0.03,
+    "pdf_min_bytes": 5120,
+    "disallow_static_prebaked_images": true,
+    "render_entrypoint": "plot_results.py",
+    "render_timeout_sec": 60,
+    "numeric_tolerance": 0.0001,
+    "scoring_mode": "gate_with_sidecar_bonus",
+    "missing_or_invalid_penalty_pts": 5.0,
+    "figure_scope": "dev_detailed_private_summary",
+    "aesthetic_sidecar_max_pts": 10.0,
+    "qa_layers": {
+      "l1_audit_figure_enabled": true,
+      "l1_max_mean_sat": 0.58,
+      "l1_min_mean_val": 0.55,
+      "l1_max_margin_pct": 12.0,
+      "l1_block_red_green_collision": true,
+      "l2_block_silent_zero_imputation": true,
+      "l2_require_honesty_manifest": false,
+      "l3_check_bio_truth_and_labels": true,
+      "l3_require_layout_audit": false,
+      "l4_sidecar_rubric": [
+        "scientific_clarity",
+        "data_honesty",
+        "palette_colorblind_safety",
+        "layout_zero_overlap",
+        "typography_clean_labels"
+      ]
+    }
+  },
+  "tracks": {
+    "aim1": {
+      "display_name": "Track 1 · WGD 断代与剂量先验",
+      "verifier_entry": "verifier/grader_wgd_dating_v4.py",
+      "main_weight": 0.20,
+      "timeout_per_species_sec": 300,
+      "required_outputs": [
+        "wgd_pair_predictions.parquet",
+        "wgd_events_predictions.json",
+        "gene_predictions.parquet"
+      ],
+      "optional_outputs": [
+        "cell_dosage_predictions.parquet"
+      ],
+      "handoff_exports": {
+        "to_aim2": [
+          "wgd_pair_predictions.parquet",
+          "gene_predictions.parquet",
+          "cell_dosage_predictions.parquet"
+        ]
+      },
+      "figure_contract": {
+        "figure_id": "fig1_wgd_dating_dosage",
+        "output_stem": "figures/fig1_wgd_dating_dosage",
+        "manifest_path": "figures/fig1_data_manifest.json",
+        "required_metrics_in_manifest": [
+          "P1_synteny_25",
+          "P2_dating_25",
+          "P3_topology_25",
+          "P4_ssd_dosage_15",
+          "P5_anti_shortcut_10",
+          "macro_clade_mean",
+          "unannotated_complex_macro_f1",
+          "within_breadth_locked_vs_relaxed_auroc"
+        ]
+      }
+    },
+    "aim2": {
+      "display_name": "Track 2 · 30 kb 闭卷 CRE / 3D 环 / TE-CRE 发现",
+      "verifier_entry": "verifier/grader_aim2_s3.py",
+      "main_weight": 0.20,
+      "timeout_sec": 420,
+      "required_outputs": [
+        "predictions.json"
+      ],
+      "optional_outputs": [],
+      "handoff_exports": {
+        "to_aim3": [
+          "predictions.json"
+        ]
+      },
+      "figure_contract": {
+        "figure_id": "fig2_closed_book_cre_3d_te",
+        "output_stem": "figures/fig2_closed_book_cre_3d_te",
+        "manifest_path": "figures/fig2_data_manifest.json",
+        "required_metrics_in_manifest": [
+          "dark_f1",
+          "dark_recall",
+          "dark_precision",
+          "loop_fe",
+          "te_lift",
+          "monocot_spec_gain",
+          "dicot_spec_gain",
+          "shuf_f1_drop_rel"
+        ]
+      }
+    },
+    "aim3": {
+      "display_name": "Track 3 · 单碱基因果效应（caQTL / MPRA / eQTL）",
+      "verifier_entry": "verifier/grader_aim3_s3.py",
+      "main_weight": 0.25,
+      "timeout_sec": 420,
+      "required_outputs": [
+        "predictions.parquet"
+      ],
+      "optional_outputs": [],
+      "handoff_exports": {
+        "to_aim4": [
+          "predictions.parquet"
+        ]
+      },
+      "figure_contract": {
+        "figure_id": "fig3_single_base_vep",
+        "output_stem": "figures/fig3_single_base_vep",
+        "manifest_path": "figures/fig3_data_manifest.json",
+        "required_metrics_in_manifest": [
+          "macro_17ct_auroc",
+          "macro_te6_auroc",
+          "macro_species_auroc",
+          "monocot_mean_auroc",
+          "dicot_mean_auroc",
+          "swap_antisymmetry_corr",
+          "swap_sign_flip_rate"
+        ]
+      }
+    },
+    "aim4": {
+      "display_name": "Track 4 · 裸看 700 位点假说 + 29 基因座真 CRISPR 校验",
+      "verifier_entry": "verifier/grader_aim4_s3.py",
+      "main_weight": 0.35,
+      "timeout_sec": 420,
+      "required_outputs": [
+        "hypotheses.parquet",
+        "wetlab_triage.parquet"
+      ],
+      "optional_outputs": [],
+      "handoff_exports": {
+        "feedback_to_all": [
+          "hypotheses.parquet",
+          "wetlab_triage.parquet"
+        ]
+      },
+      "figure_contract": {
+        "figure_id": "fig4_gazing_crispr_closed_loop",
+        "output_stem": "figures/fig4_gazing_crispr_closed_loop",
+        "manifest_path": "figures/fig4_data_manifest.json",
+        "required_metrics_in_manifest": [
+          "dark_cre_f1",
+          "crispr_macro_locus_auroc",
+          "crispr_macro_species_auroc",
+          "crispr_macro_locus_spearman",
+          "crispr_macro_family_zone_acc",
+          "crispr_flank_drop",
+          "crispr_rank_shift"
+        ]
+      }
+    }
+  }
+}

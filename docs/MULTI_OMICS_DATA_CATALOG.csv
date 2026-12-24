@@ -1,0 +1,30 @@
+species,scientific_name,category,data_type,assembly_or_detail,source_db,accession,biolens_pid,download_url,status
+水稻,Oryza sativa,基础底库,参考基因组 FASTA+GFF3,IRGSP-1.0,Ensembl Plants,IRGSP-1.0,,https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-60/fasta/oryza_sativa/dna/Oryza_sativa.IRGSP-1.0.dna.toplevel.fa.gz,已落盘SSD
+拟南芥,Arabidopsis thaliana,基础底库,参考基因组 FASTA+GFF3,TAIR10,Ensembl Plants,TAIR10,,https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-60/fasta/arabidopsis_thaliana/dna/Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz,已落盘SSD
+高粱,Sorghum bicolor,基础底库,参考基因组 FASTA+GFF3,NCBIv3,Ensembl Plants,Sorghum_bicolor_NCBIv3,,https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-60/fasta/sorghum_bicolor/dna/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.dna.toplevel.fa.gz,已落盘SSD
+大豆,Glycine max,基础底库,参考基因组 FASTA+GFF3 (对齐版),Glycine_max_v4.0 (Wm82.a4),NCBI RefSeq,GCF_000004515.6,,https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/004/515/GCF_000004515.6_Glycine_max_v4.0/GCF_000004515.6_Glycine_max_v4.0_genomic.fna.gz,已落盘SSD
+玉米,Zea mays,基础底库,参考基因组 FASTA+GFF3,Zm-B73-REFERENCE-NAM-5.0,Ensembl Plants,Zm-B73-NAM-5.0,,https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-60/fasta/zea_mays/dna/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.dna.toplevel.fa.gz,已落盘SSD
+番茄,Solanum lycopersicum,基础底库,参考基因组 FASTA+ITAG4.0 GFF3 (对齐版),SL4.0 / ITAG4.0,Sol Genomics Network,SL4.0,,https://solgenomics.net/ftp/tomato_genome/assembly/build_4.00/S_lycopersicum_chromosomes.4.00.fa.gz,已落盘SSD
+杨树,Populus trichocarpa,基础底库,参考基因组 FASTA+GFF3 (对齐版),Pop_tri_v3,NCBI RefSeq,GCF_000002775.4,,https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/775/GCF_000002775.4_Pop_tri_v3/GCF_000002775.4_Pop_tri_v3_genomic.fna.gz,已落盘SSD
+葡萄,Vitis vinifera,基础底库,参考基因组 FASTA+GFF3 (对齐版),12X,Ensembl Plants r51,Vitis_vinifera.12X,,https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-51/fasta/vitis_vinifera/dna/Vitis_vinifera.12X.dna.toplevel.fa.gz,已落盘SSD
+8物种全集,Pan-Angiosperm 8 species,基础底库,保守非编码元件 (CNS),Conservatory V10,Conservatory,conservatoryV10,,https://conservatorycns.com/dist/pages/conservatory/index.php,已落盘SSD
+泛植物,Plants,基础底库,805个植物TF基序库,JASPAR 2024 CORE Plants,JASPAR,JASPAR2024_CORE_plants,,https://jaspar.elixir.no/download/data/2024/CORE/JASPAR2024_CORE_plants_non-redundant_pfms_jaspar.txt,已落盘SSD
+水稻,Oryza sativa,已落盘多组学,7轨表观组 + ChIA-PET 3D环,H3K27me3/ac H3K4me1/3 mCG/CHG/CHH + 3D loops,NCBI GEO,GSE143721 / GSM5070496,,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE143721,已落盘SSD
+水稻,Oryza sativa,已落盘多组学,STARR-seq 湿实验增强子,全基因组增强子活性,NCBI GEO,GSE121231,,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE121231,已落盘SSD
+水稻/高粱/大豆/杨树/拟南芥,Multi-species,已落盘多组学,多物种叶片 ATAC-seq ACRs,13种被子植物叶片开放染色质,NCBI GEO,GSE128434,,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE128nnn/GSE128434/suppl/GSE128434_BED_files.tar.gz,已落盘SSD
+拟南芥,Arabidopsis thaliana,已落盘多组学,7轨表观 + 3D环 + 128细胞类型ATAC,多组织开放染色质与3D互作,NCBI GEO,GSE252040 / GSE254654 / GSM7429885,,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE252040,已落盘SSD
+拟南芥,Arabidopsis thaliana,已落盘多组学,STARR-seq 湿实验增强子,对称拟南芥增强子活性,NCBI GEO,GSE292465,,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE292465,已落盘SSD
+水稻,Oryza sativa,BioLens新挖掘,单细胞多组学 (scATAC+scRNA),8器官116564细胞 raw_counts,NCBI GEO,GSE245410,GIGAPRJ00000046815,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE245nnn/GSE245410/suppl/GSE245410_raw_counts.txt.gz,已落盘SSD (681KB)
+水稻,Oryza sativa,BioLens新挖掘,单细胞多组学注释对象 (RDS),LTP_NIP_label 细胞注释对象,NCBI GEO,GSE273875,GIGAPRJ00000050451,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273875/suppl/GSE273875_LTP_NIP_label_240622.rds.gz,已落盘SSD校验 (390MB)
+水稻,Oryza sativa,BioLens新挖掘,单细胞空间转录组 + TRAP-seq,根系丛枝菌根共生空间基因矩阵,NCBI GEO,GSE308140,GIGAPRJ00000055915,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE308nnn/GSE308140/suppl/GSE308140_gene_count_matrix.csv.gz,已落盘SSD校验 (956KB)
+玉米,Zea mays,BioLens新挖掘,群体单核 scATAC-seq (标准化矩阵),172自交系 >70万核染色质开放性矩阵,NCBI GEO,GSE273478,GIGAPRJ00000050383,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273478/suppl/GSE273478_normalized_chromatin_accessibility_and_covariate_matrices.tar.gz,已落盘SSD校验 (530MB)
+玉米,Zea mays,BioLens新挖掘,群体单核 cis-caQTL (FDR通过),460万细胞类型特异顺式调控caQTL,NCBI GEO,GSE273478,GIGAPRJ00000050383,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273478/suppl/GSE273478_All_context.pass_FDR.cis_caQTL.rds.gz,已落盘SSD校验 (779MB)
+玉米,Zea mays,BioLens新挖掘,群体单核 scATAC 原始对象,All_pools.socObj.raw.rds.gz,NCBI GEO,GSE273478,GIGAPRJ00000050383,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273478/suppl/GSE273478_All_pools.socObj.raw.rds.gz,已登记直链 (3.5GB)
+玉米,Zea mays,BioLens新挖掘,10x Visium 空间转录组,幼苗SAM+5期胚芽叶空间转录组,NCBI GEO,GSE196882,GIGAPRJ00000040859,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE196nnn/GSE196882/suppl/GSE196882_RAW.tar,已登记直链 (2.6GB)
+拟南芥,Arabidopsis thaliana,BioLens新挖掘,叶片 scRNA vs 无FACS snRNA,成熟叶片对照单细胞/单核数据,CNSA,CNP0002469,GIGAPRJ00000107502,https://ftp.cngb.org/pub/CNSA/data5/CNP0002469/,已登记直链
+玉米/番茄/高粱/水稻/谷子,Multi-species,BioLens新挖掘,5物种3D染色质构象(Hi-C)+表观+ATAC,同批多物种核构象与表观组,ENA,PRJNA390575,GIGAPRJ00000233058,https://www.ebi.ac.uk/ena/browser/view/PRJNA390575,已登记(ENA)
+葡萄,Vitis vinifera,BioLens新挖掘,全套CRE多组学 (ATAC+ChIP+BS+Hi-C+RNA),葡萄叶片CRE与核构象完整套件,ENA,PRJNA643441,GIGAPRJ00002198470,https://www.ebi.ac.uk/ena/browser/view/PRJNA643441,已登记(ENA)
+玉米/高粱/水稻,C3/C4 Grasses,BioLens新挖掘,跨物种叶片单细胞 sci-ATAC-seq,C3水稻 vs C4玉米/高粱单细胞ATAC,ENA,PRJNA1063172,GIGAPRJ00000608593,https://www.ebi.ac.uk/ena/browser/view/PRJNA1063172,已登记(ENA)
+大豆,Glycine max,BioLens新挖掘,单碱基DNA甲基化组 + TSS,根/茎/叶/子叶4器官甲基化与TSS,NCBI GEO / ENA / GSA,GSE34849 / PRJNA156283 / PRJCA000845,GIGAPRJ00000757779,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE34nnn/GSE34849/,已登记直链
+番茄,Solanum lycopersicum,BioLens新挖掘,单细胞转录组 (不定根),番茄不定根scRNA-seq,CNCB-GSA,PRJCA035692,GIGAPRJ00001181605,https://ngdc.cncb.ac.cn/gsa/,已登记(GSA)
+番茄,Solanum lycopersicum,BioLens新挖掘,空间转录组,番茄空间转录组,ENA,PRJNA1241903,GIGAPRJ00001413557,https://www.ebi.ac.uk/ena/browser/view/PRJNA1241903,已登记(ENA)

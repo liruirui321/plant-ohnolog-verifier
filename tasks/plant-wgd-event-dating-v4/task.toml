@@ -1,0 +1,12 @@
+version = "1.0"
+
+[metadata]
+benchmark_id = "plant-wgd-event-dating-v4"
+season = "S3"
+author_name = "AnnealingGroup"
+difficulty = "extreme"
+category = "evolutionary-genomics"
+tags = ["wgd", "ohnolog", "synteny", "ksrates", "phylogenetic-placement", "pan-plant-28", "cvar25", "fragmented-draft-500kb", "season3"]
+
+[verifier]
+timeout_sec = 2400.0

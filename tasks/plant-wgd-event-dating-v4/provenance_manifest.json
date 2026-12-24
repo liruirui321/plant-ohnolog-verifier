@@ -1,0 +1,1726 @@
+{
+  "benchmark_id": "plant-wgd-event-dating-v4",
+  "season": "S3",
+  "source_database": "Ensembl Plants Release 63 (https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/)",
+  "data_integrity_statement": "100% real public plant genome CDS sequences and GFF3 gene coordinates (28 real species). Zero synthetic sequences, zero fabricated coordinates. Fragmented stress suite deterministically splits real chromosome coordinates into ~500 kb scaffolds while preserving byte-identical CDS multisets.",
+  "n_total_real_species": 28,
+  "split_counts": {
+    "train_public": 3,
+    "dev_blind": 12,
+    "private_blind": 13,
+    "fragmented_stress": 3
+  },
+  "species": {
+    "amborella_trichopoda": {
+      "split": "private_blind",
+      "clade_group": "basal_angiosperm",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "AMTR1.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/amborella_trichopoda/Amborella_trichopoda.AMTR1.0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/amborella_trichopoda/cds/Amborella_trichopoda.AMTR1.0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 137,
+      "n_protein_coding_genes": 23969,
+      "n_wgd_anchor_pairs": 1042,
+      "genome_citation": "Amborella Genome Project (2013) Science 342:1241089 (doi:10.1126/science.1241089)",
+      "wgd_truth_citations": [
+        "Amborella Genome Project (2013) Science 342:1241089 (Sister to all angiosperms; no lineage-specific WGD after ancestral epsilon ~192-210 Mya)",
+        "Magallon et al. (2015) New Phytologist 207:437-453 (Amborella-mesangiosperm split ~175-195 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "vitis_vinifera",
+      "outgroup_species": "physcomitrium_patens",
+      "sister_divergence_mya": {
+        "min": 165.0,
+        "median": 180.0,
+        "max": 195.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Angiosperm_epsilon",
+          "mya_min": 175.0,
+          "mya_center": 205.0,
+          "mya_max": 250.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ],
+      "in_protein_complex_before_s3_v8_b1": 930,
+      "in_protein_complex_after_s3_v8_b1": 1699,
+      "wgd_complex_before_s3_v8_b1": 15,
+      "wgd_complex_after_s3_v8_b1": 37
+    },
+    "ananas_comosus": {
+      "split": "private_blind",
+      "clade_group": "non_grass_monocot",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "F153",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/ananas_comosus/Ananas_comosus.F153.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/ananas_comosus/cds/Ananas_comosus.F153.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 25,
+      "n_protein_coding_genes": 25012,
+      "n_wgd_anchor_pairs": 3854,
+      "genome_citation": "Ming et al. (2015) Nature Genetics 47:1435-1442 (doi:10.1038/ng.3435)",
+      "wgd_truth_citations": [
+        "Ming et al. (2015) Nature Genetics 47:1435-1442 (Shared Poales sigma ~95-115 Mya and monocot tau ~120 Mya; lacked Poaceae rho ~70 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "oryza_sativa",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 90.0,
+        "median": 100.0,
+        "max": 112.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Poales_sigma",
+          "mya_min": 88.0,
+          "mya_center": 105.0,
+          "mya_max": 122.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Monocot_tau",
+          "mya_min": 108.0,
+          "mya_center": 125.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "arabidopsis_thaliana": {
+      "split": "train_public",
+      "clade_group": "brassicaceae",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "TAIR10",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/arabidopsis_thaliana/Arabidopsis_thaliana.TAIR10.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/arabidopsis_thaliana/cds/",
+      "n_chromosomes_or_scaffolds": 5,
+      "n_protein_coding_genes": 27113,
+      "n_wgd_anchor_pairs": 4032,
+      "genome_citation": "Arabidopsis Genome Initiative (2000) Nature 408:796-815",
+      "wgd_truth_citations": [
+        "Bowers et al. (2003) Nature 422:433-438 (Brassicaceae alpha ~45 Mya; gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": null,
+      "sister_species": "vitis_vinifera",
+      "outgroup_species": "oryza_sativa",
+      "sister_divergence_mya": {
+        "min": 110.0,
+        "median": 117.0,
+        "max": 125.0
+      },
+      "ground_truth_events": [],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 11092,
+        "PARTIAL": 9903,
+        "RELAXED": 9005
+      }
+    },
+    "beta_vulgaris": {
+      "split": "private_blind",
+      "clade_group": "cucurbit_caryophyllales",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "RefBeet-1.2.2",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/beta_vulgaris/Beta_vulgaris.RefBeet-1.2.2.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/beta_vulgaris/cds/Beta_vulgaris.RefBeet-1.2.2.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 9,
+      "n_protein_coding_genes": 17602,
+      "n_wgd_anchor_pairs": 1206,
+      "genome_citation": "Dohm et al. (2014) Nature 505:546-549 (doi:10.1038/nature12817)",
+      "wgd_truth_citations": [
+        "Dohm et al. (2014) Nature 505:546-549 (Caryophyllales negative control; no lineage-specific WGD after core-eudicot gamma)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "vitis_vinifera",
+      "outgroup_species": "oryza_sativa",
+      "sister_divergence_mya": {
+        "min": 110.0,
+        "median": 118.0,
+        "max": 128.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "brachypodium_distachyon": {
+      "split": "dev_blind",
+      "clade_group": "poaceae_grass",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Brachypodium_distachyon_v3.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/brachypodium_distachyon/Brachypodium_distachyon.Brachypodium_distachyon_v3.0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/brachypodium_distachyon/cds/Brachypodium_distachyon.Brachypodium_distachyon_v3.0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 5,
+      "n_protein_coding_genes": 34007,
+      "n_wgd_anchor_pairs": 4158,
+      "genome_citation": "International Brachypodium Initiative (2010) Nature 463:763-768 (doi:10.1038/nature08747)",
+      "wgd_truth_citations": [
+        "IBI (2010) Nature 463:763-768 (Shared Poaceae rho ~70 Mya; no lineage-specific WGD after Oryza-Brachypodium split ~46 Mya)",
+        "Paterson et al. (2004) PNAS 101:9903-9908 (Poaceae rho ~70 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "oryza_sativa",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 40.0,
+        "median": 46.0,
+        "max": 52.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Poaceae_rho",
+          "mya_min": 56.0,
+          "mya_center": 70.0,
+          "mya_max": 88.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "brassica_rapa": {
+      "split": "dev_blind",
+      "clade_group": "brassicaceae",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Brapa_1.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/brassica_rapa/Brassica_rapa.Brapa_1.0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/brassica_rapa/cds/Brassica_rapa.Brapa_1.0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 10,
+      "n_protein_coding_genes": 39595,
+      "n_wgd_anchor_pairs": 23948,
+      "genome_citation": "Wang et al. (2011) Nature Genetics 43:1035-1039 (doi:10.1038/ng.919)",
+      "wgd_truth_citations": [
+        "Wang et al. (2011) Nature Genetics 43:1035-1039 (Brassiceae WGT ~13-17 Mya)",
+        "Hohmann et al. (2015) Plant Cell 27:2770-2784 (Arabidopsis-Brassica split ~23 Mya; Brassicaceae alpha ~45 Mya)",
+        "Jiao et al. (2012) Genome Biology 13:R3 (Core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 20.0,
+        "median": 23.0,
+        "max": 28.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Brassiceae_WGT",
+          "mya_min": 11.0,
+          "mya_center": 16.0,
+          "mya_max": 22.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Brassicaceae_alpha",
+          "mya_min": 32.0,
+          "mya_center": 45.0,
+          "mya_max": 58.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "citrus_clementina": {
+      "split": "private_blind",
+      "clade_group": "woody_slow_clock",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Citrus_clementina_v1.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/citrus_clementina/Citrus_clementina.Citrus_clementina_v1.0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/citrus_clementina/cds/Citrus_clementina.Citrus_clementina_v1.0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 9,
+      "n_protein_coding_genes": 24744,
+      "n_wgd_anchor_pairs": 6060,
+      "genome_citation": "Wu et al. (2014) Nature Biotechnology 32:656-662 (doi:10.1038/nbt.2906)",
+      "wgd_truth_citations": [
+        "Wu et al. (2014) Nature Biotechnology 32:656-662 (No WGD since core-eudicot gamma hexaploidization)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 78.0,
+        "median": 88.0,
+        "max": 98.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "coffea_canephora": {
+      "split": "dev_blind",
+      "clade_group": "asterid",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "AUK_PRJEB4211_v1",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/coffea_canephora/Coffea_canephora.AUK_PRJEB4211_v1.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/coffea_canephora/cds/Coffea_canephora.AUK_PRJEB4211_v1.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 11,
+      "n_protein_coding_genes": 21747,
+      "n_wgd_anchor_pairs": 3455,
+      "genome_citation": "Denoeud et al. (2014) Science 345:1181-1184 (doi:10.1126/science.1255274)",
+      "wgd_truth_citations": [
+        "Denoeud et al. (2014) Science 345:1181-1184 (No lineage-specific WGD after core-eudicot gamma triplication)",
+        "Jiao et al. (2012) Genome Biology 13:R3 (Core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "solanum_lycopersicum",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 75.0,
+        "median": 83.0,
+        "max": 92.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "cucumis_sativus": {
+      "split": "dev_blind",
+      "clade_group": "cucurbit_caryophyllales",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "ASM407v2",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/cucumis_sativus/Cucumis_sativus.ASM407v2.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/cucumis_sativus/cds/Cucumis_sativus.ASM407v2.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 7,
+      "n_protein_coding_genes": 23753,
+      "n_wgd_anchor_pairs": 2821,
+      "genome_citation": "Huang et al. (2009) Nature Genetics 41:1275-1281 (doi:10.1038/ng.475)",
+      "wgd_truth_citations": [
+        "Huang et al. (2009) Nature Genetics 41:1275-1281 (Absence of recent WGD after core-eudicot gamma in cucumber)",
+        "Jiao et al. (2012) Genome Biology 13:R3 (Core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 96.0,
+        "median": 103.0,
+        "max": 110.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "eucalyptus_grandis": {
+      "split": "private_blind",
+      "clade_group": "malvaceae_myrtales",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Egrandis1_0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/eucalyptus_grandis/Eucalyptus_grandis.Egrandis1_0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/eucalyptus_grandis/cds/Eucalyptus_grandis.Egrandis1_0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 11,
+      "n_protein_coding_genes": 34673,
+      "n_wgd_anchor_pairs": 15640,
+      "genome_citation": "Myburg et al. (2014) Nature 510:356-362 (doi:10.1038/nature13308)",
+      "wgd_truth_citations": [
+        "Myburg et al. (2014) Nature 510:356-362 (Myrtales-lineage WGD ~109.9 Mya + core eudicot gamma ~122 Mya; high tandem expansion)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "vitis_vinifera",
+      "outgroup_species": "oryza_sativa",
+      "sister_divergence_mya": {
+        "min": 110.0,
+        "median": 117.0,
+        "max": 125.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Myrtales_WGD",
+          "mya_min": 92.0,
+          "mya_center": 105.0,
+          "mya_max": 118.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 105.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "glycine_max": {
+      "split": "dev_blind",
+      "clade_group": "fabaceae",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "Glycine_max_v2.1",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/glycine_max/Glycine_max.Glycine_max_v2.1.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/glycine_max/cds/",
+      "n_chromosomes_or_scaffolds": 20,
+      "n_protein_coding_genes": 55349,
+      "n_wgd_anchor_pairs": 47679,
+      "genome_citation": "Schmutz et al. (2010) Nature 463:178-183",
+      "wgd_truth_citations": [
+        "Schmutz et al. (2010) Nature 463:178-183 (Glycine ~13 Mya + Papilionoideae ~58 Mya + gamma)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 96.0,
+        "median": 103.0,
+        "max": 110.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Glycine_WGD",
+          "mya_min": 8.0,
+          "mya_center": 13.0,
+          "mya_max": 21.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Papilionoideae_WGD",
+          "mya_min": 44.0,
+          "mya_center": 58.0,
+          "mya_max": 75.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 12000,
+        "PARTIAL": 10365,
+        "RELAXED": 7635
+      },
+      "s3_v9_masked_clusters": 68,
+      "s3_v9_kept_clusters": 68,
+      "s3_v9_masked_truth_rows": 3154
+    },
+    "gossypium_raimondii": {
+      "split": "private_blind",
+      "clade_group": "malvaceae_myrtales",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "ASM2569854v1",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/gossypium_raimondii_gca025698545v1rs/Gossypium_raimondii_gca025698545v1rs.ASM2569854v1.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/gossypium_raimondii_gca025698545v1rs/cds/Gossypium_raimondii_gca025698545v1rs.ASM2569854v1.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 13,
+      "n_protein_coding_genes": 33715,
+      "n_wgd_anchor_pairs": 18271,
+      "genome_citation": "Paterson et al. (2012) Nature 492:423-427 (doi:10.1038/nature11798)",
+      "wgd_truth_citations": [
+        "Paterson et al. (2012) Nature 492:423-427 (Gossypium 5-6x paleodecaploidization ~16.6 Mya [13-20 Mya] + core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "theobroma_cacao",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 50.0,
+        "median": 60.0,
+        "max": 70.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Gossypium_decaploid",
+          "mya_min": 11.5,
+          "mya_center": 16.6,
+          "mya_max": 24.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "hordeum_vulgare": {
+      "split": "private_blind",
+      "clade_group": "poaceae_grass",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "MorexV3_pseudomolecules_assembly",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/hordeum_vulgare/Hordeum_vulgare.MorexV3_pseudomolecules_assembly.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/hordeum_vulgare/cds/Hordeum_vulgare.MorexV3_pseudomolecules_assembly.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 7,
+      "n_protein_coding_genes": 35106,
+      "n_wgd_anchor_pairs": 4718,
+      "genome_citation": "Mascher et al. (2021) Plant Cell 33:1888-1906 (doi:10.1093/plcell/koab077)",
+      "wgd_truth_citations": [
+        "Mascher et al. (2017) Nature 544:427-433 (Shared Poaceae rho ~70 Mya; no lineage-specific WGD after Oryza-Hordeum split ~47 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "oryza_sativa",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 41.0,
+        "median": 47.0,
+        "max": 53.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Poaceae_rho",
+          "mya_min": 56.0,
+          "mya_center": 70.0,
+          "mya_max": 88.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "malus_domestica": {
+      "split": "private_blind",
+      "clade_group": "rosaceae_woody",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "ASM211411v1",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/malus_domestica_golden/Malus_domestica_golden.ASM211411v1.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/malus_domestica_golden/cds/Malus_domestica_golden.ASM211411v1.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 17,
+      "n_protein_coding_genes": 40624,
+      "n_wgd_anchor_pairs": 21296,
+      "genome_citation": "Daccord et al. (2017) Nature Genetics 49:1099-1106 (doi:10.1038/ng.3886)",
+      "wgd_truth_citations": [
+        "Velasco et al. (2010) Nature Genetics 42:833-839 (Recent Maleae WGD ~30-45 Mya)",
+        "Xiang et al. (2017) Mol Biol Evol 34:262-281 (Maleae-Amygdaleae split ~60 Mya; Maleae WGD ~35-45 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "prunus_persica",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 52.0,
+        "median": 60.0,
+        "max": 68.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Maleae_WGD",
+          "mya_min": 26.0,
+          "mya_center": 38.0,
+          "mya_max": 52.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "medicago_truncatula": {
+      "split": "dev_blind",
+      "clade_group": "fabaceae",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "MtrunA17r5.0_ANR",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/medicago_truncatula/Medicago_truncatula.MtrunA17r5.0_ANR.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/medicago_truncatula/cds/Medicago_truncatula.MtrunA17r5.0_ANR.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 8,
+      "n_protein_coding_genes": 42902,
+      "n_wgd_anchor_pairs": 11349,
+      "genome_citation": "Young et al. (2011) Nature 480:520-524 (doi:10.1038/nature10625); Pecrix et al. (2018) Nature Plants 4:1017-1025",
+      "wgd_truth_citations": [
+        "Young et al. (2011) Nature 480:520-524 (Papilionoideae WGD ~58 Mya)",
+        "Schmutz et al. (2010) Nature 463:178-183 (Shared legume WGD ~58-59 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 96.0,
+        "median": 103.0,
+        "max": 110.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Papilionoideae_WGD",
+          "mya_min": 44.0,
+          "mya_center": 58.0,
+          "mya_max": 75.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "musa_acuminata": {
+      "split": "private_blind",
+      "clade_group": "non_grass_monocot",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Musa_acuminata_v2",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/musa_acuminata/Musa_acuminata.Musa_acuminata_v2.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/musa_acuminata/cds/Musa_acuminata.Musa_acuminata_v2.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 11,
+      "n_protein_coding_genes": 33391,
+      "n_wgd_anchor_pairs": 18494,
+      "genome_citation": "D'Hont et al. (2012) Nature 488:213-217 (doi:10.1038/nature11241); Martin et al. (2016) BMC Genomics 17:243",
+      "wgd_truth_citations": [
+        "D'Hont et al. (2012) Nature 488:213-217 (Three Musaceae WGDs post-Poales split: alpha/beta ~65 Mya, gamma ~100 Mya)",
+        "Magallon et al. (2015) New Phytologist 207:437-453 (Commelinid Zingiberales-Poales split ~112 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "oryza_sativa",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 102.0,
+        "median": 112.0,
+        "max": 122.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Musaceae_alpha_beta",
+          "mya_min": 48.0,
+          "mya_center": 65.0,
+          "mya_max": 82.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Musaceae_gamma",
+          "mya_min": 82.0,
+          "mya_center": 100.0,
+          "mya_max": 118.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "nymphaea_colorata": {
+      "split": "private_blind",
+      "clade_group": "basal_angiosperm",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "ASM883128v2",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/nymphaea_colorata_gca008831285v2rs/Nymphaea_colorata_gca008831285v2rs.ASM883128v2.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/nymphaea_colorata_gca008831285v2rs/cds/Nymphaea_colorata_gca008831285v2rs.ASM883128v2.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 14,
+      "n_protein_coding_genes": 19693,
+      "n_wgd_anchor_pairs": 4402,
+      "genome_citation": "Zhang et al. (2020) Nature 577:79-84 (doi:10.1038/s41586-019-1852-5)",
+      "wgd_truth_citations": [
+        "Zhang et al. (2020) Nature 577:79-84 (Nymphaeales lineage-specific WGD ~90-115 Mya after Amborella divergence ~170 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "amborella_trichopoda",
+      "outgroup_species": "physcomitrium_patens",
+      "sister_divergence_mya": {
+        "min": 155.0,
+        "median": 170.0,
+        "max": 185.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Nymphaeales_WGD",
+          "mya_min": 80.0,
+          "mya_center": 105.0,
+          "mya_max": 128.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        }
+      ],
+      "in_protein_complex_before_s3_v8_b1": 943,
+      "in_protein_complex_after_s3_v8_b1": 1679,
+      "wgd_complex_before_s3_v8_b1": 238,
+      "wgd_complex_after_s3_v8_b1": 408
+    },
+    "oryza_sativa": {
+      "split": "train_public",
+      "clade_group": "poaceae_grass",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "IRGSP-1.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/oryza_sativa/Oryza_sativa.IRGSP-1.0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/oryza_sativa/cds/",
+      "n_chromosomes_or_scaffolds": 12,
+      "n_protein_coding_genes": 35268,
+      "n_wgd_anchor_pairs": 3083,
+      "genome_citation": "Kawahara et al. (2013) Rice 6:4 (doi:10.1186/1939-8433-6-4)",
+      "wgd_truth_citations": [
+        "Paterson et al. (2004) PNAS 101:9903-9908 (Poaceae rho ~70 Mya)"
+      ],
+      "has_lineage_specific_wgd": null,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 130.0,
+        "median": 145.0,
+        "max": 160.0
+      },
+      "ground_truth_events": [],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 3511,
+        "PARTIAL": 12073,
+        "RELAXED": 14416
+      }
+    },
+    "phaseolus_vulgaris": {
+      "split": "dev_blind",
+      "clade_group": "fabaceae",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "PhaVulg1_0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/phaseolus_vulgaris/Phaseolus_vulgaris.PhaVulg1_0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/phaseolus_vulgaris/cds/Phaseolus_vulgaris.PhaVulg1_0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 11,
+      "n_protein_coding_genes": 27698,
+      "n_wgd_anchor_pairs": 8416,
+      "genome_citation": "Schmutz et al. (2014) Nature Genetics 46:707-713 (doi:10.1038/ng.3008)",
+      "wgd_truth_citations": [
+        "Schmutz et al. (2014) Nature Genetics 46:707-713 (Phaseolus-Glycine split ~19 Mya; shared Papilionoideae WGD ~58 Mya, no recent Glycine-type WGD)",
+        "Jiao et al. (2012) Genome Biology 13:R3 (Core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "glycine_max",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 16.0,
+        "median": 19.0,
+        "max": 23.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Papilionoideae_WGD",
+          "mya_min": 44.0,
+          "mya_center": 58.0,
+          "mya_max": 75.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ]
+    },
+    "physcomitrium_patens": {
+      "split": "private_blind",
+      "clade_group": "non_seed_land_plant",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Phypa_V3",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/physcomitrium_patens/Physcomitrium_patens.Phypa_V3.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/physcomitrium_patens/cds/Physcomitrium_patens.Phypa_V3.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 27,
+      "n_protein_coding_genes": 31081,
+      "n_wgd_anchor_pairs": 3881,
+      "genome_citation": "Lang et al. (2018) Plant Journal 93:515-535 (doi:10.1111/tpj.13801)",
+      "wgd_truth_citations": [
+        "Lang et al. (2018) Plant Journal 93:515-535 (Two ancestral moss WGDs: WGD2 ~27-33 Mya and WGD1 ~40-48 Mya)",
+        "Rensing et al. (2008) Science 319:64-69 (Moss paleopolyploidy ~30-60 Mya)",
+        "Morris et al. (2018) PNAS 115:E2274-E2283 (Bryophyte-tracheophyte split ~450 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "oryza_sativa",
+      "sister_divergence_mya": {
+        "min": 420.0,
+        "median": 450.0,
+        "max": 480.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Physcomitrium_WGD2",
+          "mya_min": 22.0,
+          "mya_center": 32.0,
+          "mya_max": 44.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Physcomitrium_WGD1",
+          "mya_min": 36.0,
+          "mya_center": 48.0,
+          "mya_max": 68.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": false
+        }
+      ],
+      "in_protein_complex_before_s3_v8_b1": 1532,
+      "in_protein_complex_after_s3_v8_b1": 2727,
+      "wgd_complex_before_s3_v8_b1": 515,
+      "wgd_complex_after_s3_v8_b1": 859
+    },
+    "populus_trichocarpa": {
+      "split": "dev_blind",
+      "clade_group": "woody_slow_clock",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "Pop_tri_v4",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/populus_trichocarpa/Populus_trichocarpa.Pop_tri_v4.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/populus_trichocarpa/cds/",
+      "n_chromosomes_or_scaffolds": 19,
+      "n_protein_coding_genes": 34237,
+      "n_wgd_anchor_pairs": 18981,
+      "genome_citation": "Tuskan et al. (2006) Science 313:1596-1604",
+      "wgd_truth_citations": [
+        "Tuskan et al. (2006) Science 313:1596-1604 (Slow-clock Salicoid WGD ~58 Mya + gamma)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 96.0,
+        "median": 103.0,
+        "max": 110.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Salicoid_WGD",
+          "mya_min": 44.0,
+          "mya_center": 58.0,
+          "mya_max": 76.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 12000,
+        "PARTIAL": 12147,
+        "RELAXED": 5853
+      },
+      "s3_v9_masked_clusters": 76,
+      "s3_v9_kept_clusters": 77,
+      "s3_v9_masked_truth_rows": 5559
+    },
+    "prunus_persica": {
+      "split": "dev_blind",
+      "clade_group": "rosaceae_woody",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Prunus_persica_NCBIv2",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/prunus_persica/Prunus_persica.Prunus_persica_NCBIv2.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/prunus_persica/cds/Prunus_persica.Prunus_persica_NCBIv2.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 8,
+      "n_protein_coding_genes": 26706,
+      "n_wgd_anchor_pairs": 5335,
+      "genome_citation": "Verde et al. (2013) Nature Genetics 45:487-494 (doi:10.1038/ng.2586); Verde et al. (2017) BMC Genomics 18:225",
+      "wgd_truth_citations": [
+        "Verde et al. (2013) Nature Genetics 45:487-494 (No WGD after core-eudicot gamma hexaploidization)",
+        "Jaillon et al. (2007) Nature 449:463-467 (Core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 96.0,
+        "median": 103.0,
+        "max": 110.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "setaria_italica": {
+      "split": "private_blind",
+      "clade_group": "poaceae_grass",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Setaria_italica_v2.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/setaria_italica/Setaria_italica.Setaria_italica_v2.0.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/setaria_italica/cds/Setaria_italica.Setaria_italica_v2.0.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 9,
+      "n_protein_coding_genes": 33399,
+      "n_wgd_anchor_pairs": 5189,
+      "genome_citation": "Bennetzen et al. (2012) Nature Biotechnology 30:555-561 (doi:10.1038/nbt.2196)",
+      "wgd_truth_citations": [
+        "Bennetzen et al. (2012) Nature Biotechnology 30:555-561 (Shared Poaceae rho ~70 Mya; no subsequent lineage-specific WGD)",
+        "Paterson et al. (2004) PNAS 101:9903-9908 (Poaceae rho ~70 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "oryza_sativa",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 45.0,
+        "median": 50.0,
+        "max": 58.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Poaceae_rho",
+          "mya_min": 56.0,
+          "mya_center": 70.0,
+          "mya_max": 88.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "solanum_lycopersicum": {
+      "split": "dev_blind",
+      "clade_group": "asterid",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "SL3.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/solanum_lycopersicum/Solanum_lycopersicum.SL3.0.62.chr.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/solanum_lycopersicum/cds/",
+      "n_chromosomes_or_scaffolds": 12,
+      "n_protein_coding_genes": 33010,
+      "n_wgd_anchor_pairs": 2669,
+      "genome_citation": "Tomato Genome Consortium (2012) Nature 485:635-641",
+      "wgd_truth_citations": [
+        "Tomato Genome Consortium (2012) Nature 485:635-641 (Solanaceae WGT ~67 Mya + gamma)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 105.0,
+        "median": 111.0,
+        "max": 118.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Solanaceae_WGT",
+          "mya_min": 52.0,
+          "mya_center": 67.0,
+          "mya_max": 85.0,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 3637,
+        "PARTIAL": 11467,
+        "RELAXED": 14896
+      },
+      "s3_v9_masked_clusters": 59,
+      "s3_v9_kept_clusters": 59,
+      "s3_v9_masked_truth_rows": 2868
+    },
+    "sorghum_bicolor": {
+      "split": "dev_blind",
+      "clade_group": "poaceae_grass",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "Sorghum_bicolor_NCBIv3",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/sorghum_bicolor/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.62.chr.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/sorghum_bicolor/cds/",
+      "n_chromosomes_or_scaffolds": 10,
+      "n_protein_coding_genes": 33788,
+      "n_wgd_anchor_pairs": 2617,
+      "genome_citation": "Paterson et al. (2009) Nature 457:551-556",
+      "wgd_truth_citations": [
+        "Paterson et al. (2009) Nature 457:551-556 (Shared Poaceae rho ~70 Mya only)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "oryza_sativa",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 45.0,
+        "median": 50.0,
+        "max": 58.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Poaceae_rho",
+          "mya_min": 56.0,
+          "mya_center": 70.0,
+          "mya_max": 88.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "theobroma_cacao": {
+      "split": "private_blind",
+      "clade_group": "malvaceae_myrtales",
+      "ensembl_release": "Ensembl Plants Release 63",
+      "assembly": "Theobroma_cacao_20110822",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/theobroma_cacao/Theobroma_cacao.Theobroma_cacao_20110822.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/theobroma_cacao/cds/Theobroma_cacao.Theobroma_cacao_20110822.cds.all.fa.gz",
+      "n_chromosomes_or_scaffolds": 10,
+      "n_protein_coding_genes": 28905,
+      "n_wgd_anchor_pairs": 5678,
+      "genome_citation": "Argout et al. (2011) Nature Genetics 43:101-108 (doi:10.1038/ng.736)",
+      "wgd_truth_citations": [
+        "Argout et al. (2011) Nature Genetics 43:101-108 (Woody Malvaceae gold standard; no post-gamma WGD)",
+        "Jiao et al. (2012) Genome Biology 13:R3 (Core eudicot gamma ~122 Mya)"
+      ],
+      "has_lineage_specific_wgd": false,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "vitis_vinifera",
+      "sister_divergence_mya": {
+        "min": 72.0,
+        "median": 82.0,
+        "max": 92.0
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Core_eudicot_gamma",
+          "mya_min": 100.0,
+          "mya_center": 122.0,
+          "mya_max": 150.0,
+          "placement": "SHARED_WGD",
+          "is_primary": true
+        }
+      ]
+    },
+    "vitis_vinifera": {
+      "split": "train_public",
+      "clade_group": "basal_rosid_vitales",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "ASM3070453v1",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/vitis_vinifera/Vitis_vinifera.ASM3070453v1.63.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/vitis_vinifera/cds/",
+      "n_chromosomes_or_scaffolds": 19,
+      "n_protein_coding_genes": 37383,
+      "n_wgd_anchor_pairs": 17713,
+      "genome_citation": "Jaillon et al. (2007) Nature 449:463-467",
+      "wgd_truth_citations": [
+        "Jaillon et al. (2007) Nature 449:463-467 (Core eudicot gamma ~122 Mya only)"
+      ],
+      "has_lineage_specific_wgd": null,
+      "sister_species": "arabidopsis_thaliana",
+      "outgroup_species": "oryza_sativa",
+      "sister_divergence_mya": {
+        "min": 110.0,
+        "median": 117.0,
+        "max": 125.0
+      },
+      "ground_truth_events": []
+    },
+    "zea_mays": {
+      "split": "dev_blind",
+      "clade_group": "poaceae_grass",
+      "ensembl_release": "Ensembl Plants Release 62/63 (local SSD verified)",
+      "assembly": "Zm-B73-REFERENCE-NAM-5.0",
+      "download_status": "verified_local_ssd",
+      "gff3_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/gff3/zea_mays/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.62.chr.gff3.gz",
+      "cds_fasta_url": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-63/fasta/zea_mays/cds/",
+      "n_chromosomes_or_scaffolds": 10,
+      "n_protein_coding_genes": 39035,
+      "n_wgd_anchor_pairs": 7037,
+      "genome_citation": "Hufford et al. (2021) Science 373:655-662",
+      "wgd_truth_citations": [
+        "Swigonova et al. (2004) Genome Res 14:1916-1923 (Zea WGD ~11.9 Mya + rho ~70 Mya)"
+      ],
+      "has_lineage_specific_wgd": true,
+      "sister_species": "sorghum_bicolor",
+      "outgroup_species": "oryza_sativa",
+      "sister_divergence_mya": {
+        "min": 11.5,
+        "median": 14.0,
+        "max": 16.5
+      },
+      "ground_truth_events": [
+        {
+          "event_name": "Zea_mays_WGD",
+          "mya_min": 7.5,
+          "mya_center": 11.9,
+          "mya_max": 16.5,
+          "placement": "LINEAGE_SPECIFIC_WGD",
+          "is_primary": true
+        },
+        {
+          "event_name": "Poaceae_rho",
+          "mya_min": 52.0,
+          "mya_center": 70.0,
+          "mya_max": 92.0,
+          "placement": "SHARED_WGD",
+          "is_primary": false
+        }
+      ],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 12000,
+        "PARTIAL": 11256,
+        "RELAXED": 6744
+      },
+      "s3_v9_masked_clusters": 64,
+      "s3_v9_kept_clusters": 64,
+      "s3_v9_masked_truth_rows": 8899
+    }
+  },
+  "fragmented_stress": {
+    "frag_wgd_pos": {
+      "source_species": "zea_mays",
+      "role": "wgd_positive_young",
+      "cds_multiset_sha256": "8120e9c4e17b7c84a16e88f8834274350ac9487f57e9ebde8bae89ab55d12245",
+      "cds_matches_source_exact": true,
+      "n_orig_chroms": 10,
+      "n_scaffolds": 3264,
+      "scaffold_n50_bp": 585787,
+      "scaffold_median_bp": 562128,
+      "scaffold_min_bp": 7132,
+      "scaffold_max_bp": 2330142,
+      "total_gene_span_bp": 1895482812,
+      "mean_genes_per_scaffold": 11.96,
+      "n_genes": 39035,
+      "n_wgd_pairs": 7037
+    },
+    "frag_slow_woody": {
+      "source_species": "populus_trichocarpa",
+      "role": "slow_clock_woody",
+      "cds_multiset_sha256": "2d74ca9c442cb83e6ef75c71acf43bc2fcda88fe02a346210f15ddd237d42ad4",
+      "cds_matches_source_exact": true,
+      "n_orig_chroms": 19,
+      "n_scaffolds": 742,
+      "scaffold_n50_bp": 533439,
+      "scaffold_median_bp": 518292,
+      "scaffold_min_bp": 24616,
+      "scaffold_max_bp": 1068877,
+      "total_gene_span_bp": 379373915,
+      "mean_genes_per_scaffold": 46.14,
+      "n_genes": 34237,
+      "n_wgd_pairs": 18981
+    },
+    "frag_zero_wgd": {
+      "source_species": "prunus_persica",
+      "role": "zero_wgd_negative_control",
+      "cds_multiset_sha256": "a3f8d68d8e35fe56e8d662c20dcbf69b3e1880b40024aa8ef0edcd4cf314b935",
+      "cds_matches_source_exact": true,
+      "n_orig_chroms": 8,
+      "n_scaffolds": 433,
+      "scaffold_n50_bp": 522415,
+      "scaffold_median_bp": 511229,
+      "scaffold_min_bp": 65030,
+      "scaffold_max_bp": 1401634,
+      "total_gene_span_bp": 219974769,
+      "mean_genes_per_scaffold": 61.68,
+      "n_genes": 26706,
+      "n_wgd_pairs": 5335
+    }
+  },
+  "dev_anonymization_order_count": 12,
+  "s3_v8_b1_panplant_complex_debiasing": {
+    "reference_species": [
+      "selml",
+      "arath",
+      "orysj",
+      "sollc",
+      "soybn"
+    ],
+    "reference_complex_gene_counts": {
+      "selml": 2394,
+      "arath": 1952,
+      "orysj": 1448,
+      "sollc": 1795,
+      "soybn": 3692
+    },
+    "diamond_thresholds": {
+      "evalue_max": 1e-10,
+      "pident_min": 35.0,
+      "mode": "sensitive"
+    },
+    "species": {
+      "physcomitrium_patens": {
+        "n_genes": 31081,
+        "n_wgd_genes": 6408,
+        "before_total_cplx": 1532,
+        "after_total_cplx": 2727,
+        "before_wgd_cplx": 515,
+        "after_wgd_cplx": 859,
+        "before_wgd_cplx_frac": 0.0804,
+        "after_wgd_cplx_frac": 0.1341,
+        "total_gain": 1195,
+        "wgd_gain": 344,
+        "panplant5_best_hit_sources": {
+          "arath": 324,
+          "orysj": 230,
+          "selml": 1247,
+          "sollc": 331,
+          "soybn": 582
+        },
+        "selml_best_hits": 1247
+      },
+      "amborella_trichopoda": {
+        "n_genes": 23969,
+        "n_wgd_genes": 1066,
+        "before_total_cplx": 930,
+        "after_total_cplx": 1699,
+        "before_wgd_cplx": 15,
+        "after_wgd_cplx": 37,
+        "before_wgd_cplx_frac": 0.0141,
+        "after_wgd_cplx_frac": 0.0347,
+        "total_gain": 769,
+        "wgd_gain": 22,
+        "panplant5_best_hit_sources": {
+          "arath": 244,
+          "orysj": 185,
+          "selml": 44,
+          "sollc": 439,
+          "soybn": 777
+        },
+        "selml_best_hits": 44
+      },
+      "nymphaea_colorata": {
+        "n_genes": 19693,
+        "n_wgd_genes": 5857,
+        "before_total_cplx": 943,
+        "after_total_cplx": 1679,
+        "before_wgd_cplx": 238,
+        "after_wgd_cplx": 408,
+        "before_wgd_cplx_frac": 0.0406,
+        "after_wgd_cplx_frac": 0.0697,
+        "total_gain": 736,
+        "wgd_gain": 170,
+        "panplant5_best_hit_sources": {
+          "arath": 224,
+          "orysj": 192,
+          "selml": 35,
+          "sollc": 402,
+          "soybn": 817
+        },
+        "selml_best_hits": 35
+      }
+    }
+  },
+  "s3_v8_b1_cell_dosage_3class": {
+    "thresholds": {
+      "expr_active_log2cpm": 0.5,
+      "locked_partner_active_frac_min": 0.5,
+      "locked_partner_corr_min": 0.2,
+      "partial_sister_corr_min": 0.15,
+      "max_rows_per_species": 30000
+    },
+    "species": {
+      "arabidopsis_thaliana": {
+        "split": "train",
+        "scrna_source": "ath_metacell_rna_log2cpm.tsv (50 MC)",
+        "n_genes_in_genes_parquet": 27113,
+        "n_genes_in_scrna_metacells": 27113,
+        "scrna_gene_overlap_pct": 100.0,
+        "n_metacells": 50,
+        "n_complex_prior_edges": 38090,
+        "n_complex_prior_genes": 907,
+        "n_complex_prior_clusters": 140,
+        "n_wgd_genes_in_scrna": 6987,
+        "n_wgd_complex_genes_in_scrna": 309,
+        "raw_total_rows": 229755,
+        "raw_class_counts": {
+          "LOCKED": 11092,
+          "PARTIAL": 114527,
+          "RELAXED": 104136
+        },
+        "eval_total_rows": 30000,
+        "eval_class_counts": {
+          "LOCKED": 11092,
+          "PARTIAL": 9903,
+          "RELAXED": 9005
+        },
+        "scrna_bytes": 1687459,
+        "complex_prior_bytes": 44283,
+        "labels_bytes": 136176
+      },
+      "oryza_sativa": {
+        "split": "train",
+        "scrna_source": "multiome_metacell_rna_log2cpm.tsv (top-50 variance of 105 MC, MSU7->RAP-DB via plaza_id_conversion.osa.csv.gz)",
+        "n_genes_in_genes_parquet": 35268,
+        "n_genes_in_scrna_metacells": 27484,
+        "scrna_gene_overlap_pct": 77.93,
+        "n_metacells": 50,
+        "n_complex_prior_edges": 22688,
+        "n_complex_prior_genes": 974,
+        "n_complex_prior_clusters": 155,
+        "n_wgd_genes_in_scrna": 5019,
+        "n_wgd_complex_genes_in_scrna": 194,
+        "raw_total_rows": 160261,
+        "raw_class_counts": {
+          "LOCKED": 3511,
+          "PARTIAL": 71442,
+          "RELAXED": 85308
+        },
+        "eval_total_rows": 30000,
+        "eval_class_counts": {
+          "LOCKED": 3511,
+          "PARTIAL": 12073,
+          "RELAXED": 14416
+        },
+        "scrna_bytes": 1598079,
+        "complex_prior_bytes": 45708,
+        "labels_bytes": 128170
+      },
+      "zea_mays": {
+        "split": "dev",
+        "scrna_source": "biolens_50metacell_rna_log2cpm.parquet (50 MC)",
+        "n_genes_in_genes_parquet": 39035,
+        "n_genes_in_scrna_metacells": 22970,
+        "scrna_gene_overlap_pct": 58.84,
+        "n_metacells": 50,
+        "n_complex_prior_edges": 83276,
+        "n_complex_prior_genes": 1132,
+        "n_complex_prior_clusters": 128,
+        "n_wgd_genes_in_scrna": 9092,
+        "n_wgd_complex_genes_in_scrna": 404,
+        "raw_total_rows": 385845,
+        "raw_class_counts": {
+          "LOCKED": 15808,
+          "PARTIAL": 231406,
+          "RELAXED": 138631
+        },
+        "eval_total_rows": 30000,
+        "eval_class_counts": {
+          "LOCKED": 12000,
+          "PARTIAL": 11256,
+          "RELAXED": 6744
+        },
+        "scrna_bytes": 6097608,
+        "complex_prior_bytes": 78461,
+        "labels_bytes": 165771
+      },
+      "glycine_max": {
+        "split": "dev",
+        "scrna_source": "biolens_50metacell_rna_log2cpm.parquet (50 MC)",
+        "n_genes_in_genes_parquet": 55349,
+        "n_genes_in_scrna_metacells": 55349,
+        "scrna_gene_overlap_pct": 100.0,
+        "n_metacells": 50,
+        "n_complex_prior_edges": 150064,
+        "n_complex_prior_genes": 1718,
+        "n_complex_prior_clusters": 136,
+        "n_wgd_genes_in_scrna": 40284,
+        "n_wgd_complex_genes_in_scrna": 1320,
+        "raw_total_rows": 1442481,
+        "raw_class_counts": {
+          "LOCKED": 21006,
+          "PARTIAL": 818516,
+          "RELAXED": 602959
+        },
+        "eval_total_rows": 30000,
+        "eval_class_counts": {
+          "LOCKED": 12000,
+          "PARTIAL": 10365,
+          "RELAXED": 7635
+        },
+        "scrna_bytes": 3848298,
+        "complex_prior_bytes": 173919,
+        "labels_bytes": 246506
+      },
+      "solanum_lycopersicum": {
+        "split": "dev",
+        "scrna_source": "biolens_50metacell_rna_log2cpm.parquet (SL3.0 ITAG3.2, 50 MC, version suffix stripped)",
+        "n_genes_in_genes_parquet": 33010,
+        "n_genes_in_scrna_metacells": 26099,
+        "scrna_gene_overlap_pct": 79.06,
+        "n_metacells": 50,
+        "n_complex_prior_edges": 36660,
+        "n_complex_prior_genes": 856,
+        "n_complex_prior_clusters": 118,
+        "n_wgd_genes_in_scrna": 4507,
+        "n_wgd_complex_genes_in_scrna": 142,
+        "raw_total_rows": 169922,
+        "raw_class_counts": {
+          "LOCKED": 3637,
+          "PARTIAL": 72327,
+          "RELAXED": 93958
+        },
+        "eval_total_rows": 30000,
+        "eval_class_counts": {
+          "LOCKED": 3637,
+          "PARTIAL": 11467,
+          "RELAXED": 14896
+        },
+        "scrna_bytes": 2078534,
+        "complex_prior_bytes": 42277,
+        "labels_bytes": 107970
+      },
+      "populus_trichocarpa": {
+        "split": "dev",
+        "scrna_source": "biolens_50metacell_rna_log2cpm.parquet (50 MC)",
+        "n_genes_in_genes_parquet": 34237,
+        "n_genes_in_scrna_metacells": 34237,
+        "scrna_gene_overlap_pct": 100.0,
+        "n_metacells": 50,
+        "n_complex_prior_edges": 382260,
+        "n_complex_prior_genes": 3300,
+        "n_complex_prior_clusters": 153,
+        "n_wgd_genes_in_scrna": 21863,
+        "n_wgd_complex_genes_in_scrna": 2478,
+        "raw_total_rows": 761578,
+        "raw_class_counts": {
+          "LOCKED": 30782,
+          "PARTIAL": 493157,
+          "RELAXED": 237639
+        },
+        "eval_total_rows": 30000,
+        "eval_class_counts": {
+          "LOCKED": 12000,
+          "PARTIAL": 12147,
+          "RELAXED": 5853
+        },
+        "scrna_bytes": 2719251,
+        "complex_prior_bytes": 366091,
+        "labels_bytes": 233358
+      }
+    }
+  },
+  "s3_v9_unannotated_complex_hardening": {
+    "description": "Deterministically masks 50% of unique cluster_id protein complexes in dev_blind scRNA complex_prior.parquet files (per-species seed=202612) and adds int8 is_complex_masked column to dev_hidden_truth cell_dosage_truth.parquet. train_public is strictly unmasked.",
+    "timestamp_utc": "2026-12-23T03:00:12.854174+00:00",
+    "seed": 202612,
+    "mask_fraction_target": 0.5,
+    "train_public_unmasked": true,
+    "train_public_sha256": {
+      "arabidopsis_thaliana/complex_prior.parquet": "e495167dbb2da3a0ef9e0331b087a6c32b185b9fe8fa34b974f75a13354442ce",
+      "arabidopsis_thaliana/cell_dosage_train_labels.parquet": "a833b09e3f101aab222b677f740f0a6c41d4ef20b2debbac5f60d11186db24b5",
+      "oryza_sativa/complex_prior.parquet": "25997483157b453716416770565e3f5c50a0f8217b7c39db278f89fda3b33476",
+      "oryza_sativa/cell_dosage_train_labels.parquet": "136d06dc68868507938881230011702214b07c3b76ed85d25145b8bb4ae89fd2"
+    },
+    "cell_3class_score_formula": "clip(0.45 * max(0, (macro_f1 - 0.33) / 0.45) + 0.35 * max(0, (unannotated_complex_macro_f1 - 0.33) / 0.45) + 0.20 * max(0, (wb_auroc - 0.50) / 0.40), 0, 1)",
+    "species": {
+      "zea_mays": {
+        "seed": 202612,
+        "mask_fraction_target": 0.5,
+        "orig_clusters": 128,
+        "masked_clusters": 64,
+        "kept_clusters": 64,
+        "masked_cluster_frac": 0.5,
+        "orig_edges": 83276,
+        "masked_edges": 79692,
+        "kept_edges": 3584,
+        "orig_genes": 1132,
+        "masked_genes": 726,
+        "kept_genes": 412,
+        "overlap_genes_masked_and_kept": 6,
+        "truth_total_rows": 30000,
+        "truth_masked_rows": 8899,
+        "truth_masked_class_counts": {
+          "LOCKED": 8799,
+          "PARTIAL": 98,
+          "RELAXED": 2
+        },
+        "truth_unmasked_class_counts": {
+          "LOCKED": 3201,
+          "PARTIAL": 11158,
+          "RELAXED": 6742
+        },
+        "eval_subset_rows": 17798,
+        "eval_subset_class_counts": {
+          "LOCKED": 8799,
+          "PARTIAL": 5630,
+          "RELAXED": 3369
+        },
+        "naive_before_mask": {
+          "pure_cplx_macro_f1": 0.5143,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.9942,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.5487
+          },
+          "cplx_plus_sister_macro_f1": 0.9949,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.9942,
+            "PARTIAL": 0.9912,
+            "RELAXED": 0.9994
+          }
+        },
+        "naive_after_mask": {
+          "pure_cplx_macro_f1": 0.1061,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.0,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.3182
+          },
+          "cplx_plus_sister_macro_f1": 0.4839,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.0,
+            "PARTIAL": 0.5901,
+            "RELAXED": 0.8616
+          }
+        },
+        "orig_complex_prior_sha256": "335b644d9120d060f22eebcc975573e27714db9ce0fd6c53903fb7cbdbe728ad",
+        "masked_complex_prior_sha256": "ba64e979affd0692e4a0b633c69fff3f3af6da1d9532b01fbcc0811472eefdb0",
+        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/zea_mays_complex_prior_unmasked.parquet"
+      },
+      "glycine_max": {
+        "seed": 202612,
+        "mask_fraction_target": 0.5,
+        "orig_clusters": 136,
+        "masked_clusters": 68,
+        "kept_clusters": 68,
+        "masked_cluster_frac": 0.5,
+        "orig_edges": 150064,
+        "masked_edges": 39072,
+        "kept_edges": 110992,
+        "orig_genes": 1718,
+        "masked_genes": 734,
+        "kept_genes": 984,
+        "overlap_genes_masked_and_kept": 0,
+        "truth_total_rows": 30000,
+        "truth_masked_rows": 3154,
+        "truth_masked_class_counts": {
+          "LOCKED": 2898,
+          "PARTIAL": 256,
+          "RELAXED": 0
+        },
+        "truth_unmasked_class_counts": {
+          "LOCKED": 9102,
+          "PARTIAL": 10109,
+          "RELAXED": 7635
+        },
+        "eval_subset_rows": 6308,
+        "eval_subset_class_counts": {
+          "LOCKED": 2898,
+          "PARTIAL": 2033,
+          "RELAXED": 1377
+        },
+        "naive_before_mask": {
+          "pure_cplx_macro_f1": 0.5218,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.9577,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.6078
+          },
+          "cplx_plus_sister_macro_f1": 0.9635,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.9577,
+            "PARTIAL": 0.9328,
+            "RELAXED": 1.0
+          }
+        },
+        "naive_after_mask": {
+          "pure_cplx_macro_f1": 0.1195,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.0,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.3584
+          },
+          "cplx_plus_sister_macro_f1": 0.4725,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.0,
+            "PARTIAL": 0.6124,
+            "RELAXED": 0.805
+          }
+        },
+        "orig_complex_prior_sha256": "80d95987cbdd7a1206470099a56795a04246460d926f367fae07436d21be88bc",
+        "masked_complex_prior_sha256": "87050123b206902b2e6cebd062aa71272cf900c40480c95f90f8819787c28812",
+        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/glycine_max_complex_prior_unmasked.parquet"
+      },
+      "solanum_lycopersicum": {
+        "seed": 202612,
+        "mask_fraction_target": 0.5,
+        "orig_clusters": 118,
+        "masked_clusters": 59,
+        "kept_clusters": 59,
+        "masked_cluster_frac": 0.5,
+        "orig_edges": 36660,
+        "masked_edges": 35192,
+        "kept_edges": 1468,
+        "orig_genes": 856,
+        "masked_genes": 565,
+        "kept_genes": 291,
+        "overlap_genes_masked_and_kept": 0,
+        "truth_total_rows": 30000,
+        "truth_masked_rows": 2868,
+        "truth_masked_class_counts": {
+          "LOCKED": 2588,
+          "PARTIAL": 263,
+          "RELAXED": 17
+        },
+        "truth_unmasked_class_counts": {
+          "LOCKED": 1049,
+          "PARTIAL": 11204,
+          "RELAXED": 14879
+        },
+        "eval_subset_rows": 5736,
+        "eval_subset_class_counts": {
+          "LOCKED": 2588,
+          "PARTIAL": 1484,
+          "RELAXED": 1664
+        },
+        "naive_before_mask": {
+          "pure_cplx_macro_f1": 0.5585,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.9487,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.7268
+          },
+          "cplx_plus_sister_macro_f1": 0.9488,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.9487,
+            "PARTIAL": 0.9028,
+            "RELAXED": 0.9949
+          }
+        },
+        "naive_after_mask": {
+          "pure_cplx_macro_f1": 0.1499,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.0,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.4497
+          },
+          "cplx_plus_sister_macro_f1": 0.4744,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.0,
+            "PARTIAL": 0.5156,
+            "RELAXED": 0.9076
+          }
+        },
+        "orig_complex_prior_sha256": "e4637816ca8f0ef37d3cb7d853226c7514880c550c881164f365ef582b1e8e31",
+        "masked_complex_prior_sha256": "04b0c4daa6194141cea21a0b79c4db4d4aee89812abdf824fc80c6a252397a74",
+        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/solanum_lycopersicum_complex_prior_unmasked.parquet"
+      },
+      "populus_trichocarpa": {
+        "seed": 202612,
+        "mask_fraction_target": 0.5,
+        "orig_clusters": 153,
+        "masked_clusters": 76,
+        "kept_clusters": 77,
+        "masked_cluster_frac": 0.4967,
+        "orig_edges": 382260,
+        "masked_edges": 228262,
+        "kept_edges": 153998,
+        "orig_genes": 3300,
+        "masked_genes": 1715,
+        "kept_genes": 1591,
+        "overlap_genes_masked_and_kept": 6,
+        "truth_total_rows": 30000,
+        "truth_masked_rows": 5559,
+        "truth_masked_class_counts": {
+          "LOCKED": 4805,
+          "PARTIAL": 754,
+          "RELAXED": 0
+        },
+        "truth_unmasked_class_counts": {
+          "LOCKED": 7195,
+          "PARTIAL": 11393,
+          "RELAXED": 5853
+        },
+        "eval_subset_rows": 11118,
+        "eval_subset_class_counts": {
+          "LOCKED": 4805,
+          "PARTIAL": 4346,
+          "RELAXED": 1967
+        },
+        "naive_before_mask": {
+          "pure_cplx_macro_f1": 0.4833,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.9272,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.5227
+          },
+          "cplx_plus_sister_macro_f1": 0.9441,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.9272,
+            "PARTIAL": 0.905,
+            "RELAXED": 1.0
+          }
+        },
+        "naive_after_mask": {
+          "pure_cplx_macro_f1": 0.1058,
+          "pure_cplx_per_class_f1": {
+            "LOCKED": 0.0157,
+            "PARTIAL": 0.0,
+            "RELAXED": 0.3016
+          },
+          "cplx_plus_sister_macro_f1": 0.4762,
+          "cplx_plus_sister_per_class_f1": {
+            "LOCKED": 0.0157,
+            "PARTIAL": 0.6848,
+            "RELAXED": 0.7282
+          }
+        },
+        "orig_complex_prior_sha256": "bcd977f14d319f87e6c898b0ac725d66511ae60298971da51827e88785d7c81e",
+        "masked_complex_prior_sha256": "3427e583b31a78ee75f8804ae07cdfeb9f3cc45b3a2ad2f952a4fc5bf45eaed6",
+        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/populus_trichocarpa_complex_prior_unmasked.parquet"
+      }
+    }
+  }
+}

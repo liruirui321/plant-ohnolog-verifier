@@ -1,0 +1,143 @@
+{
+  "sources": {
+    "jaspar_2026_core_plants_nr": 907,
+    "planttfdb_v5_direct_non_transfer": 19,
+    "planttfdb_rejected_ortholog_transfer_note": "Strictly rejected all 'transfer from Arabidopsis' entries (e.g. Zma 250/259, Osj 257/269, Sbi/Sly/Bra 100%).",
+    "external_blocked_or_unavailable": [
+      "Zenodo 14991915 (Galli et al. 2025 Maize DAP-seq): HTTP 403 network restriction",
+      "Bitbucket bucklerlab/p_transcriptionfactors (Tu et al. 2020): code/predictions only, no raw PFM bundle"
+    ]
+  },
+  "before_legacy_jaspar2024": {
+    "present": true,
+    "total_motifs": 784,
+    "matched_to_j2026_meta": 766,
+    "clade_counts": {
+      "monocot": 108,
+      "dicot_other": 73,
+      "arabidopsis": 571,
+      "unmatched_legacy": 18,
+      "bryophyte_other": 14
+    },
+    "arabidopsis_share": 0.7454,
+    "monocot_share": 0.141,
+    "dicot_other_share": 0.0953,
+    "max_to_median_family_ratio": 14.14,
+    "top_5_families": [
+      [
+        "ERF/DREB",
+        99
+      ],
+      [
+        "MYB",
+        70
+      ],
+      [
+        "Unknown",
+        60
+      ],
+      [
+        "NAC",
+        53
+      ],
+      [
+        "bHLH",
+        52
+      ]
+    ]
+  },
+  "after_pan_angiosperm_pfms": {
+    "total_motifs": 320,
+    "clade_counts": {
+      "dicot_other": 121,
+      "monocot": 117,
+      "arabidopsis": 75,
+      "bryophyte_other": 7
+    },
+    "arabidopsis_share": 0.2344,
+    "monocot_share": 0.3656,
+    "dicot_other_share": 0.3781,
+    "max_to_median_family_ratio": 13.33,
+    "mean_motif_gc_by_clade": {
+      "arabidopsis": 0.4603,
+      "bryophyte_other": 0.5774,
+      "dicot_other": 0.512,
+      "monocot": 0.5537
+    },
+    "top_species": {
+      "Arabidopsis thaliana": 75,
+      "Zea mays": 72,
+      "Glycine max": 39,
+      "Solanum lycopersicum": 34,
+      "Cannabis sativa": 31,
+      "Oryza sativa Japonica Group": 16,
+      "Oryza sativa": 14,
+      "Triticum aestivum": 13,
+      "Physcomitrium patens": 7,
+      "Antirrhinum majus": 3,
+      "Populus trichocarpa": 2,
+      "Vitis vinifera": 2
+    },
+    "source_db_counts": {
+      "JASPAR2026_CORE_NR": 303,
+      "PlantTFDB_v5_Direct": 17
+    }
+  },
+  "after_pan_angiosperm_archetypes": {
+    "total_clusters": 108,
+    "linkage_distance_threshold": 0.28,
+    "max_pairwise_similarity": 0.7998,
+    "clade_counts": {
+      "arabidopsis": 39,
+      "dicot_other": 35,
+      "monocot": 34
+    }
+  },
+  "gc_background_calibration_benchmark": {
+    "ok": true,
+    "ath_gc": 0.3836,
+    "osa_gc": 0.4508,
+    "uniform_bg_ath_p99": -7.9175,
+    "uniform_bg_osa_p99": -6.8239,
+    "uniform_bg_abs_drift": 1.0936,
+    "ath_bg_applied_to_osa_p99": -6.4319,
+    "ath_bg_cross_clade_abs_drift": 1.6264,
+    "species_bg_ath_p99": -8.0583,
+    "species_bg_osa_p99": -6.8115,
+    "species_bg_abs_drift": 1.2468
+  },
+  "deployed_dirs": [
+    "tasks/agronomic-wgd-sentinel-panel/aim2_aim3",
+    "tasks/agronomic-wgd-sentinel-panel/aim4",
+    "tasks/plant-cre-variant-effect-v3-s3/environment/data",
+    "tasks/plant-cre-variant-effect-v3-s3/environment/data/train_public",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/both/eqtl_combined/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/both/eqtl_sp1/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/both/eqtl_sp2/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/both/maize/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/both/mpra/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/dev/eqtl_combined/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/dev/eqtl_sp1/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/dev/eqtl_sp2/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/dev/maize/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/dev/mpra/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/private/eqtl_combined/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/private/eqtl_sp1/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/private/eqtl_sp2/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/private/maize/blind_data",
+    "tasks/plant-cre-variant-effect-v3-s3/tests/private/mpra/blind_data",
+    "tasks/plant-ohnolog-hypothesis-gazing-v3-s3/environment/data/train",
+    "tasks/plant-ohnolog-hypothesis-gazing-v3-s3/tests/dev_blind",
+    "tasks/plant-ohnolog-hypothesis-gazing-v3-s3/tests/private_blind",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/environment/data/train_public/arabidopsis_thaliana",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/environment/data/train_public/glycine_max",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/environment/data/train_public/oryza_sativa",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/environment/data/train_public/sorghum_bicolor",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/tests/dev_blind/dicot_dev_A",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/tests/dev_blind/monocot_dev_A",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/tests/dev_blind/monocot_dev_B",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/tests/private_blind/populus_trichocarpa",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/tests/private_blind/solanum_lycopersicum",
+    "tasks/plant-ohnolog-locus-fasta-v6-s3/tests/private_blind/sorghum_bicolor"
+  ]
+}

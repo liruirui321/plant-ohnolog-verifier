@@ -1,0 +1,5 @@
+[task]
+id = "plant-ohnolog-hypothesis-gazing-v3-s3"
+name = "Aim 4 v3 (S3): 29-Locus Real CRISPR + 600-Locus 6-Species Gazing + Ring 5 WGD+TE"
+version = "3.0.0"
+timeout_sec = 420

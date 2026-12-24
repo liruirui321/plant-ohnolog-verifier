@@ -1,0 +1,321 @@
+motif_id	tf_name	tf_family	tf_class	source_db	source_species	clade	assay_type	evidence_tier	cluster_id	is_archetype	motif_width	total_ic_bits	motif_gc	recommended_bg_mode
+MA2374.1	AHL13	AHL	A.T hook factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL057	1	8	9.338	0.0303	species_local_noncoding
+MA2498.1	LSH1	ALOG	HC3 zinc ribbon factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL042	0	8	11.123	0.3721	species_local_noncoding
+MA0571.2	ANT	AP2	AP2/EREBP	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL058	1	16	18.515	0.5643	species_local_noncoding
+MA1235.1	AIL7	AP2	AP2/EREBP	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL059	1	11	10.424	0.5362	species_local_noncoding
+MA0942.2	ARF1	ARF	B3	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL005	0	7	12.196	0.6217	species_local_noncoding
+MA1009.1	ARF3	ARF	B3	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL005	0	8	11.679	0.5854	species_local_noncoding
+MA2474.1	HMGB10	ARID	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL043	1	6	11.077	0.0	species_local_noncoding
+MA1332.2	BEH2	BES/BZR	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL044	0	10	15.416	0.6389	species_local_noncoding
+MA1381.2	AT3G46070	C2H2	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL060	1	7	10.465	0.4307	species_local_noncoding
+MA2052.2	ZAT6	C2H2	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL006	0	8	11.273	0.2337	species_local_noncoding
+MA1324.1	GATA20	C4-GATA-related	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL061	1	8	12.854	0.4786	species_local_noncoding
+MA1396.2	GATA6	C4-GATA-related	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL062	1	10	13.716	0.3528	species_local_noncoding
+MA1197.2	CAMTA1	CAMTA	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL026	0	9	12.03	0.6342	species_local_noncoding
+MA2376.1	CAMTA5	CAMTA	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL063	1	16	11.255	0.5501	species_local_noncoding
+MA1268.2	CDF5	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL064	1	21	16.105	0.2601	species_local_noncoding
+MA1747.2	DOF4.3	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL065	1	13	17.812	0.2834	species_local_noncoding
+MA1732.1	E2FD	E2F	Fork head/winged helix factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL066	1	15	25.27	0.4251	species_local_noncoding
+MA1749.1	E2FC	E2F	Fork head/winged helix factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL067	1	15	18.295	0.455	species_local_noncoding
+MA2634.1	EIN3	EIL	EIL	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	ChIP-seq	direct_experimental	PA_CL045	0	15	16.262	0.3086	species_local_noncoding
+MA1222.1	ERF014	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL003	0	15	15.269	0.6788	species_local_noncoding
+MA1257.2	ERF9	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL003	0	19	15.667	0.7134	species_local_noncoding
+MA1382.2	FAR1	FRS/FRF	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL026	1	9	14.229	0.7688	species_local_noncoding
+MA0121.2	ARR10	GARP_ARR-B	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL019	0	7	9.484	0.381	species_local_noncoding
+MA0946.1	ARR11	GARP_ARR-B	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL019	0	8	11.861	0.3719	species_local_noncoding
+MA1166.2	PHL12	GARP_G2-like	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL046	1	12	16.22	0.2976	species_local_noncoding
+MA1387.2	HRS1	GARP_G2-like	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL046	0	12	12.752	0.3308	species_local_noncoding
+MA2016.2	GRF6	GRF	C3H zinc finger factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL027	0	7	12.44	0.4541	species_local_noncoding
+MA1338.3	DPBF3	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL002	0	11	14.718	0.6166	species_local_noncoding
+MA1659.2	ABF4	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL001	0	7	9.88	0.6565	species_local_noncoding
+MA1344.2	BZIP28	Group B	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL001	0	10	13.664	0.5856	species_local_noncoding
+MA1745.2	BZIP63	Group C	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL001	0	8	10.659	0.5971	species_local_noncoding
+MA0588.2	TGA1	Group D	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL009	0	8	10.995	0.5672	species_local_noncoding
+MA1336.2	TGA3	Group D	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL009	1	11	16.461	0.5106	species_local_noncoding
+MA1349.2	BZIP16	Group G	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL001	0	10	15.243	0.6269	species_local_noncoding
+MA0551.2	HY5	Group H	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	ChIP-chip	direct_experimental	PA_CL002	1	12	15.984	0.6156	species_local_noncoding
+MA1425.2	HYH	Group H	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL001	0	7	9.846	0.5604	species_local_noncoding
+MA1746.1	BZIP69	Group I	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL020	1	11	16.087	0.5765	species_local_noncoding
+MA0967.1	BZIP60	Group K	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL009	0	8	9.967	0.465	species_local_noncoding
+MA1350.1	BZIP42	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL001	0	12	20.086	0.6182	species_local_noncoding
+MA0573.2	ATHB-9	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL047	1	15	21.306	0.415	species_local_noncoding
+MA1026.3	ATHB-15	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL047	0	13	15.368	0.234	species_local_noncoding
+MA1666.3	HSFB2B	HSF	Heat shock factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL010	0	11	13.411	0.4203	species_local_noncoding
+MA1760.1	HSFA6A	HSF	Heat shock factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL010	0	13	19.437	0.3535	species_local_noncoding
+MA1159.2	SGR5	IDD	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL068	1	13	16.604	0.2391	species_local_noncoding
+MA1373.1	GAF1	IDD	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL069	1	15	19.182	0.3099	species_local_noncoding
+MA1415.2	REF6	Jumonji	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	ChIP-seq	direct_experimental	PA_CL042	1	9	13.555	0.4023	species_local_noncoding
+MA0564.2	ABI3	LAV	B3	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL028	0	6	9.275	0.64	species_local_noncoding
+MA0565.3	FUS3	LAV	B3	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL048	1	7	13.348	0.4356	species_local_noncoding
+MA2022.2	LOB	LBD	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL003	0	13	14.333	0.8342	species_local_noncoding
+MA2398.1	AS2	LBD	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL070	1	18	14.747	0.7076	species_local_noncoding
+MA0574.1	MYB15	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL049	0	13	18.137	0.6446	species_local_noncoding
+MA0576.2	RAX3	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL049	1	12	18.21	0.7017	species_local_noncoding
+MA1354.1	AT4G12670	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL071	1	29	42.347	0.4122	species_local_noncoding
+MA1401.2	RVE7	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL015	0	9	16.207	0.1249	species_local_noncoding
+MA1660.2	NAC013	NAC	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL029	0	19	19.47	0.3665	species_local_noncoding
+MA1784.1	NAC011	NAC	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL029	0	21	19.858	0.3997	species_local_noncoding
+MA1213.3	ZHD3	PLINC	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL006	0	9	13.734	0.1836	species_local_noncoding
+MA1328.1	ZHD9	PLINC	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL072	1	15	13.724	0.197	species_local_noncoding
+MA2459.1	EDF3	RAV	B3	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL050	1	8	13.268	0.3636	species_local_noncoding
+MA2477.1	NGA4	RAV	B3	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL073	1	8	11.418	0.4364	species_local_noncoding
+MA0578.1	SPL8	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL074	1	16	12.734	0.3146	species_local_noncoding
+MA1059.3	SPL5	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL007	1	9	14.462	0.5329	species_local_noncoding
+MA2476.1	KNAT7	TALE-type HD	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL021	1	8	11.762	0.4847	species_local_noncoding
+MA1368.3	GT-4	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL075	1	12	15.005	0.3117	species_local_noncoding
+MA2039.2	ASIL2	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	Unknown	direct_experimental	PA_CL076	1	9	12.211	0.7647	species_local_noncoding
+MA1204.1	AGL13	Type II	MADS box factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL030	1	18	20.196	0.2501	species_local_noncoding
+MA2638.1	FUL::SEP3	Type II	MADS box factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL030	0	16	18.279	0.195	species_local_noncoding
+MA1283.2	TCP14	Unknown	TCP	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL077	1	18	23.261	0.6277	species_local_noncoding
+MA1403.1	BPC5	Unknown	BBR/BPC	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL051	1	30	54.481	0.4948	species_local_noncoding
+MA2461.1	WOX13	WOX	Homeo domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL016	0	8	11.487	0.2669	species_local_noncoding
+MA0589.2	WRKY1	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL011	1	10	14.433	0.5713	species_local_noncoding
+MA1313.2	WRKY7	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	DAP-seq	direct_experimental	PA_CL012	0	11	17.639	0.3659	species_local_noncoding
+MA0580.1	DYT1	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	SELEX	direct_experimental	PA_CL078	1	14	19.195	0.4935	species_local_noncoding
+MA0960.1	BHLH104	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	PBM	direct_experimental	PA_CL031	1	10	16.55	0.757	species_local_noncoding
+MA2505.1	bZIP59	bZIP	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Arabidopsis thaliana	arabidopsis	ChIP-seq	direct_experimental	PA_CL020	0	12	12.447	0.519	species_local_noncoding
+MA2383.1	e_gw1.392.16.1	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL022	0	5	5.152	0.284	species_local_noncoding
+MA1007.1	PHYPADRAFT_173530	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL005	0	8	12.691	0.6379	species_local_noncoding
+MA1010.2	PHYPADRAFT_64121	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL005	0	8	10.526	0.5251	species_local_noncoding
+MA2386.1	estExt_gwp_gw1.C_550163	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL005	0	7	12.537	0.7051	species_local_noncoding
+MA2393.1	PHYPA_008731	Unknown	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL002	0	7	12.216	0.6658	species_local_noncoding
+MA0988.2	PHYPADRAFT_143875	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL002	0	6	8.75	0.6017	species_local_noncoding
+MA2384.1	estExt_Genewise1.C_2060077	bZIP	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Physcomitrium patens	bryophyte_other	PBM	direct_experimental	PA_CL001	0	7	10.501	0.6222	species_local_noncoding
+MA2714.1	APETALA2a	AP2	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL079	1	14	17.905	0.3641	species_local_noncoding
+MA2719.1	lat61	BES/BZR	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL044	1	10	14.593	0.6585	species_local_noncoding
+MA1405.2	SIZF2	C2H2	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	PBM	direct_experimental	PA_CL027	1	9	11.736	0.4587	species_local_noncoding
+MA2069.1	PK10955.1	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL022	0	5	7.477	0.2393	species_local_noncoding
+MA2708.1	SlDof4	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL032	0	11	13.27	0.2241	species_local_noncoding
+MA2713.1	SlDof14	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL022	0	7	12.067	0.2954	species_local_noncoding
+MA2074.1	PK17878.1	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL008	0	8	11.553	0.8426	species_local_noncoding
+MA2088.1	PK24580.1	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL080	1	7	11.346	0.8926	species_local_noncoding
+MA2664.1	GLYMA-03G162700	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL003	1	23	23.536	0.7942	species_local_noncoding
+MA2665.1	GLYMA-11G053600	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL005	0	9	12.515	0.6358	species_local_noncoding
+MA2666.1	GLYMA-12G117000	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL003	0	17	17.186	0.7797	species_local_noncoding
+MA2667.1	GLYMA-13G236500	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL023	1	12	13.344	0.7433	species_local_noncoding
+MA2668.1	GLYMA-20G155100	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL005	0	8	12.837	0.5596	species_local_noncoding
+MA2715.1	Solyc03g124110	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL081	1	15	17.664	0.4291	species_local_noncoding
+MA2716.1	dreb3	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL033	0	10	12.991	0.6706	species_local_noncoding
+MA2718.1	Sl-ERF_A_3	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL003	0	17	17.532	0.8116	species_local_noncoding
+MA2721.1	Sl-ERF_C_6	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL003	0	20	18.447	0.7958	species_local_noncoding
+MA2722.1	Sl-ERF_F_2	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL003	0	15	16.697	0.8439	species_local_noncoding
+MA2732.1	Sl-ERF_C_4	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL003	0	12	13.703	0.8161	species_local_noncoding
+MA2733.1	Sl-ERF_F_4	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL003	0	19	17.789	0.7711	species_local_noncoding
+MA2737.1	SlERF36	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL008	0	10	11.822	0.7951	species_local_noncoding
+MA2090.1	PK26523.1	GARP_G2-like	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL052	0	5	6.413	0.3163	species_local_noncoding
+MA1809.2	GLYMA-07G038400	GRF	C3H zinc finger factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	ChIP-seq	direct_experimental	PA_CL027	0	7	9.114	0.5664	species_local_noncoding
+MA2075.1	PK18009.1	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL002	0	7	9.968	0.5141	species_local_noncoding
+MA2087.1	PK24205.1	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL002	0	8	12.119	0.6457	species_local_noncoding
+MA2105.1	GLYMA-13G317000	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Glycine max	dicot_other	ChIP-seq	direct_experimental	PA_CL002	0	6	10.402	0.5208	species_local_noncoding
+MA0129.1	TGA1A	Group D	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Nicotiana sp.	dicot_other	SELEX	direct_experimental	PA_CL009	0	7	9.797	0.4571	species_local_noncoding
+MA2066.1	PK09021.1	Group D	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL009	0	8	13.473	0.4853	species_local_noncoding
+MA2086.1	PK23964.1	Group G	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL001	0	7	8.354	0.5948	species_local_noncoding
+MA2091.1	PK27109.1	Group I	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL020	0	8	11.438	0.5724	species_local_noncoding
+MA0096.1	bZIP910	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Antirrhinum majus	dicot_other	SELEX	direct_experimental	PA_CL009	0	7	12.551	0.5102	species_local_noncoding
+MA0097.1	bZIP911	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Antirrhinum majus	dicot_other	SELEX	direct_experimental	PA_CL001	1	12	19.882	0.6414	species_local_noncoding
+MA2092.1	PK27149.1	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL001	0	8	11.261	0.5495	species_local_noncoding
+MA2730.1	Solyc01g079480	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL001	0	10	13.731	0.5608	species_local_noncoding
+MA2082.1	PK20392.1	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL043	0	6	7.61	0.1147	species_local_noncoding
+MA2669.1	GLYMA-04G231400	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL006	1	12	16.934	0.1949	species_local_noncoding
+MA2670.1	GLYMA-15G168800	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL006	0	9	14.838	0.3009	species_local_noncoding
+MA2729.1	vahox1	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL006	0	9	13.578	0.1199	species_local_noncoding
+MA2672.1	GLYMA-01G233000	HSF	Heat shock factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL010	0	10	12.873	0.4296	species_local_noncoding
+MA2673.1	GLYMA-15G086400	HSF	Heat shock factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL010	1	18	18.56	0.3536	species_local_noncoding
+MA2709.1	SolycHsfA2	HSF	Heat shock factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL010	0	15	17.954	0.3269	species_local_noncoding
+MA2711.1	SolycHsfB2b	HSF	Heat shock factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL082	1	8	13.95	0.277	species_local_noncoding
+MA2728.1	SolycHsfC1	HSF	Heat shock factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL010	0	12	15.139	0.381	species_local_noncoding
+MA1810.2	GLYMA-08G357600	LAV	B3	JASPAR2026_CORE_NR	Glycine max	dicot_other	ChIP-seq	direct_experimental	PA_CL028	1	9	11.944	0.465	species_local_noncoding
+MA2671.1	GLYMA-19G100900	LAV	B3	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL028	0	8	11.902	0.4888	species_local_noncoding
+MA2731.1	sep3	MIKC	MADS box factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL083	1	21	24.218	0.2786	species_local_noncoding
+MA0054.1	myb.Ph3	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Petunia x hybrida	dicot_other	SELEX	direct_experimental	PA_CL053	1	9	8.561	0.3175	species_local_noncoding
+MA2083.1	PK21166.1	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL024	0	8	10.163	0.4763	species_local_noncoding
+MA2354.1	PK06182.1	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL024	1	8	13.068	0.4941	species_local_noncoding
+MA2360.1	PK28565.1	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL054	0	8	10.275	0.4334	species_local_noncoding
+MA2481.1	PK12011.1	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL053	0	5	7.06	0.5344	species_local_noncoding
+MA2640.1	GLYMA-19G062000	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL084	1	11	12.903	0.3573	species_local_noncoding
+MA1408.2	FaEOBII	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Fragaria x ananassa	dicot_other	PBM	direct_experimental	PA_CL034	0	8	9.881	0.4079	species_local_noncoding
+MA1812.2	ASR1	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	ChIP-seq	direct_experimental	PA_CL085	1	9	13.168	0.5776	species_local_noncoding
+MA2353.1	PK02532.1	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL015	0	8	14.723	0.1268	species_local_noncoding
+MA2357.1	PK21687.1	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL086	1	7	8.82	0.4103	species_local_noncoding
+MA2359.1	PK23829.1	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL013	0	7	11.351	0.3425	species_local_noncoding
+MA2641.1	GLYMA-01G038600	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL013	0	9	11.877	0.4002	species_local_noncoding
+MA2642.1	GLYMA-10G230700	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL015	1	12	17.398	0.1156	species_local_noncoding
+MA2643.1	SNAC23	NAC	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL055	0	9	10.888	0.4652	species_local_noncoding
+MA2644.1	GLYMA-14G030700	NAC	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL023	0	10	11.843	0.6838	species_local_noncoding
+MA2645.1	GLYMA-16G042900	NAC	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL029	1	21	19.657	0.4514	species_local_noncoding
+MA2720.1	nacnor	NAC	GCM domain factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL055	1	10	11.357	0.4337	species_local_noncoding
+MA2723.1	Solyc06g060230	NAC	GCM domain factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL087	1	10	11.369	0.4865	species_local_noncoding
+MA2480.1	GLYMA-04G093300	PLINC	Homeo domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	ChIP-seq	direct_experimental	PA_CL088	1	6	11.505	0.3404	species_local_noncoding
+MA2659.1	GLYMA-08G281200	PLINC	Homeo domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL089	1	24	25.331	0.318	species_local_noncoding
+MA2660.1	GLYMA-12G168700	PLINC	Homeo domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL090	1	16	15.541	0.1525	species_local_noncoding
+MA0955.2	POPTR_0002s00440g	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Populus trichocarpa	dicot_other	PBM	direct_experimental	PA_CL007	0	6	7.416	0.5937	species_local_noncoding
+MA2358.1	PK22320.1	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL007	0	6	8.462	0.5928	species_local_noncoding
+MA2361.1	PRUPE_ppa000682mg	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Prunus persica	dicot_other	PBM	direct_experimental	PA_CL007	0	6	5.674	0.5944	species_local_noncoding
+MA2646.1	GLYMA-11G083900	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL007	0	7	12.341	0.564	species_local_noncoding
+MA2647.1	GLYMA-12G226000	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL035	0	8	11.292	0.2894	species_local_noncoding
+MA2648.1	GLYMA-19G146000	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL091	1	9	11.459	0.4271	species_local_noncoding
+MA2738.1	Cnr	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL007	0	10	11.076	0.4184	species_local_noncoding
+PTFDB_Ptr_MP00664	Potri.002G002400	SBP	SBP	PlantTFDB_v5_Direct	Populus trichocarpa	dicot_other	PBM	direct_experimental	PA_CL007	0	7	7.427	0.5931	species_local_noncoding
+PTFDB_Gma_MP00636	Glyma.19G095300	TCP	TCP	PlantTFDB_v5_Direct	Glycine max	dicot_other	PBM	direct_experimental	PA_CL004	0	9	10.736	0.7887	species_local_noncoding
+MA2365.1	VIT_17s0000g10420	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Vitis vinifera	dicot_other	PBM	direct_experimental	PA_CL017	1	8	13.15	0.3967	species_local_noncoding
+MA2403.1	DVH24_040989	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Malus domestica	dicot_other	PBM	direct_experimental	PA_CL017	0	6	7.018	0.3858	species_local_noncoding
+MA2483.1	PK20543.1	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL017	0	6	6.603	0.3724	species_local_noncoding
+MA0082.2	squamosa	Type II	MADS box factors	JASPAR2026_CORE_NR	Antirrhinum majus	dicot_other	Unknown	direct_experimental	PA_CL030	0	13	12.346	0.2744	species_local_noncoding
+MA1814.2	RIN	Type II	MADS box factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	Unknown	direct_experimental	PA_CL092	1	10	12.249	0.2832	species_local_noncoding
+MA1410.2	StBRC1	Unknown	TCP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	PBM	direct_experimental	PA_CL004	0	7	8.604	0.9013	species_local_noncoding
+MA1813.2	EIL4	Unknown	EIL	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	ChIP-seq	direct_experimental	PA_CL093	1	9	11.801	0.2869	species_local_noncoding
+MA2063.1	PK07402.1	Unknown	AP2/EREBP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL036	0	6	8.09	0.773	species_local_noncoding
+MA2065.1	PK08602.1	Unknown	AP2/EREBP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL036	1	8	12.916	0.7927	species_local_noncoding
+MA2068.1	PK10344.1	Unknown	TCP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL018	1	8	13.743	0.7179	species_local_noncoding
+MA2079.1	PK19717.1	Unknown	TCP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL004	0	9	10.869	0.8538	species_local_noncoding
+MA2362.1	TEIL	Unknown	EIL	JASPAR2026_CORE_NR	Nicotiana tabacum	dicot_other	Transfac	direct_experimental	PA_CL037	0	8	8.898	0.3922	species_local_noncoding
+MA2364.1	VIT_15s0048g01150	Unknown	TCP	JASPAR2026_CORE_NR	Vitis vinifera	dicot_other	PBM	direct_experimental	PA_CL004	0	8	10.873	0.801	species_local_noncoding
+MA2377.1	cassava45561.m1	Unknown	TCP	JASPAR2026_CORE_NR	Manihot esculenta	dicot_other	PBM	direct_experimental	PA_CL004	0	9	10.896	0.7907	species_local_noncoding
+MA2399.1	LjSGA_053525.1	Unknown	TCP	JASPAR2026_CORE_NR	Lotus japonicus	dicot_other	PBM	direct_experimental	PA_CL004	0	8	14.038	0.838	species_local_noncoding
+MA2400.1	LjTCP20	Unknown	TCP	JASPAR2026_CORE_NR	Lotus japonicus	dicot_other	PBM	direct_experimental	PA_CL018	0	8	12.542	0.6986	species_local_noncoding
+MA2478.1	PK13314.1	Unknown	TCP	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL004	0	8	9.349	0.7728	species_local_noncoding
+MA2482.1	PK27693.1	Unknown	Unknown	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL013	0	5	6.0	0.3004	species_local_noncoding
+MA2650.1	GLYMA-05G027400	Unknown	TCP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL004	1	11	15.582	0.754	species_local_noncoding
+MA2651.1	GLYMA-20G154400	Unknown	TCP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL004	0	9	13.404	0.8287	species_local_noncoding
+MA2663.1	GLYMA-02G261700	Unknown	AP2/EREBP	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL005	0	11	13.767	0.4983	species_local_noncoding
+MA2712.1	eil1	Unknown	EIL	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL045	1	18	19.724	0.2969	species_local_noncoding
+MA2717.1	eil2	Unknown	EIL	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL019	0	7	9.511	0.3627	species_local_noncoding
+MA2724.1	SlTCP18	Unknown	TCP	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL004	0	11	14.258	0.7206	species_local_noncoding
+MA2059.1	PK05432.1	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL011	0	6	6.804	0.4726	species_local_noncoding
+MA2089.1	PK25870.1	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL011	0	7	10.409	0.4317	species_local_noncoding
+MA2652.1	GLYMA-01G053800	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL011	0	7	11.493	0.4245	species_local_noncoding
+MA2654.1	GLYMA-05G127600	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL011	0	7	10.534	0.5214	species_local_noncoding
+MA2656.1	GLYMA-14G006800	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL011	0	10	12.453	0.4578	species_local_noncoding
+MA2657.1	GLYMA-14G028900	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL012	0	10	15.015	0.2532	species_local_noncoding
+MA2658.1	GLYMA-19G094100	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL012	0	9	13.663	0.251	species_local_noncoding
+MA2726.1	SlWRKY41	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL012	0	8	12.377	0.3679	species_local_noncoding
+MA2741.1	SlWRKY7	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL012	0	12	16.209	0.3286	species_local_noncoding
+MA2742.1	SlWRKY11	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL012	1	10	16.936	0.3191	species_local_noncoding
+MA1411.2	TSAR1	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Medicago truncatula	dicot_other	PBM	direct_experimental	PA_CL031	0	8	12.719	0.7189	species_local_noncoding
+MA2067.1	PK09702.1	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL031	0	8	13.963	0.708	species_local_noncoding
+MA2071.1	PK15505.1	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL002	0	8	12.851	0.6429	species_local_noncoding
+MA2080.1	PK20225.1	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Cannabis sativa	dicot_other	PBM	direct_experimental	PA_CL002	0	6	7.845	0.6288	species_local_noncoding
+MA2649.1	GLYMA-08G271900	bHLH	Basic helix-loop-helix domain factors (bHLH)	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL048	0	8	10.641	0.4991	species_local_noncoding
+MA2735.1	SlbHLH014	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL002	0	10	13.168	0.6764	species_local_noncoding
+MA2736.1	la3	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Solanum lycopersicum	dicot_other	DAP-seq	direct_experimental	PA_CL002	0	8	11.832	0.519	species_local_noncoding
+MA1811.3	GLYMA-13G317000	bZIP	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL002	0	12	13.372	0.5689	species_local_noncoding
+MA2661.1	GLYMA-03G081700	bZIP	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL094	1	10	11.163	0.5607	species_local_noncoding
+MA1808.3	GLYMA-06G314400	group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Glycine max	dicot_other	ChIP-seq	direct_experimental	PA_CL002	0	10	11.748	0.6274	species_local_noncoding
+MA2662.1	GLYMA-13G153200	group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Glycine max	dicot_other	DAP-seq	direct_experimental	PA_CL001	0	9	12.291	0.6043	species_local_noncoding
+MA1685.2	ARF10	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL014	0	11	12.988	0.5969	species_local_noncoding
+MA1686.1	ARF13	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL014	0	14	17.581	0.6491	species_local_noncoding
+MA1687.1	ARF14	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL014	1	16	17.681	0.6987	species_local_noncoding
+MA1688.2	ARF16	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL095	1	10	10.637	0.4223	species_local_noncoding
+MA1689.2	ARF18	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL005	0	8	11.203	0.509	species_local_noncoding
+MA1690.2	ARF25	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL014	0	12	13.951	0.5977	species_local_noncoding
+MA1691.2	ARF27	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL096	1	8	10.803	0.5018	species_local_noncoding
+MA1693.2	ARF34	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL020	0	8	10.9	0.596	species_local_noncoding
+MA1694.2	ARF35	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL038	0	9	10.942	0.6261	species_local_noncoding
+MA1695.2	ARF36	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL014	0	12	13.643	0.6573	species_local_noncoding
+MA1696.2	ARF39	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL014	0	11	11.555	0.6129	species_local_noncoding
+MA1697.2	ARF4	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL038	0	8	10.705	0.5172	species_local_noncoding
+MA1698.2	ARF7	ARF	B3	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL038	1	9	11.307	0.6828	species_local_noncoding
+MA1416.1	RAMOSA1	C2H2	C2H2 zinc finger factors	JASPAR2026_CORE_NR	Zea mays	monocot	PBM	direct_experimental	PA_CL051	0	14	20.281	0.5135	species_local_noncoding
+MA2413.1	ZmbZIP96	D	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL002	0	11	14.223	0.6146	species_local_noncoding
+MA0021.1	Dof3	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	SELEX	direct_experimental	PA_CL056	1	6	9.002	0.3889	species_local_noncoding
+MA0053.1	MNB1A	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	SELEX	direct_experimental	PA_CL056	0	5	8.629	0.32	species_local_noncoding
+MA1823.2	Zm00001d027846	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL032	0	8	10.68	0.185	species_local_noncoding
+MA2604.1	dof22	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL039	1	8	10.416	0.2591	species_local_noncoding
+MA2756.1	dfo23	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL032	1	11	12.339	0.3133	species_local_noncoding
+MA2757.1	pbf1	DOF	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL022	1	7	10.784	0.1742	species_local_noncoding
+MA2351.1	OsEIL3	EIL	Other all-alpha-helical DNA-binding domains	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL037	0	8	11.459	0.3525	species_local_noncoding
+PTFDB_Osj_MP00649	LOC_Os09g31400	EIL	EIL	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL037	1	11	11.628	0.3868	species_local_noncoding
+PTFDB_Osj_MP00644	LOC_Os02g45450	ERF	ERF	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL005	1	10	12.411	0.6219	species_local_noncoding
+MA0123.1	abi4	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	SELEX	direct_experimental	PA_CL097	1	10	9.74	0.8061	species_local_noncoding
+MA1032.2	DREB1G	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL005	0	8	12.306	0.6656	species_local_noncoding
+MA1034.1	Os05g0497200	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL008	0	8	13.416	0.9322	species_local_noncoding
+MA1821.2	Zm00001d020595	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL003	0	10	15.169	0.9315	species_local_noncoding
+MA1831.2	Zm00001d031796	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL023	0	10	11.452	0.7625	species_local_noncoding
+MA2402.1	OsERF104	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL008	0	5	6.417	0.8459	species_local_noncoding
+MA2414.1	EREB127	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL005	0	8	12.121	0.6283	species_local_noncoding
+MA2415.1	EREB138	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL008	0	10	12.782	0.7203	species_local_noncoding
+MA2417.1	EREB71	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL033	1	10	11.971	0.7351	species_local_noncoding
+MA2609.1	ereb172	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL098	1	8	10.869	0.7464	species_local_noncoding
+MA2611.1	ereb209	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL008	1	7	13.785	0.9995	species_local_noncoding
+MA2612.1	ereb147	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL005	0	8	10.768	0.7525	species_local_noncoding
+MA2614.1	ereb198	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL003	0	12	15.795	0.9134	species_local_noncoding
+MA2615.1	ereb109	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL008	0	7	12.351	0.9665	species_local_noncoding
+MA2616.1	ereb17	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL003	0	14	16.448	0.9185	species_local_noncoding
+MA2617.1	ereb54	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL003	0	11	15.076	0.9111	species_local_noncoding
+MA2618.1	ereb102	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL023	0	9	11.733	0.757	species_local_noncoding
+MA2619.1	ereb18	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL003	0	15	14.458	0.8975	species_local_noncoding
+MA2758.1	ereb122	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL033	0	7	10.165	0.6678	species_local_noncoding
+MA2759.1	ereb7	ERF/DREB	AP2/EREBP	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL003	0	13	20.3	0.947	species_local_noncoding
+MA1409.2	OsRR22	GARP_ARR-B	Tryptophan cluster factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL019	1	9	11.489	0.4467	species_local_noncoding
+MA1830.2	Zm00001d015407	GARP_G2-like	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL099	1	16	15.487	0.2663	species_local_noncoding
+MA2621.1	glk25	GARP_G2-like	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL052	1	8	10.478	0.3999	species_local_noncoding
+MA1033.1	OJ1058_F05.8	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL002	0	8	13.416	0.6029	species_local_noncoding
+MA2422.1	OsbZIP42	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Oryza sativa	monocot	DAP-seq	direct_experimental	PA_CL001	0	10	12.709	0.5671	species_local_noncoding
+MA2423.1	OsbZIP69	Group A	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Oryza sativa	monocot	DAP-seq	direct_experimental	PA_CL001	0	12	16.996	0.6375	species_local_noncoding
+MA1417.2	O2	Group C	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL001	0	12	16.949	0.5807	species_local_noncoding
+MA1835.2	TFLG2-Zm00001d042777	Group D	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL100	1	8	10.86	0.4934	species_local_noncoding
+MA0128.1	EmBP-1	Group G	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Triticum aestivum	monocot	SELEX	direct_experimental	PA_CL002	0	8	12.362	0.5962	species_local_noncoding
+MA2626.1	bzip40	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL001	0	10	10.62	0.6814	species_local_noncoding
+MA2627.1	bzip9	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL001	0	7	9.834	0.6003	species_local_noncoding
+MA2752.1	TaOBF1b	Group S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL001	0	15	16.893	0.5409	species_local_noncoding
+MA2475.1	HOX6	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL016	0	6	8.32	0.3111	species_local_noncoding
+MA2622.1	hb34	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL006	0	9	11.579	0.2298	species_local_noncoding
+MA2623.1	hb66	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL016	0	7	9.192	0.4489	species_local_noncoding
+MA2746.1	HB-HD-ZIP-2A-2	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL006	0	11	13.188	0.3024	species_local_noncoding
+MA2748.1	TraesCS6B02G321100	HD-ZIP	Homeo domain factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL006	0	9	13.955	0.1966	species_local_noncoding
+PTFDB_Osj_MP00650	LOC_Os09g35910	HD-ZIP	HD-ZIP	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL016	0	10	8.573	0.366	species_local_noncoding
+MA2755.1	hsftf24	HSF	Heat shock factors	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL010	0	17	15.655	0.3985	species_local_noncoding
+MA2418.1	IG1	LBD	Other C4 zinc finger-type factors	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL008	0	9	11.867	0.8024	species_local_noncoding
+MA0034.2	Gam1	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Hordeum vulgare	monocot	SELEX	direct_experimental	PA_CL036	0	8	9.047	0.545	species_local_noncoding
+MA1030.2	P0510F09.23	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL040	0	7	8.065	0.4527	species_local_noncoding
+MA2624.1	myb37	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL017	0	8	11.001	0.3648	species_local_noncoding
+MA2760.1	p2	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL024	0	8	10.911	0.4644	species_local_noncoding
+MA2761.1	myb100	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL034	0	10	12.288	0.376	species_local_noncoding
+MA2762.1	myb53	MYB	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL034	1	10	13.281	0.4542	species_local_noncoding
+PTFDB_Osj_MP00653	LOC_Os02g09480	MYB	MYB	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL054	1	10	10.501	0.4802	species_local_noncoding
+MA1825.2	Zm00001d044409	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL013	0	6	10.573	0.3454	species_local_noncoding
+MA2349.1	OsCCA1	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL015	0	7	7.578	0.2809	species_local_noncoding
+MA2404.1	OsTRBF3	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL040	0	7	8.119	0.4526	species_local_noncoding
+MA2606.1	mybr43	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL013	1	8	11.03	0.4898	species_local_noncoding
+MA2625.1	mybr17	MYB-related	Tryptophan cluster factors	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL013	0	7	9.095	0.3251	species_local_noncoding
+PTFDB_Osj_MP00652	LOC_Os01g51154	MYB_related	MYB_related	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL040	1	10	8.29	0.465	species_local_noncoding
+PTFDB_Osj_MP00654	LOC_Os08g06110	MYB_related	MYB_related	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL015	0	9	7.704	0.3066	species_local_noncoding
+PTFDB_Zma_MP00668	GRMZM2G016020	MYB_related	MYB_related	PlantTFDB_v5_Direct	Zea mays	monocot	SELEX	direct_experimental	PA_CL024	0	9	9.79	0.5525	species_local_noncoding
+MA2749.1	TraesCS2D02G576500	NAC	GCM domain factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL050	0	8	11.741	0.4429	species_local_noncoding
+MA2410.1	ZmbZIP54	S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL009	0	8	11.283	0.496	species_local_noncoding
+MA2411.1	ZmbZIP57	S	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL101	1	10	13.354	0.3321	species_local_noncoding
+MA2419.1	UB3	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL035	0	10	11.542	0.3815	species_local_noncoding
+MA2420.1	SBP6	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL035	1	8	11.774	0.2971	species_local_noncoding
+MA2425.1	SPL11A	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL025	0	12	13.482	0.5757	species_local_noncoding
+MA2429.1	SPL13D	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL025	1	15	20.007	0.6053	species_local_noncoding
+MA2433.1	SPL15D	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL025	0	10	12.058	0.5576	species_local_noncoding
+MA2449.1	SPL6A	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL025	0	11	13.755	0.5782	species_local_noncoding
+MA2453.1	SPL8B	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL102	1	9	12.837	0.3361	species_local_noncoding
+MA2454.1	SPL8D1	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL103	1	10	10.5	0.2941	species_local_noncoding
+MA2750.1	TraesCS7B02G142200	SBP	C3H(C),C2HC zinc-fingers like factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL007	0	9	11.738	0.5379	species_local_noncoding
+PTFDB_Zma_MP00670	GRMZM2G087741	TALE	TALE	PlantTFDB_v5_Direct	Zea mays	monocot	PBM	direct_experimental	PA_CL021	0	10	9.774	0.52	species_local_noncoding
+PTFDB_Zma_MP00671	GRMZM2G135447	TALE	TALE	PlantTFDB_v5_Direct	Zea mays	monocot	PBM	direct_experimental	PA_CL021	0	8	9.236	0.5421	species_local_noncoding
+PTFDB_Zma_MP00675	GRMZM2G017087	TALE	TALE	PlantTFDB_v5_Direct	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL104	1	20	12.745	0.6651	species_local_noncoding
+MA2391.1	Lg3	TALE-type HD	Homeo domain factors	JASPAR2026_CORE_NR	Zea mays	monocot	PBM	direct_experimental	PA_CL021	0	7	9.552	0.5414	species_local_noncoding
+PTFDB_Osj_MP00655	LOC_Os02g42380	TCP	TCP	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL004	0	10	9.147	0.7433	species_local_noncoding
+MA2347.1	OS04G0486400	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL017	0	5	5.899	0.3864	species_local_noncoding
+MA2405.1	OsMSL08	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL039	0	6	7.72	0.2081	species_local_noncoding
+MA2751.1	TraesCS2B02G304400	Trihelix	Tryptophan cluster factors	JASPAR2026_CORE_NR	Triticum aestivum	monocot	DAP-seq	direct_experimental	PA_CL105	1	10	12.95	0.6236	species_local_noncoding
+PTFDB_Osj_MP00651	LOC_Os02g01380	Trihelix	Trihelix	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL039	0	10	8.429	0.3023	species_local_noncoding
+MA1031.2	OJ1581_H09.2	Unknown	TCP	JASPAR2026_CORE_NR	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL004	0	6	8.339	0.8967	species_local_noncoding
+MA1050.1	OsI_08196	Unknown	TCP	JASPAR2026_CORE_NR	Oryza sativa Indica Group	monocot	PBM	direct_experimental	PA_CL004	0	8	12.108	0.8317	species_local_noncoding
+MA1430.2	TB1	Unknown	TCP	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL004	0	9	13.809	0.9164	species_local_noncoding
+MA1828.2	Zm00001d038683	Unknown	TCP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL018	0	8	11.086	0.6585	species_local_noncoding
+MA2401.1	Os05g0437700	Unknown	Basic leucine zipper factors (bZIP)	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL002	0	8	13.416	0.6029	species_local_noncoding
+MA2408.1	BAD1	Unknown	TCP	JASPAR2026_CORE_NR	Zea mays	monocot	DAP-seq	direct_experimental	PA_CL106	1	12	14.693	0.9104	species_local_noncoding
+MA2501.1	G1	Unknown	HC3 zinc ribbon factors	JASPAR2026_CORE_NR	Oryza sativa	monocot	DAP-seq	direct_experimental	PA_CL107	1	8	10.333	0.303	species_local_noncoding
+MA2607.1	tcptf23	Unknown	TCP	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL018	0	8	11.033	0.7073	species_local_noncoding
+MA2753.1	cpp8	Unknown	CPP	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL108	1	10	13.003	0.2135	species_local_noncoding
+PTFDB_Zma_MP00669	GRMZM2G038252	WOX	WOX	PlantTFDB_v5_Direct	Zea mays	monocot	PBM	direct_experimental	PA_CL016	1	8	10.066	0.2761	species_local_noncoding
+MA2754.1	wrky38	WRKY	GCM domain factors	JASPAR2026_CORE_NR	Zea mays	monocot	ampDAP-seq	direct_experimental	PA_CL018	0	8	10.068	0.6774	species_local_noncoding
+MA0961.2	bHLH112	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL041	0	7	13.327	0.5461	species_local_noncoding
+MA1816.2	O11	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL002	0	6	11.198	0.6556	species_local_noncoding
+MA1834.2	Zm00001d034298	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Zea mays	monocot	ChIP-seq	direct_experimental	PA_CL026	0	7	9.184	0.7911	species_local_noncoding
+MA2350.1	OsFBH1	bHLH	Basic helix-loop-helix factors (bHLH)	JASPAR2026_CORE_NR	Oryza sativa	monocot	PBM	direct_experimental	PA_CL041	0	7	13.326	0.5461	species_local_noncoding
+PTFDB_Osj_MP00646	LOC_Os08g39630	bHLH	bHLH	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL041	1	9	13.331	0.5488	species_local_noncoding
+PTFDB_Osj_MP00647	LOC_Os02g49560	bZIP	bZIP	PlantTFDB_v5_Direct	Oryza sativa Japonica Group	monocot	PBM	direct_experimental	PA_CL001	0	8	12.441	0.6039	species_local_noncoding

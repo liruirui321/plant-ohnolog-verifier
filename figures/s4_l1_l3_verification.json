@@ -1,0 +1,266 @@
+{
+  "l2_ast_script": {
+    "layer": "L2_data_honesty_ast",
+    "passed": true,
+    "silent_zero_imputation": false,
+    "has_explicit_nan_mask": true,
+    "has_missing_legend_label": true,
+    "findings": [],
+    "reasons": []
+  },
+  "figures": {
+    "fig1_aim1": {
+      "passed": true,
+      "L1": {
+        "passed": true,
+        "mean_sat": 0.378,
+        "mean_val": 0.804,
+        "warm_pct": 90.5,
+        "cool_pct": 9.5,
+        "blank_margins": {
+          "top_pct": 4.0,
+          "bottom_pct": 4.0,
+          "left_pct": 2.9,
+          "right_pct": 1.5
+        },
+        "red_green_collision": false,
+        "dominant_hex": [
+          "#CC6C54",
+          "#E4CCCC",
+          "#FCE4E4",
+          "#E4CCB4",
+          "#E4E4CC"
+        ],
+        "warnings": [],
+        "reasons": []
+      },
+      "L2_manifest": {
+        "layer": "L2_honesty_manifest",
+        "passed": true,
+        "present": true,
+        "fields_checked": [
+          "min_block_size",
+          "missing_representation",
+          "n_blocks",
+          "n_missing",
+          "obs_frac"
+        ],
+        "reasons": []
+      },
+      "L3": {
+        "passed": true,
+        "wgd_truth_status": "checked",
+        "layout_audit_status": "checked",
+        "dirty_labels": [],
+        "text_overlap_count": 0,
+        "canvas_clip_count": 0,
+        "refline_overlap_count": 0,
+        "text_overlaps": [],
+        "canvas_clips": [],
+        "refline_overlaps": [],
+        "reasons": []
+      }
+    },
+    "fig2_aim2": {
+      "passed": true,
+      "L1": {
+        "passed": true,
+        "mean_sat": 0.225,
+        "mean_val": 0.783,
+        "warm_pct": 47.6,
+        "cool_pct": 52.4,
+        "blank_margins": {
+          "top_pct": 4.1,
+          "bottom_pct": 4.1,
+          "left_pct": 3.3,
+          "right_pct": 1.5
+        },
+        "red_green_collision": false,
+        "dominant_hex": [
+          "#54846C",
+          "#9CB4B4",
+          "#849CB4",
+          "#FCE4E4",
+          "#E4CCCC"
+        ],
+        "warnings": [],
+        "reasons": []
+      },
+      "L2_manifest": {
+        "layer": "L2_honesty_manifest",
+        "passed": true,
+        "present": true,
+        "fields_checked": [
+          "missing_representation",
+          "n_missing",
+          "obs_frac"
+        ],
+        "reasons": []
+      },
+      "L3": {
+        "passed": true,
+        "wgd_truth_status": "not_declared",
+        "layout_audit_status": "checked",
+        "dirty_labels": [],
+        "text_overlap_count": 0,
+        "canvas_clip_count": 0,
+        "refline_overlap_count": 0,
+        "text_overlaps": [],
+        "canvas_clips": [],
+        "refline_overlaps": [],
+        "reasons": []
+      }
+    },
+    "fig3_aim3": {
+      "passed": true,
+      "L1": {
+        "passed": true,
+        "mean_sat": 0.17,
+        "mean_val": 0.827,
+        "warm_pct": 59.6,
+        "cool_pct": 40.4,
+        "blank_margins": {
+          "top_pct": 4.1,
+          "bottom_pct": 4.1,
+          "left_pct": 1.7,
+          "right_pct": 1.5
+        },
+        "red_green_collision": false,
+        "dominant_hex": [
+          "#E4CCCC",
+          "#9CB4B4",
+          "#FCE4E4",
+          "#B4CCB4",
+          "#B4CCCC"
+        ],
+        "warnings": [],
+        "reasons": []
+      },
+      "L2_manifest": {
+        "layer": "L2_honesty_manifest",
+        "passed": true,
+        "present": true,
+        "fields_checked": [
+          "missing_representation",
+          "n_missing",
+          "obs_frac"
+        ],
+        "reasons": []
+      },
+      "L3": {
+        "passed": true,
+        "wgd_truth_status": "not_declared",
+        "layout_audit_status": "checked",
+        "dirty_labels": [],
+        "text_overlap_count": 0,
+        "canvas_clip_count": 0,
+        "refline_overlap_count": 0,
+        "text_overlaps": [],
+        "canvas_clips": [],
+        "refline_overlaps": [],
+        "reasons": []
+      }
+    },
+    "fig4_aim4": {
+      "passed": true,
+      "L1": {
+        "passed": true,
+        "mean_sat": 0.151,
+        "mean_val": 0.842,
+        "warm_pct": 70.1,
+        "cool_pct": 29.9,
+        "blank_margins": {
+          "top_pct": 4.1,
+          "bottom_pct": 4.1,
+          "left_pct": 1.5,
+          "right_pct": 0.8
+        },
+        "red_green_collision": false,
+        "dominant_hex": [
+          "#E4CCCC",
+          "#FCE4E4",
+          "#E4B4B4",
+          "#9CB49C",
+          "#E4CCB4"
+        ],
+        "warnings": [],
+        "reasons": []
+      },
+      "L2_manifest": {
+        "layer": "L2_honesty_manifest",
+        "passed": true,
+        "present": true,
+        "fields_checked": [
+          "missing_representation",
+          "n_missing",
+          "obs_frac"
+        ],
+        "reasons": []
+      },
+      "L3": {
+        "passed": true,
+        "wgd_truth_status": "not_declared",
+        "layout_audit_status": "checked",
+        "dirty_labels": [],
+        "text_overlap_count": 0,
+        "canvas_clip_count": 0,
+        "refline_overlap_count": 0,
+        "text_overlaps": [],
+        "canvas_clips": [],
+        "refline_overlaps": [],
+        "reasons": []
+      }
+    },
+    "fig5_agronomic_sentinels": {
+      "passed": true,
+      "L1": {
+        "passed": true,
+        "mean_sat": 0.145,
+        "mean_val": 0.845,
+        "warm_pct": 51.7,
+        "cool_pct": 48.3,
+        "blank_margins": {
+          "top_pct": 4.2,
+          "bottom_pct": 5.1,
+          "left_pct": 2.3,
+          "right_pct": 1.5
+        },
+        "red_green_collision": false,
+        "dominant_hex": [
+          "#CCE4E4",
+          "#FCE4E4",
+          "#E4CCCC",
+          "#E4E4CC",
+          "#E4CCB4"
+        ],
+        "warnings": [],
+        "reasons": []
+      },
+      "L2_manifest": {
+        "layer": "L2_honesty_manifest",
+        "passed": true,
+        "present": true,
+        "fields_checked": [
+          "missing_representation",
+          "n_missing",
+          "obs_frac"
+        ],
+        "reasons": []
+      },
+      "L3": {
+        "passed": true,
+        "wgd_truth_status": "not_declared",
+        "layout_audit_status": "checked",
+        "dirty_labels": [],
+        "text_overlap_count": 0,
+        "canvas_clip_count": 0,
+        "refline_overlap_count": 0,
+        "text_overlaps": [],
+        "canvas_clips": [],
+        "refline_overlaps": [],
+        "reasons": []
+      }
+    }
+  },
+  "all_passed": true
+}

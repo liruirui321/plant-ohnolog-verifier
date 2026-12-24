@@ -1,0 +1,394 @@
+{
+  "benchmark_id": "plant-cre-variant-effect-v3-s3",
+  "season": "S3",
+  "created_utc": "2026-12-21T07:55:37.129997+00:00",
+  "scientific_integrity": {
+    "real_data_only": true,
+    "fabricated_rows": 0,
+    "fasta_or_wt_exact_match_rate": 1.0,
+    "unified_blind_columns": [
+      "variant_id",
+      "chrom",
+      "pos_bp",
+      "ref_allele",
+      "alt_allele",
+      "cell_type",
+      "dist_to_peak_bp",
+      "peak_len_bp",
+      "dist_to_peak_center_bp",
+      "peak_open_frac_target_ct",
+      "peak_open_frac_mean_all_ct",
+      "peak_ct_specificity_tau",
+      "peak_ct_zscore",
+      "in_cns",
+      "cns_species_count",
+      "in_hic_loop",
+      "starr_activity",
+      "ref_seq_2kb",
+      "alt_seq_2kb"
+    ],
+    "n_unified_blind_columns": 19,
+    "dev_anonymized_labels": true
+  },
+  "scoring_rubric_100": {
+    "P1_maize_5kb_nold_5seed": 25,
+    "P2_zero_ld_plant_mpra": 20,
+    "P3_maize_full_and_macro_te6": 20,
+    "P4_macro_species_eqtl": 20,
+    "P5_universal_anti_shortcut_gate": 15,
+    "hard_gate_policy": "Universal across Maize, MPRA, and Cross-Species eQTL: swap_corr < 0.80 OR constant output (std < 1e-12) OR shuffle collapse < 0.40 (when orig AUROC > 0.55) => gate_failed=True, score_100=0.0"
+  },
+  "cache_hit_audit_plantcad2": {
+    "maize_blind_all": {
+      "hits": 6108,
+      "total": 6108,
+      "hit_rate": 1.0
+    },
+    "mpra_all": {
+      "hits": 0,
+      "total": 2040,
+      "hit_rate": 0.0
+    },
+    "arabidopsis_eqtl_all": {
+      "hits": 0,
+      "total": 1826,
+      "hit_rate": 0.0
+    },
+    "rice_eqtl_all": {
+      "hits": 0,
+      "total": 1232,
+      "hit_rate": 0.0
+    }
+  },
+  "modalities": {
+    "maize_caqtl": {
+      "source_study": "Marand et al. Science 2025 (GSE273478, 172-inbred >700k-nuclei scATAC cis-caQTL, chr8-chr10)",
+      "reference_genome": "Zm-B73-REFERENCE-NAM-5.0",
+      "te_annotation_source": "/Volumes/PortableSSD/plant-ohnolog-data/zea_mays/te/Zm-B73-REFERENCE-NAM-5.0.TE.gff3.gz",
+      "te_annotation_md5": "7898ef5fc280bf2e3f35d5a2d97a3ee2",
+      "te_boundary_bp": 100,
+      "total_variants": 6108,
+      "unique_snps_chrom_pos": 2262,
+      "s2_broken_prefix_slice_count": 2261,
+      "ld_block_distance_bp": 5000,
+      "n_ld_blocks_total": 560,
+      "n_ld_blocks_dev": 278,
+      "n_ld_blocks_private": 282,
+      "nold_seeds": [
+        42,
+        101,
+        202,
+        303,
+        404
+      ],
+      "ld_block_size_stats": {
+        "min": 1,
+        "median": 4.0,
+        "mean": 10.91,
+        "p95": 47.049999999999955,
+        "max": 190
+      },
+      "fasta_ref_verification": {
+        "checked": 6108,
+        "matched": 6108,
+        "match_rate": 1.0
+      },
+      "te_subclass_counts_all": {
+        "DNA/TIR": 191,
+        "Helitron": 215,
+        "LTR/Copia": 485,
+        "LTR/Gypsy": 1124,
+        "LTR/unknown": 2015,
+        "MITE": 273,
+        "Non-TE": 1805
+      },
+      "te_scored_classes": [
+        "Non-TE",
+        "LTR/Gypsy",
+        "LTR/Copia",
+        "Helitron",
+        "MITE",
+        "DNA/TIR"
+      ],
+      "te_subclass_counts_dev": {
+        "Non-TE": 896,
+        "LTR/Gypsy": 559,
+        "LTR/Copia": 224,
+        "Helitron": 174,
+        "MITE": 118,
+        "DNA/TIR": 107
+      },
+      "te_subclass_counts_private": {
+        "Non-TE": 909,
+        "LTR/Gypsy": 565,
+        "LTR/Copia": 261,
+        "Helitron": 41,
+        "MITE": 155,
+        "DNA/TIR": 84
+      },
+      "dev_rows": 3010,
+      "private_rows": 3098
+    },
+    "plant_mpra_starr_seq": {
+      "source_study": "Jores et al., The Plant Cell 2024 (Plant enhancers exhibit both cooperative and additive interactions among their functional elements)",
+      "doi": "10.1093/plcell/koae088",
+      "github_url": "https://github.com/tobjores/cooperativity-and-additivity-in-plant-enhancers",
+      "ds1_url": "https://raw.githubusercontent.com/tobjores/cooperativity-and-additivity-in-plant-enhancers/main/data/supplemental_data/SupplementalDS1.xlsx",
+      "ds1_md5": "44f323eef92c79d1a17080884392586e",
+      "wt_sequences_md5": "edd5b06447f0522fb9e4487453b281fd",
+      "assay_system": "Plant STARR-seq saturation mutagenesis in Nicotiana benthamiana leaves (light condition; log2 normalized to WT=0)",
+      "padding_policy": "Real 169 bp assayed enhancer centered on mutated base at index 1000 inside 2,001 bp window; outer padding strictly 'N' (zero fabricated sequence)",
+      "ld_confounding": "0% (direct causal single-nucleotide substitutions)",
+      "all_substitutions_checked": 3042,
+      "all_substitutions_exact_match": 3042,
+      "ref_base_match_rate": 1.0,
+      "balanced_total_snvs": 2040,
+      "dev_enhancers": [
+        "AB80"
+      ],
+      "private_enhancers": [
+        "Cab-1",
+        "rbcS-E9"
+      ],
+      "dev_private_seq_overlap_bp": 0,
+      "per_enhancer_stats": {
+        "AB80": {
+          "raw_nonnull_nonzero_snvs": 1011,
+          "balanced_12way_snvs": 772,
+          "n_pos": 386,
+          "n_neg": 386,
+          "mean_log2_light": -0.2598,
+          "std_log2_light": 0.7259,
+          "q75_abs_log2": 0.5049,
+          "s3_split": "dev"
+        },
+        "Cab-1": {
+          "raw_nonnull_nonzero_snvs": 1009,
+          "balanced_12way_snvs": 552,
+          "n_pos": 276,
+          "n_neg": 276,
+          "mean_log2_light": -0.3174,
+          "std_log2_light": 0.8531,
+          "q75_abs_log2": 0.935,
+          "s3_split": "private"
+        },
+        "rbcS-E9": {
+          "raw_nonnull_nonzero_snvs": 1010,
+          "balanced_12way_snvs": 716,
+          "n_pos": 358,
+          "n_neg": 358,
+          "mean_log2_light": -0.2123,
+          "std_log2_light": 0.6766,
+          "q75_abs_log2": 0.6485,
+          "s3_split": "private"
+        }
+      }
+    },
+    "cross_species_eqtl": {
+      "n_species": 2,
+      "species_list": [
+        "arabidopsis_thaliana",
+        "oryza_sativa"
+      ],
+      "schema_parity_fix": "Stripped species-only dist_to_tss_bp column from all blind variants.parquet files; exact 19-column parity with Maize & MPRA.",
+      "arabidopsis_thaliana": {
+        "species": "arabidopsis_thaliana",
+        "clade": "dicot",
+        "reference_genome": "TAIR10 (Ensembl Plants r63)",
+        "source_study": "AtMAD (Lan et al. Nucleic Acids Research 2021) / Kawakatsu et al. Cell 2016 (GSE80744 + 1001 Genomes)",
+        "source_url": "http://119.3.41.228/atmad/downloads/ciseqtl.xls",
+        "raw_rows": 11796,
+        "noncoding_unique_snps_verified": 7113,
+        "balanced_12way_snps": 1826,
+        "unique_target_genes": 630,
+        "ref_base_match_count": 7113,
+        "ref_base_checked_count": 7113,
+        "ref_base_match_rate": 1.0,
+        "median_dist_to_tss_bp": 415948.0,
+        "q75_abs_effect": 0.622003706,
+        "s3_fasta_verification": {
+          "checked": 1826,
+          "matched": 1826,
+          "match_rate": 1.0
+        },
+        "dev_chroms": [
+          "chr1",
+          "chr2",
+          "chr3"
+        ],
+        "private_chroms": [
+          "chr4",
+          "chr5"
+        ],
+        "dev_rows": 880,
+        "private_rows": 946
+      },
+      "oryza_sativa": {
+        "species": "oryza_sativa",
+        "clade": "monocot",
+        "reference_genome": "IRGSP-1.0 (Ensembl Plants r63)",
+        "source_study": "Castanera et al. eLife 2023 (Zenodo 10.5281/zenodo.7646220) + Groen et al. Nature 2020 (Zenodo 10.5281/zenodo.3533431) + Ensembl Plants 3K-RG VCF",
+        "source_url": "https://zenodo.org/records/7646220",
+        "cis_window_bp": 15000,
+        "japonica_accessions": 82,
+        "raw_sig_pairs_p1e3": 36809,
+        "noncoding_unique_snps_verified": 1357,
+        "balanced_12way_snps": 1232,
+        "unique_target_genes": 1232,
+        "ref_base_match_count": 1357,
+        "ref_base_checked_count": 1357,
+        "ref_base_match_rate": 1.0,
+        "median_dist_to_tss_bp": 7290.5,
+        "q75_abs_effect": 0.33185988569285263,
+        "s3_fasta_verification": {
+          "checked": 1232,
+          "matched": 1232,
+          "match_rate": 1.0
+        },
+        "dev_chroms": [
+          "chr1",
+          "chr11",
+          "chr3",
+          "chr5",
+          "chr7",
+          "chr9"
+        ],
+        "private_chroms": [
+          "chr2",
+          "chr4",
+          "chr6",
+          "chr8",
+          "chr10",
+          "chr12"
+        ],
+        "dev_rows": 644,
+        "private_rows": 588
+      },
+      "additional_crop_eqtl_download_attempts": [
+        {
+          "species": "Glycine max / Solanum lycopersicum / Sorghum bicolor",
+          "channels_checked": [
+            "NCBI GEO E-utilities",
+            "Zenodo REST API",
+            "Figshare API v2",
+            "Ensembl Plants r60 VCF",
+            "AtMAD downloads"
+          ],
+          "outcome": "No publicly downloadable, pre-tabulated cis-eQTL summary table with exact ref/alt alleles and effect beta verified cleanly against local SSD FASTA references (Ensembl Plants r60 had VCFs for Tomato/Sorghum but 404 for Soybean; GEO search returned no matching processed cis-eQTL summary tables with allelic beta).",
+          "policy_action": "Zero fabricated rows added; retained 100%-FASTA-verified dicot (Arabidopsis) + monocot (Rice) cis-eQTL and added Jores 2024 zero-LD causal Plant STARR-seq MPRA as independent 20-pt modality."
+        }
+      ]
+    }
+  },
+  "train_public_source": "tasks/plant-cre-variant-effect-v2/environment/data/train_public (25,490 chr1-7 Maize caQTLs; symlinked for zero-shot solver compatibility)",
+  "motif_libraries": {
+    "legacy_file": "jaspar_plants_core_pfms.jaspar (JASPAR 2024 CORE plants NR, 784 valid PFMs, 74.54% Arabidopsis — retained for backward compatibility)",
+    "debiased_files": [
+      "pan_angiosperm_pfms.jaspar (320 direct-experimental PFMs: 23.44% Arabidopsis, 36.56% monocot, 37.81% other dicot)",
+      "pan_angiosperm_archetypes.jaspar (108 non-redundant TF-family clusters, max_pairwise_sim=0.7998)",
+      "pan_angiosperm_motifs_metadata.tsv"
+    ],
+    "sources": {
+      "jaspar_2026_core_plants_nr": 907,
+      "planttfdb_v5_direct_non_transfer": 19,
+      "planttfdb_rejected_ortholog_transfer_note": "Strictly rejected all 'transfer from Arabidopsis' entries (e.g. Zma 250/259, Osj 257/269, Sbi/Sly/Bra 100%).",
+      "external_blocked_or_unavailable": [
+        "Zenodo 14991915 (Galli et al. 2025 Maize DAP-seq): HTTP 403 network restriction",
+        "Bitbucket bucklerlab/p_transcriptionfactors (Tu et al. 2020): code/predictions only, no raw PFM bundle"
+      ]
+    },
+    "gc_background_calibration_benchmark": {
+      "ok": true,
+      "ath_gc": 0.3836,
+      "osa_gc": 0.4508,
+      "uniform_bg_ath_p99": -7.9175,
+      "uniform_bg_osa_p99": -6.8239,
+      "uniform_bg_abs_drift": 1.0936,
+      "ath_bg_applied_to_osa_p99": -6.4319,
+      "ath_bg_cross_clade_abs_drift": 1.6264,
+      "species_bg_ath_p99": -8.0583,
+      "species_bg_osa_p99": -6.8115,
+      "species_bg_abs_drift": 1.2468
+    },
+    "recommended_pwm_formula": "log2((p_ij + eps) / bg_species_local_noncoding[i])"
+  },
+  "s3_v8_debias_update": {
+    "updated_utc": "2026-12-22T16:19:31.365509+00:00",
+    "b1_research_plan_alignment": "Aim 3 (plant-cre-variant-effect-v3-s3) = Research Plan Aim 2B (single-base VEP/ISM).",
+    "mpra_host_disclosure": "Nicotiana benthamiana leaf transient STARR-seq (dicot host); dev=AB80 (pea), private=rbcS-E9 (pea) + Cab-1 (wheat)",
+    "grader_clade_reporting": "verifier/grader_aim3_s3.py emits clade_disaggregated_summary (monocot_mean_auroc, dicot_mean_auroc, mpra_host_disclosure, rice_in_cns_nonzero_count); P1-P5 scoring weights and hard gates unchanged.",
+    "rice_cns_fix": {
+      "source": "/Volumes/PortableSSD/rice_wgd_pilot/raw/conservatoryV10.Osativa.gff.zip",
+      "total_cns_records": 82130,
+      "chrom_normalization": "Chr1..Chr12 -> 1..12; species=(\\d+) parsed from GFF9 for real cns_species_count",
+      "before_to_after_in_cns_hits": {
+        "dev_eqtl_sp2": "0 -> 4/644 (0.62%), species_count nz min/med/max = 9/19.5/47",
+        "private_eqtl_sp2": "0 -> 3/588 (0.51%), species_count nz min/med/max = 14/18.0/20",
+        "both_eqtl_sp2": "0 -> 7/1232 (0.57%), species_count nz min/med/max = 9/19.0/47"
+      },
+      "combined_total_hits_after": {
+        "dev": 54,
+        "private": 110,
+        "both": 164
+      },
+      "arabidopsis_eqtl_sp1_untouched_hits": {
+        "dev": 50,
+        "private": 107,
+        "both": 157
+      }
+    },
+    "train_cross_species_eqtl": {
+      "file": "environment/data/train_public/train_cross_species_eqtl.parquet",
+      "audit_file": "environment/data/train_public/train_cross_species_eqtl_audit.json",
+      "maize_train_public_variants_untouched_rows": 25490,
+      "n_rows": 2800,
+      "n_columns": 24,
+      "composition": {
+        "dicot_arabidopsis": {
+          "rows": 1400,
+          "unique_target_genes": 1400,
+          "sign_counts": {
+            "-1": 700,
+            "1": 700
+          },
+          "source": "Kawakatsu et al. Cell 2016 (GSE80744 UQ gNorm RNA-seq, log2(x+1)) + 1001 Genomes v3.1 imputed_snps_binary.hdf5 (665 matched accessions, 10 IBS kinship PCs, 0=REF/Col-0 verified) + Ensembl Plants r63 1001G VCF",
+          "matched_accessions": 665,
+          "n_kinship_pcs": 10,
+          "cis_window_bp": 15000,
+          "min_maf": 0.05,
+          "pval_threshold": 0.0001,
+          "snps_tested_maf_noncoding_disjoint": 1010530,
+          "disjoint_noncoding_verified_pool": 11042,
+          "median_dist_to_tss_bp": 1035.0,
+          "in_cns_hits": 146,
+          "cns_species_max": 209.0,
+          "ref_base_match_rate": 1.0,
+          "min_dist_to_blind_bp": 10016
+        },
+        "monocot_rice": {
+          "rows": 1400,
+          "unique_target_genes": 1400,
+          "sign_counts": {
+            "-1": 700,
+            "1": 700
+          },
+          "source": "Castanera et al. eLife 2023 / Groen et al. Nature 2020 Indica Wet leaf (126 accessions, 3 reps averaged; independent subspecies from blind Japonica 82 accessions) + Ensembl Plants 3K-RG VCF",
+          "in_cns_hits": 15,
+          "cns_species_max": 29.0,
+          "ref_base_match_rate": 1.0,
+          "min_dist_to_blind_bp": 10003
+        }
+      },
+      "anti_leak_verification": {
+        "variant_id_overlap_all_blind": 0,
+        "target_gene_id_overlap_all_blind": 0,
+        "arabidopsis_within_10kb_of_blind": 0,
+        "rice_within_10kb_of_blind": 0,
+        "min_dist_to_blind_bp_arabidopsis": 10016,
+        "min_dist_to_blind_bp_rice": 10003,
+        "ref_base_match_rate": 1.0,
+        "alt_base_match_rate": 1.0
+      }
+    }
+  }
+}

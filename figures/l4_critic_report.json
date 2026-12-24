@@ -1,0 +1,88 @@
+{
+  "rubric_version": "nature_plants_s4_l4_v1",
+  "reviewer_mode": "blind_visual_inspection_read_file",
+  "all_l1_l3_passed": true,
+  "figures": {
+    "fig1_aim1": {
+      "score_0_10": 9.44,
+      "verdict": "ACCEPT",
+      "rubric": {
+        "scientific_clarity": 9.4,
+        "data_honesty": 9.6,
+        "palette_colorblind_safety": 9.3,
+        "layout_zero_overlap": 9.5,
+        "typography_clean_labels": 9.4
+      },
+      "blocking_issues": [],
+      "actionable_fixes": [
+        "Optional: italicize species names in Panel b y-tick labels via matplotlib math/fontdict for strict journal house style."
+      ],
+      "reviewer_mode": "blind_visual_inspection_read_file"
+    },
+    "fig2_aim2": {
+      "score_0_10": 9.18,
+      "verdict": "ACCEPT",
+      "rubric": {
+        "scientific_clarity": 9.2,
+        "data_honesty": 9.3,
+        "palette_colorblind_safety": 9.3,
+        "layout_zero_overlap": 8.9,
+        "typography_clean_labels": 9.2
+      },
+      "blocking_issues": [],
+      "actionable_fixes": [
+        "Optional: shift 'H3K27me3' annotation slightly outside the left edge (-15.35, ha='right') so it does not sit over the pale coral H3K27me3 peak tail."
+      ],
+      "reviewer_mode": "blind_visual_inspection_read_file"
+    },
+    "fig3_aim3": {
+      "score_0_10": 9.36,
+      "verdict": "ACCEPT",
+      "rubric": {
+        "scientific_clarity": 9.2,
+        "data_honesty": 9.5,
+        "palette_colorblind_safety": 9.4,
+        "layout_zero_overlap": 9.4,
+        "typography_clean_labels": 9.3
+      },
+      "blocking_issues": [],
+      "actionable_fixes": [
+        "Optional: annotate bin sample sizes (n=16,175 / 5,441 / 3,874) subtly below Panel d markers."
+      ],
+      "reviewer_mode": "blind_visual_inspection_read_file"
+    },
+    "fig4_aim4": {
+      "score_0_10": 9.4,
+      "verdict": "ACCEPT",
+      "rubric": {
+        "scientific_clarity": 9.4,
+        "data_honesty": 9.5,
+        "palette_colorblind_safety": 9.3,
+        "layout_zero_overlap": 9.4,
+        "typography_clean_labels": 9.4
+      },
+      "blocking_issues": [],
+      "actionable_fixes": [
+        "Optional: note in caption that Panel c x-axis caps display at 3.0 while full wheat Ta Ppd-D1 alleles up to 4.47 are shown in Panel b and Fig. 5b."
+      ],
+      "reviewer_mode": "blind_visual_inspection_read_file"
+    },
+    "fig5_agronomic_sentinels": {
+      "score_0_10": 9.48,
+      "verdict": "ACCEPT",
+      "rubric": {
+        "scientific_clarity": 9.4,
+        "data_honesty": 9.6,
+        "palette_colorblind_safety": 9.4,
+        "layout_zero_overlap": 9.5,
+        "typography_clean_labels": 9.5
+      },
+      "blocking_issues": [],
+      "actionable_fixes": [
+        "Optional: display sample counts directly inside Panel c legend/caption as percentage of all 291 edited alleles."
+      ],
+      "reviewer_mode": "blind_visual_inspection_read_file"
+    }
+  },
+  "mean_score_0_10": 9.37
+}
