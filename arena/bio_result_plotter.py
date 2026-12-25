@@ -605,47 +605,133 @@ def _render_aim1_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dic
         ax_b.text(0.5, 0.5, "No gene predictions", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
         ax_b.set_title("b  Duplication Fate", loc="left", pad=10)
 
-    # Panel c: Predicted Gene x Metacell 3-zone dosage heatmap (no zero imputation!)
+    # Panel c: Predicted Gene x Metacell 3-zone dosage heatmap (3 bands: Locked / Switching / Relaxed, no zero imputation!)
     if cd_p.exists():
         cd = pd.read_parquet(cd_p)
         if {"gene_id", "metacell_id", "pred_zone"}.issubset(cd.columns) and len(cd) >= 20:
             zmap = {"RELAXED": 0.0, "PARTIAL": 1.0, "LOCKED": 2.0}
             cd = cd.copy()
-            cd["z_val"] = cd["pred_zone"].astype(str).str.upper().map(zmap)
-            stats["n_cell_dosage"] = int(len(cd))
-            # Pick representative genes across the dosage spectrum (no full giant pivot memory hit)
-            g_counts = cd["gene_id"].value_counts()
-            top_g = g_counts.head(240).index
-            sub_cd = cd[cd["gene_id"].isin(top_g)]
-            piv = sub_cd.pivot_table(index="gene_id", columns="metacell_id", values="z_val", aggfunc="first")
-            if piv.shape[0] >= 6 and piv.shape[1] >= 2:
-                rank_sc = (piv == 2.0).mean(axis=1) * 2.0 + (piv == 1.0).mean(axis=1)
-                ord_g = rank_sc.sort_values(ascending=False).index
-                sel_g = ord_g[np.linspace(0, len(ord_g) - 1, min(30, len(ord_g))).astype(int)]
-                mat = np.ma.masked_invalid(piv.loc[sel_g].to_numpy(dtype=float))
-                cmap = ListedColormap([C_BLUE, C_OCHRE, C_CORAL])
-                cmap.set_bad(C_MIST)
-                ax_c.imshow(mat, aspect="auto", cmap=cmap, vmin=0.0, vmax=2.0, interpolation="nearest")
-                ax_c.set_xlabel(f"scRNA Metacells (n={piv.shape[1]})")
-                ax_c.set_ylabel(f"Genes ({len(sel_g)} stratified)")
-                ax_c.set_yticks([0, len(sel_g) // 2, len(sel_g) - 1])
-                ax_c.set_yticklabels(["Locked", "Mixed", "Relaxed"], fontsize=7.6)
-                ax_c.set_xticks(np.linspace(0, piv.shape[1] - 1, min(5, piv.shape[1])).astype(int))
-                ax_c.legend(
-                    handles=[
-                        Patch(facecolor=C_CORAL, label="LOCKED"),
-                        Patch(facecolor=C_OCHRE, label="PARTIAL"),
-                        Patch(facecolor=C_BLUE, label="RELAXED"),
-                    ],
-                    ncol=3,
-                    fontsize=6.5,
-                    loc="lower left",
-                    bbox_to_anchor=(0.0, 1.005),
-                    handlelength=0.85,
-                    columnspacing=0.7,
+            cd["zone_u"] = cd["pred_zone"].astype(str).str.upper()
+            cd["z_val"] = cd["zone_u"].map(zmap)
+            valid_cd = cd.dropna(subset=["z_val"])
+            n_tot_cd = len(valid_cd)
+            stats["n_cell_dosage"] = int(n_tot_cd)
+            if n_tot_cd >= 20:
+                vc_z = valid_cd["zone_u"].value_counts()
+                pct_l = float(vc_z.get("LOCKED", 0)) * 100.0 / n_tot_cd
+                pct_p = float(vc_z.get("PARTIAL", 0)) * 100.0 / n_tot_cd
+                pct_r = float(vc_z.get("RELAXED", 0)) * 100.0 / n_tot_cd
+                stats["dosage_pct"] = {"LOCKED": round(pct_l, 1), "PARTIAL": round(pct_p, 1), "RELAXED": round(pct_r, 1)}
+
+                # Fast full-genome per-gene summary to spotlight real cell-type switching genes
+                n_mc_all = int(valid_cd["metacell_id"].nunique())
+                min_obs = min(35, max(2, int(n_mc_all * 0.70)))
+                g_stats = valid_cd.groupby(["gene_id", "zone_u"]).size().unstack(fill_value=0)
+                for zc in ("LOCKED", "PARTIAL", "RELAXED"):
+                    if zc not in g_stats.columns:
+                        g_stats[zc] = 0
+                g_stats = g_stats[["LOCKED", "PARTIAL", "RELAXED"]]
+                g_stats["n_obs"] = g_stats.sum(axis=1)
+                g_stats["n_uniq"] = (g_stats[["LOCKED", "PARTIAL", "RELAXED"]] > 0).sum(axis=1)
+                stats["n_switching_genes"] = int((g_stats["n_uniq"] >= 2).sum())
+                g_pool = g_stats[g_stats["n_obs"] >= min_obs]
+                if len(g_pool) < 12:
+                    g_pool = g_stats
+
+                g_pool = g_pool.copy()
+                p_arr = g_pool[["LOCKED", "PARTIAL", "RELAXED"]].to_numpy(dtype=float) / np.maximum(
+                    g_pool["n_obs"].to_numpy(dtype=float)[:, None], 1.0
                 )
-                ax_c.set_title("c  Cell-Type Dosage Map", loc="left", pad=18)
-                return stats
+                # Columns are [LOCKED, PARTIAL, RELAXED] -> LOCKED=2.0, PARTIAL=1.0, RELAXED=0.0
+                g_pool["mean_z"] = p_arr[:, 0] * 2.0 + p_arr[:, 1] * 1.0
+                # Shannon entropy prioritizes genes with genuine multi-metacell switches over 1-cell blips
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    log_p = np.where(p_arr > 0, np.log(p_arr), 0.0)
+                g_pool["entropy"] = -np.sum(p_arr * log_p, axis=1)
+
+                # Band 1: Constitutive Locked (6 rows)
+                locked_cands = g_pool[(g_pool["n_uniq"] == 1) & (g_pool["LOCKED"] > 0)]
+                if len(locked_cands) < 6:
+                    locked_cands = g_pool.sort_values(["mean_z", "n_obs"], ascending=[False, False])
+                sel_lock = locked_cands.sort_values(["n_obs", "mean_z"], ascending=[False, False]).head(6).index.tolist()
+
+                # Band 2: Dynamic Cell-Type Switching (18 rows, focal highlight!)
+                rem_sw = g_pool.drop(index=sel_lock, errors="ignore")
+                sw_cands = rem_sw[rem_sw["n_uniq"] >= 2].sort_values(
+                    ["n_uniq", "entropy", "n_obs"], ascending=[False, False, False]
+                )
+                sel_sw = sw_cands.head(18).index.tolist()
+                if sel_sw:
+                    sel_sw = g_pool.loc[sel_sw].sort_values("mean_z", ascending=False).index.tolist()
+
+                # Band 3: Constitutive Relaxed (6 rows)
+                rem_rl = g_pool.drop(index=sel_lock + sel_sw, errors="ignore")
+                rel_cands = rem_rl[(rem_rl["n_uniq"] == 1) & (rem_rl["RELAXED"] > 0)]
+                if len(rel_cands) < 6:
+                    rel_cands = rem_rl.sort_values(["mean_z", "n_obs"], ascending=[True, False])
+                sel_rel = rel_cands.sort_values(["n_obs", "mean_z"], ascending=[False, True]).head(6).index.tolist()
+
+                # Graceful fill if switching band had <18 genes (e.g. a rigid solver)
+                if len(sel_lock) + len(sel_sw) + len(sel_rel) < min(30, len(g_pool)):
+                    used = set(sel_lock + sel_sw + sel_rel)
+                    extras = g_pool.drop(index=list(used), errors="ignore").sort_values("mean_z", ascending=False)
+                    need = min(30, len(g_pool)) - len(used)
+                    sel_sw = sel_sw + extras.head(need).index.tolist()
+
+                sel_all = sel_lock + sel_sw + sel_rel
+                sub_cd = valid_cd[valid_cd["gene_id"].isin(sel_all)]
+                piv = sub_cd.pivot_table(index="gene_id", columns="metacell_id", values="z_val", aggfunc="first")
+                if piv.shape[0] >= 6 and piv.shape[1] >= 2:
+                    piv = piv.reindex(index=[g for g in sel_all if g in piv.index])
+                    # Sort metacell columns by mean dosage of switching band so cell-type blocks cluster cleanly
+                    sw_in = [g for g in sel_sw if g in piv.index]
+                    col_key = piv.loc[sw_in].mean(axis=0) if sw_in else piv.mean(axis=0)
+                    col_order = col_key.sort_values(ascending=False, na_position="last").index
+                    piv = piv[col_order]
+
+                    mat = np.ma.masked_invalid(piv.to_numpy(dtype=float))
+                    cmap = ListedColormap([C_BLUE, C_OCHRE, C_CORAL])
+                    cmap.set_bad(C_MIST)
+                    ax_c.imshow(mat, aspect="auto", cmap=cmap, vmin=0.0, vmax=2.0, interpolation="nearest")
+
+                    n_l = sum(1 for g in sel_lock if g in piv.index)
+                    n_s = sum(1 for g in sel_sw if g in piv.index)
+                    n_r = sum(1 for g in sel_rel if g in piv.index)
+                    if n_l > 0 and (n_s + n_r) > 0:
+                        ax_c.axhline(n_l - 0.5, color="#FFFFFF", linewidth=1.35, zorder=4)
+                    if n_s > 0 and n_r > 0:
+                        ax_c.axhline(n_l + n_s - 0.5, color="#FFFFFF", linewidth=1.35, zorder=4)
+
+                    ticks_y, labels_y = [], []
+                    if n_l > 0:
+                        ticks_y.append((n_l - 1) / 2.0)
+                        labels_y.append("Locked")
+                    if n_s > 0:
+                        ticks_y.append(n_l + (n_s - 1) / 2.0)
+                        labels_y.append("Switching")
+                    if n_r > 0:
+                        ticks_y.append(n_l + n_s + (n_r - 1) / 2.0)
+                        labels_y.append("Relaxed")
+                    ax_c.set_yticks(ticks_y)
+                    ax_c.set_yticklabels(labels_y, fontsize=7.4)
+                    ax_c.set_xticks(np.linspace(0, piv.shape[1] - 1, min(5, piv.shape[1])).astype(int))
+                    ax_c.set_xlabel(f"scRNA Metacells (n={piv.shape[1]}, sorted)")
+                    ax_c.set_ylabel(f"Genes ({len(piv)} stratified)")
+                    ax_c.legend(
+                        handles=[
+                            Patch(facecolor=C_CORAL, label=f"LOCKED ({pct_l:.0f}%)"),
+                            Patch(facecolor=C_OCHRE, label=f"PARTIAL ({pct_p:.0f}%)"),
+                            Patch(facecolor=C_BLUE, label=f"RELAXED ({pct_r:.0f}%)"),
+                        ],
+                        ncol=3,
+                        fontsize=5.6,
+                        loc="lower left",
+                        bbox_to_anchor=(-0.02, 1.005),
+                        handlelength=0.75,
+                        columnspacing=0.55,
+                    )
+                    ax_c.set_title("c  Cell-Type Dosage Map", loc="left", pad=18)
+                    return stats
 
     ax_c.text(0.5, 0.5, "Cell-dosage output\nnot emitted by solver", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
     ax_c.set_xticks([]); ax_c.set_yticks([])
