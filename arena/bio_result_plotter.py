@@ -1042,14 +1042,14 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
                 )
         ax_a.set_ylim(bottom=max(0.0, float(np.min(ys)) - 0.04), top=float(np.max(ys)) * 1.22)
         ax_a.legend(loc="upper center", fontsize=6.4, ncol=3 if has_struct else 2, bbox_to_anchor=(0.5, 0.99), handletextpad=0.3, columnspacing=0.8, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
-        ax_a.set_xlabel("Predicted Variant Effect (Signed)")
-        ax_a.set_ylabel("Strong-Effect Score" if st_col else "Magnitude")
-        ax_a.set_title(f"a  Track 3A: Variant Effect Landscape (n={len(eff)})", loc="left", pad=10)
+        ax_a.set_xlabel("Predicted Expression Shift (← Repression | Activation →)")
+        ax_a.set_ylabel("Effect Confidence" if st_col else "Magnitude")
+        ax_a.set_title(f"a  Track 3A: Single-Base Variant Effects (n={len(eff)})", loc="left", pad=10)
     else:
         ax_a.text(0.5, 0.5, "No Track 3A predictions", ha="center", va="center", color=INK_MUTED, transform=ax_a.transAxes)
-        ax_a.set_title("a  Track 3A: Variant Effect Landscape", loc="left", pad=10)
+        ax_a.set_title("a  Track 3A: Single-Base Variant Effects", loc="left", pad=10)
 
-    # Panel b: Track 3A Ref/Alt swap antisymmetry
+    # Panel b: Track 3A Ref/Alt swap symmetry check
     _style_clean(ax_b, "both")
     swap_p = showcase_3a / "swap_pairs.json"
     if len(df3a) >= 5 and eff_col is not None and "variant_id" in df3a.columns and swap_p.exists():
@@ -1072,69 +1072,127 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
             stats["swap_corr"] = round(corr, 4)
             ax_b.set_xlim(-lim, lim)
             ax_b.set_ylim(-lim, lim)
-            ax_b.text(0.96, 0.94, f"Pearson r = {corr:+.3f}\nn = {len(xoa)} pairs", transform=ax_b.transAxes, ha="right", va="top", fontsize=7.2, color=INK, fontweight="bold")
-            ax_b.legend(loc="lower left", fontsize=6.9, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
-            ax_b.set_xlabel("Effect (Ref to Alt)")
-            ax_b.set_ylabel("Effect (Alt to Ref)")
-            ax_b.set_title("b  Track 3A: Ref/Alt Antisymmetry", loc="left", pad=10)
+            ax_b.text(
+                0.96, 0.94,
+                f"Pearson r = {corr:+.3f}\nn = {len(xoa)} pairs\nFlipping alleles should negate",
+                transform=ax_b.transAxes, ha="right", va="top", fontsize=6.5, color=INK,
+                bbox={"facecolor": BG_PANEL, "edgecolor": "none", "alpha": 0.90, "pad": 2.0},
+            )
+            ax_b.legend(loc="lower left", fontsize=6.7, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
+            ax_b.set_xlabel("Original Edit (Ref → Alt)")
+            ax_b.set_ylabel("Reversed Edit (Alt → Ref)")
+            ax_b.set_title("b  Track 3A: Ref/Alt Symmetry Check", loc="left", pad=10)
         else:
             ax_b.text(0.5, 0.5, "Swap pairs unavailable", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
-            ax_b.set_title("b  Track 3A: Ref/Alt Antisymmetry", loc="left", pad=10)
+            ax_b.set_title("b  Track 3A: Ref/Alt Symmetry Check", loc="left", pad=10)
     else:
         ax_b.text(0.5, 0.5, "No Track 3A swap output", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
-        ax_b.set_title("b  Track 3A: Ref/Alt Antisymmetry", loc="left", pad=10)
+        ax_b.set_title("b  Track 3A: Ref/Alt Symmetry Check", loc="left", pad=10)
 
-    # Panel c: Track 3B gazing hypothesis spatial profile (split Relaxed- vs Locked-leaning when available)
-    _style_clean(ax_c, "both")
+    # Panel c: Track 3B Single-Locus 30 kb Gazing Browser (matches Aim 2 Panel a pyGenomeTracks language)
     if p3b_h.exists():
         hf = pd.read_parquet(p3b_h)
         if {"rel_start_bp", "rel_end_bp"}.issubset(hf.columns) and len(hf) >= 5:
-            mids = ((hf["rel_start_bp"].astype(float) + hf["rel_end_bp"].astype(float)) * 0.5 - 15000.0) / 1000.0
-            mids_a = mids.to_numpy(dtype=float)
-            ok_h = np.isfinite(mids_a)
-            mids_a = mids_a[ok_h]
-            stats["n_hypotheses"] = int(len(mids_a))
-            grid = np.linspace(-15.0, 15.0, 220)
-            ax_c.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=1.0, zorder=1)
-            did_split = False
+            stats["n_hypotheses"] = int(len(hf))
+            ex_df_3b = (
+                pd.read_parquet(showcase_3b / "gazing_exons.parquet")
+                if showcase_3b is not None and (showcase_3b / "gazing_exons.parquet").exists()
+                else pd.DataFrame()
+            )
+            ex_cnt_3b = ex_df_3b["locus_id"].astype(str).value_counts().to_dict() if len(ex_df_3b) and "locus_id" in ex_df_3b.columns else {}
+            if "locus_id" in hf.columns:
+                loc_vc = hf["locus_id"].astype(str).value_counts().to_dict()
+                top_lid = max(loc_vc, key=lambda k: loc_vc[k] + min(int(ex_cnt_3b.get(k, 0)), 8) * 0.5)
+                loc_hf = hf[hf["locus_id"].astype(str) == top_lid].copy()
+            else:
+                top_lid = "All Loci"
+                loc_hf = hf.head(16).copy()
+
+            loc_exons: list[tuple[int, int]] = []
+            if len(ex_df_3b) and "locus_id" in ex_df_3b.columns:
+                sub_ex = ex_df_3b[ex_df_3b["locus_id"].astype(str) == top_lid]
+                loc_exons = [(int(r["rel_start_bp"]), int(r["rel_end_bp"])) for _, r in sub_ex.iterrows()]
+
+            hcol = next((c for c in ("hypothesis_score", "score", "confidence") if c in loc_hf.columns), None)
+            raw_sc = pd.to_numeric(loc_hf[hcol], errors="coerce").to_numpy(dtype=float) if hcol else np.full(len(loc_hf), 0.7)
+            raw_sc = np.where(np.isfinite(raw_sc), raw_sc, 0.5)
+            max_sc = float(np.max(raw_sc)) if len(raw_sc) else 1.0
+            norm_sc = np.clip(raw_sc / max_sc, 0.0, 1.0) if max_sc > 1.05 else np.clip(raw_sc, 0.0, 1.0)
+
+            has_rp = False
+            rp_loc = np.full(len(loc_hf), 0.5)
             if "pred_relaxed_prob" in hf.columns:
-                rp = pd.to_numeric(hf["pred_relaxed_prob"], errors="coerce").to_numpy(dtype=float)[ok_h]
-                ok_rp = np.isfinite(rp)
-                if int(ok_rp.sum()) >= 20 and float(np.std(rp[ok_rp])) > 1e-4:
-                    med_rp = float(np.median(rp[ok_rp]))
-                    m_rel = mids_a[ok_rp & (rp >= med_rp)]
-                    m_loc = mids_a[ok_rp & (rp < med_rp)]
-                    if len(m_rel) >= 5 and len(m_loc) >= 5:
-                        d_rel = _kde(m_rel, grid, bw_scale=0.88)
-                        d_loc = _kde(m_loc, grid, bw_scale=0.88)
-                        ymax = max(float(np.max(d_rel)), float(np.max(d_loc)), 0.05)
-                        ax_c.fill_between(grid, 0.0, d_rel, color=C_BLUE, alpha=0.22, zorder=2)
-                        ax_c.plot(grid, d_rel, color=C_SLATE, linewidth=1.85, zorder=3, label=f"Relaxed-leaning (n={len(m_rel)})")
-                        ax_c.fill_between(grid, 0.0, d_loc, color=C_CORAL, alpha=0.16, zorder=2)
-                        ax_c.plot(grid, d_loc, color=C_CORAL, linewidth=1.75, linestyle="--", zorder=4, label=f"Locked-leaning (n={len(m_loc)})")
-                        ax_c.set_ylim(0.0, ymax * 1.30)
-                        ax_c.legend(loc="upper right", fontsize=6.4, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
-                        did_split = True
-            if not did_split:
-                dens = _kde(mids_a, grid, bw_scale=0.85)
-                ymax = float(np.max(dens)) or 0.05
-                ax_c.fill_between(grid, 0.0, dens, color=C_PLUM, alpha=0.20, zorder=2)
-                ax_c.plot(grid, dens, color=C_PLUM, linewidth=1.9, zorder=3, label=f"Hypotheses (n={len(mids_a)})")
-                ax_c.set_ylim(0.0, ymax * 1.28)
-                ax_c.legend(loc="upper right", fontsize=6.6, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
+                rp_all = pd.to_numeric(hf["pred_relaxed_prob"], errors="coerce").to_numpy(dtype=float)
+                ok_rp = np.isfinite(rp_all)
+                if int(ok_rp.sum()) >= 10 and float(np.std(rp_all[ok_rp])) > 1e-4:
+                    med_rp = float(np.median(rp_all[ok_rp]))
+                    rp_loc = pd.to_numeric(loc_hf["pred_relaxed_prob"], errors="coerce").to_numpy(dtype=float)
+                    has_rp = True
+                else:
+                    med_rp = 0.5
+            else:
+                med_rp = 0.5
+
+            x_kb = np.linspace(-15.0, 15.0, 1200)
+            sig_safe = np.zeros_like(x_kb)
+            sig_cons = np.zeros_like(x_kb)
+            for idx_h, (_, row_h) in enumerate(loc_hf.iterrows()):
+                s_bp = float(row_h["rel_start_bp"])
+                e_bp = float(row_h["rel_end_bp"])
+                sc = float(norm_sc[idx_h])
+                s_kb = (s_bp - 15000.0) / 1000.0
+                e_kb = (e_bp - 15000.0) / 1000.0
+                mid_kb = 0.5 * (s_kb + e_kb)
+                sigma = max(0.18, 0.5 * max(0.24, e_kb - s_kb) * 0.72)
+                env = sc * np.exp(-0.5 * ((x_kb - mid_kb) / sigma) ** 2)
+                if has_rp and np.isfinite(rp_loc[idx_h]) and rp_loc[idx_h] < med_rp:
+                    np.maximum(sig_cons, env, out=sig_cons)
+                else:
+                    np.maximum(sig_safe, env, out=sig_safe)
+
+            ax_c.axhline(0.0, color=SPINE_COLOR, linewidth=0.85, zorder=1)
+            ax_c.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=1.0, zorder=1)
+            leg_c: list[Any] = []
+            if np.max(sig_safe) > 0.0:
+                ax_c.fill_between(x_kb, 0.0, sig_safe, color=C_BLUE, alpha=0.45, linewidth=0.0, zorder=2)
+                ax_c.plot(x_kb, sig_safe, color=C_SLATE, linewidth=1.15, zorder=3)
+                leg_c.append(Patch(facecolor=C_BLUE, edgecolor=C_SLATE, linewidth=0.7, alpha=0.70, label="Relaxed / Safe" if has_rp else "Candidate Region"))
+            if np.max(sig_cons) > 0.0:
+                ax_c.fill_between(x_kb, 0.0, sig_cons, color=C_CORAL, alpha=0.48, linewidth=0.0, zorder=3)
+                ax_c.plot(x_kb, sig_cons, color="#9E4C3B", linewidth=1.05, zorder=4)
+                leg_c.append(Patch(facecolor=C_CORAL, edgecolor="#9E4C3B", linewidth=0.7, alpha=0.72, label="Constrained"))
+
+            if loc_exons:
+                ex_s = sorted(loc_exons)
+                ax_c.plot([(ex_s[0][0] - 15000.0) / 1000.0, (ex_s[-1][1] - 15000.0) / 1000.0], [-0.14, -0.14], color="#9AA3A6", linewidth=0.85, zorder=1)
+                for es, ee in ex_s:
+                    ax_c.plot([(es - 15000.0) / 1000.0, (ee - 15000.0) / 1000.0], [-0.14, -0.14], color="#6C7578", linewidth=5.2, solid_capstyle="butt", zorder=2)
+                leg_c.append(Patch(facecolor="#6C7578", label="Exon"))
+                ax_c.text(-14.9, -0.14, "Exon", va="center", ha="left", fontsize=5.8, color=INK_MUTED, bbox={"facecolor": BG_PANEL, "edgecolor": "none", "pad": 0.4, "alpha": 0.85})
+
             ax_c.set_xlim(-15.2, 15.2)
+            ax_c.set_ylim(-0.24 if loc_exons else -0.04, 1.12)
+            ax_c.set_yticks([0.0, 0.5, 1.0])
+            ax_c.set_ylabel("Hypothesis Score")
+            ax_c.spines["top"].set_visible(False)
+            ax_c.spines["right"].set_visible(False)
+            ax_c.spines["left"].set_color(SPINE_COLOR)
+            ax_c.spines["bottom"].set_color(SPINE_COLOR)
+            ax_c.grid(axis="x", color=GRID_COLOR, linewidth=0.6, zorder=0)
+            if leg_c:
+                ax_c.legend(handles=leg_c, ncol=3, fontsize=6.2, loc="upper right", frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
+            short_lid = top_lid if len(top_lid) <= 16 else f"Locus {top_lid[-6:]}"
             ax_c.set_xlabel("Distance from TSS (kb)")
-            ax_c.set_ylabel("Density")
-            ax_c.set_title("c  Track 3B: Gazing Hypothesis Profile", loc="left", pad=10)
+            ax_c.set_title(f"c  Track 3B: 30 kb Gazing Locus ({short_lid}, n={len(loc_hf)})", loc="left", pad=10)
         else:
             ax_c.text(0.5, 0.5, "Insufficient hypotheses", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
-            ax_c.set_title("c  Track 3B: Gazing Hypothesis Profile", loc="left", pad=10)
+            ax_c.set_title("c  Track 3B: 30 kb Gazing Locus", loc="left", pad=10)
     else:
         ax_c.text(0.5, 0.5, "No Track 3B gazing output", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
-        ax_c.set_title("c  Track 3B: Gazing Hypothesis Profile", loc="left", pad=10)
+        ax_c.set_title("c  Track 3B: 30 kb Gazing Locus", loc="left", pad=10)
 
-    # Panel d: Track 3B CRISPR Promoter-Bash Editing Map (Distance-to-TSS vs Priority, size ~ edit length)
-    _style_clean(ax_d, "both")
+    # Panel d: Track 3B CRISPR Editing Priority by Genomic Region (4 clean categories + median bars)
+    _style_clean(ax_d, "y")
     z_palette = {"FORBIDDEN": C_CORAL, "LOCKED": C_CORAL, "TUNABLE": C_BLUE, "PARTIAL": C_OCHRE, "BUFFERED": C_OCHRE, "RELAXED": C_SLATE}
     if p3b_t.exists():
         tf = pd.read_parquet(p3b_t)
@@ -1166,26 +1224,39 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
             handles = [Patch(facecolor=z_palette.get(z, C_SLATE), label=f"{z.title()} ({c})") for z, c in sorted(z_cnt.items())]
 
             if has_pos:
-                dist_kb = pd.to_numeric(merged.loc[ok, "dist_to_tss_bp"], errors="coerce").to_numpy(dtype=float) / 1000.0
-                elen = (
-                    pd.to_numeric(merged.loc[ok, "edit_len_bp"], errors="coerce").fillna(12.0).to_numpy(dtype=float)
-                    if "edit_len_bp" in merged.columns
-                    else np.full(int(ok.sum()), 12.0)
-                )
-                ok2 = np.isfinite(dist_kb)
+                dist_bp = pd.to_numeric(merged.loc[ok, "dist_to_tss_bp"], errors="coerce").to_numpy(dtype=float)
+                ok2 = np.isfinite(dist_bp)
+                d_ok = dist_bp[ok2]
+                y_ok = vals[ok][ok2]
+                z_ok = [zones[i] for i, flag in enumerate(ok2) if flag]
+
+                reg_specs = [
+                    ("Distal\n(≤ -1.5 kb)", d_ok <= -1500.0),
+                    ("Proximal\n(-1.5 to -0.4 kb)", (d_ok > -1500.0) & (d_ok <= -400.0)),
+                    ("Core Prom\n(-0.4 to 0 kb)", (d_ok > -400.0) & (d_ok <= 0.0)),
+                    ("Gene Body\n(> 0 kb)", d_ok > 0.0),
+                ]
+                active_regs = [(lbl, msk) for lbl, msk in reg_specs if int(msk.sum()) > 0]
                 rng = np.random.default_rng(7)
-                xj = dist_kb[ok2] + rng.uniform(-0.08, 0.08, size=int(ok2.sum()))
-                yv = vals[ok][ok2]
-                sizes = 18.0 + 1.4 * np.clip(elen[ok2], 1.0, 60.0)
-                cols = [z_palette.get(zones[i], C_SLATE) for i, flag in enumerate(ok2) if flag]
-                ax_d.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=1.0, zorder=1)
-                ax_d.scatter(xj, yv, s=sizes, c=cols, alpha=0.80, edgecolor="#FFFFFF", linewidth=0.5, zorder=3)
-                ypad = max(0.04, (float(np.max(yv)) - float(np.min(yv))) * 0.14)
-                ax_d.set_ylim(float(np.min(yv)) - ypad, float(np.max(yv)) + ypad * 1.35)
-                ax_d.legend(handles=handles, loc="upper left", fontsize=6.5, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
-                ax_d.set_xlabel(f"Edit Distance from TSS (kb, n={int(ok2.sum())})")
-                ax_d.set_ylabel("Predicted Priority Score")
-                ax_d.set_title("d  Track 3B: CRISPR Promoter-Bash Map", loc="left", pad=10)
+                for xi, (_lbl, msk) in enumerate(active_regs):
+                    ys_r = y_ok[msk]
+                    idxs = np.where(msk)[0]
+                    cs_r = [z_palette.get(z_ok[j], C_SLATE) for j in idxs]
+                    xj = xi + rng.uniform(-0.19, 0.19, size=len(ys_r))
+                    ax_d.scatter(xj, ys_r, s=34, c=cs_r, alpha=0.84, edgecolor="#FFFFFF", linewidth=0.55, zorder=3)
+                    med_y = float(np.median(ys_r))
+                    ax_d.plot([xi - 0.25, xi + 0.25], [med_y, med_y], color=C_SLATE, linewidth=2.1, solid_capstyle="round", zorder=4)
+
+                ax_d.set_xticks(np.arange(len(active_regs)))
+                ax_d.set_xticklabels([lbl for lbl, _ in active_regs], fontsize=7.0)
+                ax_d.set_xlim(-0.55, len(active_regs) - 0.45)
+                ypad = max(0.05, (float(np.max(y_ok)) - float(np.min(y_ok))) * 0.16)
+                ax_d.set_ylim(float(np.min(y_ok)) - ypad, float(np.max(y_ok)) + ypad * 1.45)
+                handles_all = handles + [plt.Line2D([0], [0], color=C_SLATE, linewidth=2.1, label="Region median")]
+                ax_d.legend(handles=handles_all, loc="upper right", ncol=2, fontsize=6.1, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
+                ax_d.set_xlabel(f"Genomic Region Relative to TSS (n={int(ok2.sum())} edits)")
+                ax_d.set_ylabel("Editing Priority Score")
+                ax_d.set_title("d  Track 3B: CRISPR Editing Priority by Region", loc="left", pad=10)
             else:
                 vals_ok = vals[ok]
                 order = np.argsort(vals_ok)
@@ -1194,14 +1265,14 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
                 ax_d.scatter(xs, vals_ok[order], s=26, c=colors, alpha=0.86, edgecolor="#FFFFFF", linewidth=0.4, zorder=3)
                 ax_d.legend(handles=handles, loc="upper left", fontsize=6.7, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
                 ax_d.set_xlabel(f"Ranked CRISPR Edit Candidates (n={len(vals_ok)})")
-                ax_d.set_ylabel("Predicted Priority Score")
+                ax_d.set_ylabel("Editing Priority Score")
                 ax_d.set_title("d  Track 3B: CRISPR 3-Zone Editing Map", loc="left", pad=10)
         else:
             ax_d.text(0.5, 0.5, "Insufficient CRISPR output", ha="center", va="center", color=INK_MUTED, transform=ax_d.transAxes)
-            ax_d.set_title("d  Track 3B: CRISPR Promoter-Bash Map", loc="left", pad=10)
+            ax_d.set_title("d  Track 3B: CRISPR Editing Priority by Region", loc="left", pad=10)
     else:
         ax_d.text(0.5, 0.5, "No Track 3B CRISPR output", ha="center", va="center", color=INK_MUTED, transform=ax_d.transAxes)
-        ax_d.set_title("d  Track 3B: CRISPR Promoter-Bash Map", loc="left", pad=10)
+        ax_d.set_title("d  Track 3B: CRISPR Editing Priority by Region", loc="left", pad=10)
     return stats
 
 
