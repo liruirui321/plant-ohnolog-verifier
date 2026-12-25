@@ -32,6 +32,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import urllib.parse
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -754,8 +755,22 @@ def _load_aim2_preds(pred_dir: Path) -> list[dict[str, Any]]:
     return []
 
 
+def _classify_te_superfamily(raw_cls: str) -> str:
+    """URL-decode and map raw plant TE annotations into clean canonical superfamilies."""
+    sl = urllib.parse.unquote(str(raw_cls)).lower().strip()
+    if any(k in sl for k in ("gypsy", "copia", "ltr", "retro", "line", "sine")):
+        return "LTR / Retro"
+    if any(k in sl for k in ("adh", "tourist", "castaway")):
+        return "MITE (Adh/Tourist)"
+    if sl == "repeat":
+        return "Simple Repeat"
+    if "unclassified" in sl or "unknown" in sl or not sl:
+        return "Unclassified"
+    return "DNA / MITE Other"
+
+
 def _render_aim2_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dict[str, Any]:
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.48, 0.96, 0.96], wspace=0.31, left=0.05, right=0.975, top=0.77, bottom=0.175)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.46, 1.00, 1.04], wspace=0.35, left=0.052, right=0.975, top=0.77, bottom=0.175)
     ax_a, ax_b, ax_c = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
     stats: dict[str, Any] = {}
 
@@ -764,7 +779,7 @@ def _render_aim2_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dic
     te_df = pd.read_parquet(showcase_dir / "locus_te_intervals.parquet") if (showcase_dir / "locus_te_intervals.parquet").exists() else pd.DataFrame()
 
     if not items:
-        for ax, t in ((ax_a, "a  30 kb Locus Track"), (ax_b, "b  CRE Spatial Profile"), (ax_c, "c  Width vs Confidence")):
+        for ax, t in ((ax_a, "a  30 kb Locus Browser"), (ax_b, "b  CRE Spatial Profile"), (ax_c, "c  TE Superfamily Hit Rate")):
             ax.text(0.5, 0.5, "No CRE predictions emitted", ha="center", va="center", color=INK_MUTED, transform=ax.transAxes)
             ax.set_title(t, loc="left", pad=10)
         return stats
@@ -775,139 +790,207 @@ def _render_aim2_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dic
         lid = str(it.get("locus_id", ""))
         by_loc.setdefault(lid, []).append(it)
 
-    # Pick richest locus that also has TEs for visual clarity
-    te_counts = te_df["locus_id"].astype(str).value_counts().to_dict() if len(te_df) else {}
-    top_lid = max(by_loc, key=lambda k: len(by_loc[k]) + min(int(te_counts.get(k, 0)), 5) * 0.5)
-    loc_items = by_loc[top_lid]
-    loc_tes = []
-    if len(te_df):
-        sub_te = te_df[te_df["locus_id"].astype(str) == top_lid]
-        loc_tes = [(int(r["rel_start_bp"]), int(r["rel_end_bp"])) for _, r in sub_te.iterrows()]
-    loc_exons = []
-    if len(ex_df):
-        sub_ex = ex_df[ex_df["locus_id"].astype(str) == top_lid]
-        loc_exons = [(int(r["rel_start_bp"]), int(r["rel_end_bp"])) for _, r in sub_ex.iterrows()]
-
-    def _overlaps_te(s: float, e: float) -> bool:
-        for ts, te in loc_tes:
-            if min(e, te) - max(s, ts) >= 10:
-                return True
-        return False
-
-    # Panel a: 30 kb Genomic Locus Track Browser
-    ax_a.plot([-15.0, 15.0], [0.0, 0.0], color=C_SLATE, linewidth=1.25, zorder=1)
-    ax_a.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=0.95, zorder=1)
-    # Coding exons track
-    for es, ee in loc_exons:
-        ax_a.plot([(es - 15000.0) / 1000.0, (ee - 15000.0) / 1000.0], [-0.045, -0.045], color=C_GRAY, linewidth=5.2, solid_capstyle="butt", zorder=2)
-    # TE annotation baseline track
-    for ts, te in loc_tes:
-        ax_a.plot([(ts - 15000.0) / 1000.0, (te - 15000.0) / 1000.0], [0.02, 0.02], color=C_OCHRE, linewidth=3.4, alpha=0.55, solid_capstyle="butt", zorder=2)
-
-    n_te_hits = 0
-    for it in loc_items:
-        s_bp = float(it.get("rel_start_bp", 15000))
-        e_bp = float(it.get("rel_end_bp", s_bp + 200))
-        sc = float(np.clip(float(it.get("cre_score", 0.5) or 0.5), 0.0, 1.0))
-        s_kb, e_kb = (s_bp - 15000.0) / 1000.0, (e_bp - 15000.0) / 1000.0
-        mid_kb = 0.5 * (s_kb + e_kb)
-        is_te = _overlaps_te(s_bp, e_bp)
-        if is_te:
-            n_te_hits += 1
-        col = C_CORAL if is_te else C_SAGE
-        ax_a.plot([s_kb, e_kb], [0.08, 0.08], color=col, linewidth=6.2, alpha=0.42 + 0.52 * sc, solid_capstyle="round", zorder=3)
-        ax_a.plot([mid_kb, mid_kb], [0.08, 0.08 + 0.24 * sc], color=col, linewidth=1.35, zorder=2)
-        if abs(mid_kb) >= 2.0 and sc >= 0.55:
-            h = 0.26 + 0.44 * min(abs(mid_kb) / 15.0, 1.0)
-            verts = [(mid_kb, 0.08 + 0.02), (mid_kb, 0.08 + h), (0.0, 0.08 + h), (0.0, 0.08 + 0.02)]
-            ax_a.add_patch(
-                PathPatch(
-                    MplPath(verts, [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4]),
-                    facecolor="none",
-                    edgecolor=C_SLATE,
-                    linewidth=0.95,
-                    alpha=0.48,
-                    zorder=1,
-                )
-            )
-    ax_a.set_xlim(-15.3, 15.3)
-    ax_a.set_ylim(-0.11, 0.88)
-    ax_a.set_yticks([])
-    ax_a.spines["top"].set_visible(False)
-    ax_a.spines["right"].set_visible(False)
-    ax_a.spines["left"].set_visible(False)
-    ax_a.spines["bottom"].set_color(SPINE_COLOR)
-    ax_a.set_xlabel("Distance from TSS (kb) · Oryza sativa")
-    ax_a.legend(
-        handles=[
-            Patch(facecolor=C_SAGE, label="Predicted CRE"),
-            Patch(facecolor=C_CORAL, label="TE-CRE Hit"),
-            Patch(facecolor=C_OCHRE, alpha=0.6, label="TE Interval"),
-            Patch(facecolor=C_GRAY, label="Exon"),
-        ],
-        ncol=4,
-        fontsize=6.3,
-        loc="lower left",
-        bbox_to_anchor=(0.0, 1.005),
-        handlelength=0.85,
-        columnspacing=0.75,
-    )
-    short_lid = top_lid if len(top_lid) <= 18 else f"Locus {top_lid[-6:]}"
-    ax_a.set_title(f"a  30 kb Track ({short_lid}, n={len(loc_items)})", loc="left", pad=18)
-
-    # Panel b: CRE Spatial Profile KDE + Rug
-    mids = np.array(
-        [((float(it["rel_start_bp"]) + float(it["rel_end_bp"])) * 0.5 - 15000.0) / 1000.0 for it in items if "rel_start_bp" in it and "rel_end_bp" in it],
-        dtype=float,
-    )
-    _style_clean(ax_b, "x")
-    if len(mids) >= 5:
-        grid = np.linspace(-15.0, 15.0, 240)
-        dens = _kde(mids, grid, bw_scale=0.85)
-        ymax = float(np.max(dens)) or 1.0
-        ax_b.fill_between(grid, 0.0, dens, color=C_SAGE, alpha=0.20, zorder=1)
-        ax_b.plot(grid, dens, color=C_SAGE, linewidth=1.9, zorder=2)
-        med = float(np.median(mids))
-        ax_b.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=0.9, zorder=1)
-        sel_r = np.linspace(0, len(mids) - 1, min(len(mids), 90)).astype(int)
-        ax_b.plot(mids[sel_r], np.full(len(sel_r), -ymax * 0.045), "|", color=C_SAGE, alpha=0.55, markersize=4.5)
-        ax_b.set_xlim(-15.2, 15.2)
-        ax_b.set_ylim(-ymax * 0.09, ymax * 1.24)
-        ax_b.set_yticks([])
-        ax_b.spines["left"].set_visible(False)
-        ax_b.text(0.97, 0.96, f"med = {med:+.1f} kb\nn = {len(mids):,}", transform=ax_b.transAxes, ha="right", va="top", fontsize=7.0, color=INK)
-    ax_b.set_xlabel("Distance from TSS (kb)")
-    ax_b.set_title("b  CRE Spatial Profile", loc="left", pad=10)
-
-    # Panel c: Width vs Confidence Landscape
-    _style_clean(ax_c, "both")
     te_by_loc: dict[str, list[tuple[int, int]]] = {}
     if len(te_df):
         for _, r in te_df.iterrows():
             te_by_loc.setdefault(str(r["locus_id"]), []).append((int(r["rel_start_bp"]), int(r["rel_end_bp"])))
 
-    ws, scs, is_tes = [], [], []
+    # Pick richest locus with annotated TEs for the genome browser panel
+    top_lid = max(by_loc, key=lambda k: len(by_loc[k]) + min(len(te_by_loc.get(k, [])), 6) * 0.6)
+    loc_items = by_loc[top_lid]
+    loc_tes = te_by_loc.get(top_lid, [])
+    loc_exons: list[tuple[int, int]] = []
+    if len(ex_df):
+        sub_ex = ex_df[ex_df["locus_id"].astype(str) == top_lid]
+        loc_exons = [(int(r["rel_start_bp"]), int(r["rel_end_bp"])) for _, r in sub_ex.iterrows()]
+
+    def _overlaps_intervals(s: float, e: float, ivs: list[tuple[int, int]]) -> bool:
+        for a, b in ivs:
+            if min(e, b) - max(s, a) >= 10:
+                return True
+        return False
+
+    # Panel a: Continuous pyGenomeTracks / IGV-style 30 kb signal track (no unsubstantiated arcs!)
+    x_kb = np.linspace(-15.0, 15.0, 1200)
+    sig_nonte = np.zeros_like(x_kb)
+    sig_te = np.zeros_like(x_kb)
+    for it in loc_items:
+        s_bp = float(it.get("rel_start_bp", 15000))
+        e_bp = float(it.get("rel_end_bp", s_bp + 200))
+        sc = float(np.clip(float(it.get("cre_score", 0.5) or 0.5), 0.0, 1.0))
+        s_kb = (s_bp - 15000.0) / 1000.0
+        e_kb = (e_bp - 15000.0) / 1000.0
+        mid_kb = 0.5 * (s_kb + e_kb)
+        half_w = max(0.20, 0.5 * (e_kb - s_kb))
+        # Smooth peak profile representing predicted regulatory element confidence
+        sigma = max(0.14, half_w * 0.72)
+        env = sc * np.exp(-0.5 * ((x_kb - mid_kb) / sigma) ** 2)
+        if _overlaps_intervals(s_bp, e_bp, loc_tes):
+            np.maximum(sig_te, env, out=sig_te)
+        else:
+            np.maximum(sig_nonte, env, out=sig_nonte)
+
+    ax_a.axhline(0.0, color=SPINE_COLOR, linewidth=0.85, zorder=1)
+    ax_a.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=1.0, zorder=1)
+    ax_a.fill_between(x_kb, 0.0, sig_nonte, color=C_BLUE, alpha=0.45, linewidth=0.0, zorder=2)
+    ax_a.plot(x_kb, sig_nonte, color=C_SLATE, linewidth=1.15, zorder=3)
+    if np.max(sig_te) > 0.0:
+        ax_a.fill_between(x_kb, 0.0, sig_te, color=C_CORAL, alpha=0.52, linewidth=0.0, zorder=3)
+        ax_a.plot(x_kb, sig_te, color="#9E4C3B", linewidth=1.05, zorder=4)
+
+    # Below-baseline annotation tracks (TE intervals + coding Exon/intron track)
+    ax_a.plot([-15.0, 15.0], [-0.11, -0.11], color=GRID_COLOR, linewidth=1.0, zorder=1)
+    for ts, te in loc_tes:
+        ax_a.plot([(ts - 15000.0) / 1000.0, (te - 15000.0) / 1000.0], [-0.11, -0.11], color=C_OCHRE, linewidth=4.0, alpha=0.85, solid_capstyle="butt", zorder=2)
+    if loc_exons:
+        ex_sorted = sorted(loc_exons)
+        ax_a.plot([(ex_sorted[0][0] - 15000.0) / 1000.0, (ex_sorted[-1][1] - 15000.0) / 1000.0], [-0.22, -0.22], color="#9AA3A6", linewidth=0.85, zorder=1)
+        for es, ee in ex_sorted:
+            ax_a.plot([(es - 15000.0) / 1000.0, (ee - 15000.0) / 1000.0], [-0.22, -0.22], color="#6C7578", linewidth=5.2, solid_capstyle="butt", zorder=2)
+    ax_a.text(-14.9, -0.11, "TE", va="center", ha="left", fontsize=5.8, color=INK_MUTED, bbox={"facecolor": BG_PANEL, "edgecolor": "none", "pad": 0.4, "alpha": 0.85})
+    ax_a.text(-14.9, -0.22, "Exon", va="center", ha="left", fontsize=5.8, color=INK_MUTED, bbox={"facecolor": BG_PANEL, "edgecolor": "none", "pad": 0.4, "alpha": 0.85})
+
+    ax_a.set_xlim(-15.2, 15.2)
+    ax_a.set_ylim(-0.30, 1.08)
+    ax_a.set_yticks([0.0, 0.5, 1.0])
+    ax_a.set_ylabel("Predicted Score")
+    ax_a.spines["top"].set_visible(False)
+    ax_a.spines["right"].set_visible(False)
+    ax_a.spines["left"].set_color(SPINE_COLOR)
+    ax_a.spines["bottom"].set_color(SPINE_COLOR)
+    ax_a.grid(axis="x", color=GRID_COLOR, linewidth=0.6, zorder=0)
+    ax_a.set_xlabel("Distance from TSS (kb) · Oryza sativa")
+    ax_a.legend(
+        handles=[
+            Patch(facecolor=C_BLUE, edgecolor=C_SLATE, linewidth=0.7, alpha=0.65, label="Non-TE CRE"),
+            Patch(facecolor=C_CORAL, edgecolor="#9E4C3B", linewidth=0.7, alpha=0.70, label="TE-CRE"),
+            Patch(facecolor=C_OCHRE, alpha=0.85, label="TE Interval"),
+            Patch(facecolor="#6C7578", label="Exon"),
+        ],
+        ncol=4,
+        fontsize=6.1,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.005),
+        handlelength=0.85,
+        columnspacing=0.65,
+    )
+    short_lid = top_lid if len(top_lid) <= 16 else f"Locus {top_lid[-6:]}"
+    ax_a.set_title(f"a  30 kb Browser ({short_lid}, n={len(loc_items)})", loc="left", pad=18)
+
+    # Panel b: Dual-curve Non-TE CRE vs TE-CRE Spatial Profile (Lu 2019 / Marand 2021 metaplot)
+    mids_list: list[float] = []
+    is_te_list: list[bool] = []
+    preds_by_loc: dict[str, list[tuple[float, float]]] = {}
     for it in items:
         if "rel_start_bp" not in it or "rel_end_bp" not in it:
             continue
+        lid = str(it.get("locus_id", ""))
         s, e = float(it["rel_start_bp"]), float(it["rel_end_bp"])
-        ws.append(max(0.0, e - s))
-        scs.append(float(np.clip(float(it.get("cre_score", 0.5) or 0.5), 0.0, 1.0)))
-        lt = te_by_loc.get(str(it.get("locus_id", "")), [])
-        is_tes.append(any(min(e, te) - max(s, ts) >= 10 for ts, te in lt))
-    ws_a, scs_a, te_a = np.array(ws), np.array(scs), np.array(is_tes, dtype=bool)
-    stats["n_te_hits"] = int(te_a.sum())
-    if len(ws_a) > 1600:
-        sel = np.linspace(0, len(ws_a) - 1, 1600).astype(int)
-        ws_a, scs_a, te_a = ws_a[sel], scs_a[sel], te_a[sel]
-    ax_c.scatter(ws_a[~te_a], scs_a[~te_a], s=10, alpha=0.40, color=C_SAGE, edgecolor="none", label="Non-TE CRE", zorder=2)
-    if te_a.any():
-        ax_c.scatter(ws_a[te_a], scs_a[te_a], s=12, alpha=0.58, color=C_CORAL, edgecolor="none", label="TE-CRE", zorder=3)
-    ax_c.set_xlabel("Predicted Element Width (bp)")
-    ax_c.set_ylabel("CRE Confidence Score")
-    ax_c.set_ylim(-0.02, 1.05)
-    ax_c.legend(loc="lower right", fontsize=6.8, markerscale=1.3)
-    ax_c.set_title("c  Width vs Confidence", loc="left", pad=10)
+        preds_by_loc.setdefault(lid, []).append((s, e))
+        mids_list.append((0.5 * (s + e) - 15000.0) / 1000.0)
+        is_te_list.append(_overlaps_intervals(s, e, te_by_loc.get(lid, [])))
+    mids_arr = np.array(mids_list, dtype=float)
+    te_mask = np.array(is_te_list, dtype=bool)
+    stats["n_te_hits"] = int(te_mask.sum())
+
+    _style_clean(ax_b, "both")
+    if len(mids_arr) >= 5:
+        grid = np.linspace(-15.0, 15.0, 240)
+        ax_b.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=1.0, zorder=1)
+        m_non = mids_arr[~te_mask]
+        m_te = mids_arr[te_mask]
+        ymax_b = 0.0
+        leg_b: list[Any] = []
+        if len(m_non) >= 5:
+            d_non = _kde(m_non, grid, bw_scale=0.85)
+            ymax_b = max(ymax_b, float(np.max(d_non)))
+            ax_b.fill_between(grid, 0.0, d_non, color=C_BLUE, alpha=0.22, zorder=2)
+            ax_b.plot(grid, d_non, color=C_SLATE, linewidth=1.85, zorder=3)
+            leg_b.append(plt.Line2D([0], [0], color=C_SLATE, linewidth=1.85, label=f"Non-TE (n={len(m_non):,})"))
+        if len(m_te) >= 5:
+            d_te = _kde(m_te, grid, bw_scale=0.90)
+            ymax_b = max(ymax_b, float(np.max(d_te)))
+            ax_b.fill_between(grid, 0.0, d_te, color=C_CORAL, alpha=0.16, zorder=2)
+            ax_b.plot(grid, d_te, color=C_CORAL, linewidth=1.75, linestyle="--", zorder=4)
+            leg_b.append(plt.Line2D([0], [0], color=C_CORAL, linewidth=1.75, linestyle="--", label=f"TE-CRE (n={len(m_te):,})"))
+        elif len(m_non) < 5:
+            d_all = _kde(mids_arr, grid, bw_scale=0.85)
+            ymax_b = max(ymax_b, float(np.max(d_all)))
+            ax_b.fill_between(grid, 0.0, d_all, color=C_BLUE, alpha=0.24, zorder=2)
+            ax_b.plot(grid, d_all, color=C_SLATE, linewidth=1.85, zorder=3)
+            leg_b.append(plt.Line2D([0], [0], color=C_SLATE, linewidth=1.85, label=f"All CRE (n={len(mids_arr):,})"))
+        ax_b.set_xlim(-15.2, 15.2)
+        ax_b.set_ylim(0.0, (ymax_b or 0.1) * 1.28)
+        if leg_b:
+            ax_b.legend(handles=leg_b, loc="upper right", fontsize=6.4, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
+    ax_b.set_xlabel("Distance from TSS (kb)")
+    ax_b.set_ylabel("Density")
+    ax_b.set_title("b  CRE Spatial Profile", loc="left", pad=10)
+
+    # Panel c: TE Superfamily Exaptation Hit Rate & Enrichment (Noshay 2021 / Marand 2021 style)
+    _style_clean(ax_c, "x")
+    if len(te_df) > 0 and "te_class" in te_df.columns:
+        tot_by_fam: dict[str, int] = {}
+        hit_by_fam: dict[str, int] = {}
+        tot_te_all = 0
+        hit_te_all = 0
+        for _, r in te_df.iterrows():
+            lid = str(r["locus_id"])
+            ts, te = int(r["rel_start_bp"]), int(r["rel_end_bp"])
+            fam = _classify_te_superfamily(str(r["te_class"]))
+            tot_by_fam[fam] = tot_by_fam.get(fam, 0) + 1
+            tot_te_all += 1
+            p_ivs = preds_by_loc.get(lid, [])
+            hit = any(min(te, pe) - max(ts, ps) >= 10 for ps, pe in p_ivs)
+            if hit:
+                hit_by_fam[fam] = hit_by_fam.get(fam, 0) + 1
+                hit_te_all += 1
+        base_pct = (hit_te_all * 100.0 / tot_te_all) if tot_te_all > 0 else 0.0
+        fam_rows = []
+        for fam, tot_n in tot_by_fam.items():
+            if tot_n < 15:
+                continue
+            hn = hit_by_fam.get(fam, 0)
+            pct = hn * 100.0 / tot_n
+            fe = (pct / base_pct) if base_pct > 0.0 else 0.0
+            fam_rows.append((fam, pct, fe, hn, tot_n))
+        fam_rows.sort(key=lambda x: x[1], reverse=True)
+        stats["te_superfamily_rates"] = {f: {"pct": round(p, 1), "fe": round(fe, 2), "hits": h, "total": t} for f, p, fe, h, t in fam_rows}
+        stats["te_baseline_pct"] = round(base_pct, 1)
+
+        if fam_rows:
+            ys = np.arange(len(fam_rows))[::-1]
+            max_p = max(max(r[1] for r in fam_rows), base_pct, 1.0)
+            lbl_x = max_p * 1.06
+            if base_pct > 0.0:
+                ax_c.axvline(base_pct, color=C_GRAY, linestyle="--", linewidth=1.1, zorder=1)
+                ax_c.legend(
+                    handles=[plt.Line2D([0], [0], color=C_GRAY, linestyle="--", linewidth=1.2, label=f"Mean: {base_pct:.1f}%")],
+                    loc="lower right",
+                    fontsize=6.2,
+                    frameon=True,
+                    facecolor=BG_PANEL,
+                    edgecolor="none",
+                    framealpha=0.92,
+                )
+            for yi, (fam, pct, fe, hn, tot_n) in zip(ys, fam_rows):
+                col = C_CORAL if (base_pct > 0 and fe >= 1.15) else C_BLUE
+                ax_c.plot([0.0, pct], [yi, yi], color=col, linewidth=2.6, alpha=0.78, zorder=2)
+                ax_c.scatter([pct], [yi], s=70, color=col, edgecolor="#FFFFFF", linewidth=1.0, zorder=3)
+                lbl = f"{pct:.1f}% ({fe:.1f}×)" if base_pct > 0 else f"{pct:.1f}%"
+                ax_c.text(lbl_x, yi, lbl, va="center", ha="left", fontsize=6.7, color=INK)
+            ax_c.set_yticks(ys)
+            ax_c.set_yticklabels([r[0] for r in fam_rows], fontsize=7.6)
+            ax_c.set_xlim(0.0, max_p * 1.54)
+            ax_c.set_ylim(-0.65, len(fam_rows) - 0.35)
+            ax_c.set_xlabel("Annotated TEs Overlapped by CRE (%)")
+            ax_c.set_title("c  TE Superfamily Hit Rate", loc="left", pad=10)
+        else:
+            ax_c.text(0.5, 0.5, "Insufficient TE classes", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
+            ax_c.set_title("c  TE Superfamily Hit Rate", loc="left", pad=10)
+    else:
+        ax_c.text(0.5, 0.5, "No TE annotation", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
+        ax_c.set_title("c  TE Superfamily Hit Rate", loc="left", pad=10)
     return stats
 
 
