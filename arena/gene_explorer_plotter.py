@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+"""On-Demand Single-Gene End-to-End Panorama Plotter (Aim 1 -> Aim 2 -> Aim 3).
+
+Renders a single unified, publication-grade 3-step vertical figure for ANY gene
+cached in `arena/gene_explorer_cache/`:
+  - Row 1 (Aim 1): Evolutionary origin (WGD Ohnolog / SSD / Singleton), sister copy
+                   & GY94-F3x4 Ks / Mya summary + exact 50-metacell scRNA dosage strip.
+  - Row 2 (Aim 2): Closed-book 30 kb CRE Browser (`pyGenomeTracks`-style continuous
+                   Non-TE CRE & TE-CRE peaks + TE intervals + Exon bars below y=0).
+  - Row 3 (Aim 3): Vertically aligned 30 kb Gazing editing windows + CRISPR editing
+                   priority lollipops (Forbidden / Tunable / Buffered) with published
+                   wet-lab CRISPR alleles highlighted when available.
+
+Runs on /usr/bin/python3 (matplotlib + PIL + numpy).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Rectangle
+import numpy as np
+
+ARENA_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = ARENA_DIR.parent
+CACHE_DIR = ARENA_DIR / "gene_explorer_cache"
+DETAILS_DIR = CACHE_DIR / "details"
+FIGS_DIR = CACHE_DIR / "figs"
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from verifier.figure_qa_layers import (
+    audit_l1_visual_engineering,
+    audit_l3_bio_truth_and_layout,
+    audit_matplotlib_layout,
+    audit_plot_honesty_ast,
+)
+
+# Nature Plants / Morandi palette
+BG_CANVAS = "#FAF9F6"
+BG_PANEL = "#FFFFFF"
+BG_CARD = "#F2EFE8"
+INK = "#262E2B"
+INK_MUTED = "#5A6560"
+GRID_COLOR = "#E7E4DE"
+SPINE_COLOR = "#C8C3B9"
+
+C_SLATE = "#2F4858"
+C_SAGE = "#5E8C75"
+C_BLUE = "#7FA6B8"
+C_CORAL = "#C46A55"
+C_OCHRE = "#C9A461"
+C_PLUM = "#746B8E"
+C_MIST = "#E3DFD7"
+C_GRAY = "#9EA39F"
+
+_DETAIL_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _setup_rc() -> None:
+    plt.rcParams.update(
+        {
+            "font.family": "DejaVu Sans",
+            "font.size": 8.4,
+            "axes.titlesize": 9.4,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 8.3,
+            "axes.edgecolor": SPINE_COLOR,
+            "axes.linewidth": 0.75,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "xtick.color": INK_MUTED,
+            "ytick.color": INK,
+            "xtick.labelsize": 7.8,
+            "ytick.labelsize": 7.8,
+            "figure.facecolor": BG_CANVAS,
+            "axes.facecolor": BG_PANEL,
+            "savefig.facecolor": BG_CANVAS,
+            "legend.frameon": True,
+            "text.color": INK,
+        }
+    )
+
+
+def _load_gene_detail(species: str, gene_key: str) -> dict[str, Any]:
+    dp = DETAILS_DIR / f"{species}.json"
+    if not dp.exists():
+        raise FileNotFoundError(f"Species detail cache not found: {dp}")
+    mtime = dp.stat().st_mtime
+    cached = _DETAIL_CACHE.get(species)
+    if cached is None or cached[0] != mtime:
+        data = json.loads(dp.read_text(encoding="utf-8"))
+        _DETAIL_CACHE[species] = (mtime, data)
+    else:
+        data = cached[1]
+    if gene_key not in data:
+        raise KeyError(f"Gene '{gene_key}' not found in species '{species}'")
+    return data[gene_key]
+
+
+def _build_continuous_track(x_kb: np.ndarray, intervals: list[dict[str, Any]], key: str = "score", sigma_kb: float = 0.28) -> np.ndarray:
+    """Convert interval predictions into smooth pyGenomeTracks-style continuous peaks."""
+    y = np.zeros_like(x_kb, dtype=float)
+    if not intervals:
+        return y
+    for it in intervals:
+        s_kb = float(it["s"]) / 1000.0
+        e_kb = float(it["e"]) / 1000.0
+        val = float(it.get(key, 0.0))
+        if val <= 0.0:
+            continue
+        mid = 0.5 * (s_kb + e_kb)
+        hw = max(0.18, 0.5 * (e_kb - s_kb))
+        # Flat-top raised-cosine / Gaussian shoulder for crisp continuous signal
+        dist = np.maximum(0.0, np.abs(x_kb - mid) - hw * 0.45)
+        bump = val * np.exp(-0.5 * (dist / max(sigma_kb, hw * 0.35)) ** 2)
+        y = np.maximum(y, bump)
+    return np.clip(y, 0.0, 1.0)
+
+
+def _style_browser_ax(ax: plt.Axes) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(SPINE_COLOR)
+    ax.spines["bottom"].set_color(SPINE_COLOR)
+    ax.grid(axis="x", color=GRID_COLOR, linewidth=0.6, zorder=0)
+    ax.set_axisbelow(True)
+
+
+def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa: bool = False) -> tuple[Path, dict[str, Any] | None]:
+    out_dir = FIGS_DIR / species
+    out_dir.mkdir(parents=True, exist_ok=True)
+    png_path = out_dir / f"{gene_key}.png"
+    qa_path = out_dir / f"{gene_key}.qa.json"
+    if png_path.exists() and not force and not run_qa:
+        return png_path, None
+
+    rec = _load_gene_detail(species, gene_key)
+    _setup_rc()
+
+    fig = plt.figure(figsize=(12.2, 7.35), dpi=180)
+    gs = fig.add_gridspec(
+        3,
+        2,
+        height_ratios=[0.66, 1.32, 1.32],
+        width_ratios=[1.12, 1.88],
+        hspace=0.40,
+        wspace=0.14,
+        left=0.068,
+        right=0.972,
+        top=0.838,
+        bottom=0.088,
+    )
+
+    ax_meta = fig.add_subplot(gs[0, 0])
+    ax_mc = fig.add_subplot(gs[0, 1])
+    ax_cre = fig.add_subplot(gs[1, :])
+    ax_aim3 = fig.add_subplot(gs[2, :], sharex=ax_cre)
+
+    # Header title (clean, no dirty slug noise)
+    disp = str(rec.get("display_name") or gene_key)
+    latin = str(rec.get("latin_name") or species.replace("_", " ").title())
+    trait = str(rec.get("trait_family") or "").strip()
+    title_main = f"{disp}   |   {latin}"
+    fig.text(0.068, 0.948, title_main, fontsize=12.4, fontweight="bold", color=INK, va="center")
+    sub_parts = ["End-to-End Champion Inference: Aim 1 -> Aim 2 -> Aim 3"]
+    if rec.get("chrom_label"):
+        sub_parts.append(str(rec["chrom_label"]))
+    if rec.get("strand"):
+        sub_parts.append(f"Strand ({rec['strand']})")
+    if trait:
+        sub_parts.append(f"Trait: {trait.title()}")
+    fig.text(0.068, 0.910, "  ·  ".join(sub_parts), fontsize=8.4, color=INK_MUTED, va="center")
+
+    # ================================================================
+    # ROW 1 LEFT: Aim 1 Evolutionary Origin Card (borderless soft tint)
+    # ================================================================
+    ax_meta.set_facecolor(BG_CARD)
+    ax_meta.set_xticks([])
+    ax_meta.set_yticks([])
+    for sp_name in ax_meta.spines.values():
+        sp_name.set_visible(False)
+    ax_meta.set_title("a  Aim 1 · WGD Origin & Dosage", loc="left", pad=8, color=INK)
+
+    dup_mode = str(rec.get("dup_mode") or "Unlinked")
+    sister_lbl = rec.get("sister_symbol") or rec.get("sister_gene_id") or "--"
+    if isinstance(sister_lbl, str) and len(sister_lbl) > 20:
+        sister_lbl = sister_lbl[:18] + ".."
+    ks_val = rec.get("ks_gy94")
+    mya_val = rec.get("est_mya")
+    if ks_val is not None:
+        ks_txt = f"{ks_val:.3f}" + (f" (~{mya_val:.0f} Mya)" if mya_val is not None else "")
+    else:
+        ks_txt = "No anchor pair"
+    dom_z = rec.get("dosage_zone") or "Unlinked"
+    ret_sc = rec.get("retention_score")
+    ret_txt = f"  (ret {ret_sc:.2f})" if ret_sc is not None else ""
+
+    rows_kv = [
+        ("Duplication Mode", dup_mode),
+        ("WGD Sister Copy", str(sister_lbl)),
+        ("GY94-F3x4 Ks", ks_txt),
+        ("Predicted Dosage", f"{dom_z}{ret_txt}"),
+    ]
+    y_positions = [0.78, 0.57, 0.36, 0.15]
+    val_colors = {
+        "WGD Ohnolog": C_SLATE,
+        "LOCKED": C_SLATE,
+        "PARTIAL": C_OCHRE,
+        "RELAXED": C_BLUE,
+    }
+    for (k, v), yp in zip(rows_kv, y_positions):
+        ax_meta.text(0.05, yp, k, transform=ax_meta.transAxes, fontsize=8.0, color=INK_MUTED, va="center")
+        vcol = val_colors.get(v.split()[0], INK)
+        if dup_mode == "WGD Ohnolog" and k == "Duplication Mode":
+            vcol = C_SLATE
+        ax_meta.text(0.45, yp, v, transform=ax_meta.transAxes, fontsize=8.3, fontweight="bold", color=vcol, va="center")
+
+    # ================================================================
+    # ROW 1 RIGHT: Aim 1 Single-Cell Dosage Strip (actual metacells)
+    # ================================================================
+    ax_mc.set_facecolor(BG_PANEL)
+    mc_arr = rec.get("metacell_zones")
+    if mc_arr and len(mc_arr) > 0:
+        arr = np.asarray(mc_arr, dtype=int)
+        n_mc = len(arr)
+        ax_mc.set_title(f"b  Aim 1 · Single-Cell Dosage (n={n_mc})", loc="left", pad=8, color=INK)
+        # Map -1->0 (NA light), 0->1 (RELAXED), 1->2 (PARTIAL), 2->3 (LOCKED)
+        mapped = np.clip(arr + 1, 0, 3)[None, :]
+        cmap = ListedColormap(["#F0EDE7", C_MIST, C_OCHRE, C_SLATE])
+        ax_mc.imshow(mapped, aspect="auto", cmap=cmap, vmin=0, vmax=3, interpolation="nearest")
+        ticks = sorted({0, n_mc // 4, n_mc // 2, (3 * n_mc) // 4, n_mc - 1})
+        ax_mc.set_xticks(ticks)
+        ax_mc.set_xticklabels([f"MC{t:02d}" for t in ticks], fontsize=7.6, color=INK_MUTED)
+        ax_mc.set_yticks([])
+        for sp_name in ("top", "right", "left"):
+            ax_mc.spines[sp_name].set_visible(False)
+        ax_mc.spines["bottom"].set_color(SPINE_COLOR)
+        for i in range(1, n_mc):
+            ax_mc.axvline(i - 0.5, color="#FFFFFF", linewidth=0.55, alpha=0.75)
+
+        lf = float(rec.get("locked_frac") or 0.0) * 100.0
+        pf = float(rec.get("partial_frac") or 0.0) * 100.0
+        rf = float(rec.get("relaxed_frac") or 0.0) * 100.0
+        handles_mc = [
+            Patch(facecolor=C_SLATE, label=f"LOCKED ({lf:.0f}%)"),
+            Patch(facecolor=C_OCHRE, label=f"PARTIAL ({pf:.0f}%)"),
+            Patch(facecolor=C_MIST, edgecolor=SPINE_COLOR, linewidth=0.5, label=f"RELAXED ({rf:.0f}%)"),
+        ]
+        ax_mc.legend(
+            handles=handles_mc,
+            loc="lower right",
+            bbox_to_anchor=(1.0, 1.02),
+            ncol=3,
+            fontsize=7.3,
+            frameon=False,
+            handlelength=1.1,
+            columnspacing=1.0,
+        )
+    else:
+        ax_mc.set_title("b  Aim 1 · Single-Cell Dosage Strip", loc="left", pad=8, color=INK)
+        ax_mc.set_facecolor(BG_CARD)
+        ax_mc.set_xticks([])
+        ax_mc.set_yticks([])
+        for sp_name in ax_mc.spines.values():
+            sp_name.set_visible(False)
+        msg = (
+            "Exact CDS link found, no scRNA metacell coverage"
+            if rec.get("aim1_gene_id")
+            else "No exact Aim 1 CDS match for this locus"
+        )
+        ax_mc.text(0.5, 0.5, msg, ha="center", va="center", fontsize=8.4, color=INK_MUTED, transform=ax_mc.transAxes)
+
+    # ================================================================
+    # ROW 2: Aim 2 Closed-Book 30 kb CRE Browser
+    # ================================================================
+    _style_browser_ax(ax_cre)
+    x_kb = np.linspace(-15.0, 15.0, 900)
+    cres = rec.get("cres") or []
+    non_te = [c for c in cres if int(c.get("is_te", 0)) == 0]
+    te_cre = [c for c in cres if int(c.get("is_te", 0)) == 1]
+
+    y_nonte = _build_continuous_track(x_kb, non_te, key="score", sigma_kb=0.25)
+    y_te = _build_continuous_track(x_kb, te_cre, key="score", sigma_kb=0.25)
+
+    ax_cre.fill_between(x_kb, 0, y_nonte, color=C_BLUE, alpha=0.42, linewidth=0, zorder=2)
+    ax_cre.plot(x_kb, y_nonte, color=C_BLUE, linewidth=1.25, label=f"Non-TE CRE (n={len(non_te)})", zorder=3)
+    ax_cre.fill_between(x_kb, 0, y_te, color=C_CORAL, alpha=0.44, linewidth=0, zorder=3)
+    ax_cre.plot(x_kb, y_te, color=C_CORAL, linewidth=1.25, label=f"TE-CRE (n={len(te_cre)})", zorder=4)
+
+    ax_cre.axhline(0.0, color=SPINE_COLOR, linewidth=0.85, zorder=2)
+    ax_cre.axhline(0.5, color=GRID_COLOR, linewidth=0.75, linestyle="--", zorder=1)
+    ax_cre.axvline(0.0, color=C_SLATE, linewidth=0.9, linestyle=":", alpha=0.65, zorder=1)
+
+    # Below-zero genomic tracks: TE Intervals + Exons
+    tes = rec.get("tes") or []
+    for t in tes:
+        s_kb, e_kb = float(t[0]) / 1000.0, float(t[1]) / 1000.0
+        if e_kb < -15.0 or s_kb > 15.0:
+            continue
+        ax_cre.add_patch(
+            Rectangle((max(-15.0, s_kb), -0.145), max(0.08, min(15.0, e_kb) - max(-15.0, s_kb)), 0.085, facecolor=C_OCHRE, alpha=0.85, edgecolor="none", zorder=2)
+        )
+    exons = rec.get("exons") or []
+    for ex in exons:
+        s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
+        if e_kb < -15.0 or s_kb > 15.0:
+            continue
+        ax_cre.add_patch(
+            Rectangle((max(-15.0, s_kb), -0.275), max(0.08, min(15.0, e_kb) - max(-15.0, s_kb)), 0.09, facecolor=C_SLATE, alpha=0.92, edgecolor="none", zorder=3)
+        )
+
+    ax_cre.set_xlim(-15.0, 15.0)
+    ax_cre.set_ylim(-0.33, 1.09)
+    ax_cre.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
+    ax_cre.set_ylabel("Predicted CRE Score")
+    ax_cre.tick_params(axis="x", labelbottom=False)
+    ax_cre.set_title("c  Aim 2 · Closed-Book 30 kb Regulatory Element Browser", loc="left", pad=8)
+
+    # Track captions cleanly in left margin outside data bars (never overlaps -15 kb bars)
+    ax_cre.text(-0.010, -0.102, "TE", fontsize=6.9, color="#8E6E33", va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
+    ax_cre.text(-0.010, -0.230, "Exon", fontsize=6.9, color=C_SLATE, va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
+
+    leg_cre = [
+        Patch(facecolor=C_BLUE, alpha=0.72, label=f"Non-TE CRE (n={len(non_te)})"),
+        Patch(facecolor=C_CORAL, alpha=0.75, label=f"TE-CRE (n={len(te_cre)})"),
+        Patch(facecolor=C_OCHRE, alpha=0.88, label=f"TE Interval (n={len(tes)})"),
+        Patch(facecolor=C_SLATE, alpha=0.92, label=f"Exon (n={len(exons)})"),
+    ]
+    ax_cre.legend(
+        handles=leg_cre,
+        loc="upper right",
+        ncol=4,
+        fontsize=7.3,
+        facecolor=BG_PANEL,
+        edgecolor="none",
+        framealpha=0.88,
+        columnspacing=1.0,
+    )
+
+    # ================================================================
+    # ROW 3: Aim 3 Aligned Gazing Windows & CRISPR Editing Safety Map
+    # ================================================================
+    _style_browser_ax(ax_aim3)
+    gazing = rec.get("gazing") or []
+    y_gaz = _build_continuous_track(x_kb, gazing, key="score", sigma_kb=0.35)
+    if np.max(y_gaz) > 0:
+        ax_aim3.fill_between(x_kb, 0, y_gaz, color=C_SAGE, alpha=0.18, linewidth=0, zorder=1)
+        ax_aim3.plot(x_kb, y_gaz, color=C_SAGE, linewidth=1.15, linestyle="-", alpha=0.85, zorder=2)
+
+    ax_aim3.axvline(0.0, color=C_SLATE, linewidth=0.9, linestyle=":", alpha=0.65, zorder=1)
+    ax_aim3.axhline(0.0, color=SPINE_COLOR, linewidth=0.8, zorder=1)
+
+    zone_color = {
+        "Forbidden": C_CORAL,
+        "Tunable": C_SAGE,
+        "Buffered": C_BLUE,
+    }
+    edits = rec.get("edits") or []
+    n_wetlab = 0
+    for ed in edits:
+        xk = float(ed["dist_to_tss_bp"]) / 1000.0
+        if xk < -14.8 or xk > 14.8:
+            continue
+        pri = float(ed.get("priority_score", 0.0))
+        pz = str(ed.get("pred_zone", "Buffered"))
+        col = zone_color.get(pz, C_GRAY)
+        is_wl = ed.get("source") == "wetlab_published"
+        if is_wl:
+            n_wetlab += 1
+        ax_aim3.plot([xk, xk], [0.0, pri], color=col, linewidth=1.15 if not is_wl else 1.55, alpha=0.72, zorder=3)
+        ax_aim3.scatter(
+            [xk],
+            [pri],
+            s=46 if is_wl else 32,
+            marker="D" if is_wl else "o",
+            c=[col],
+            edgecolor=C_SLATE if is_wl else "#FFFFFF",
+            linewidth=1.1 if is_wl else 0.55,
+            zorder=5 if is_wl else 4,
+        )
+
+    ax_aim3.set_xlim(-15.0, 15.0)
+    max_y3 = max(0.85, float(np.max(y_gaz)) * 1.18, max((float(e.get("priority_score", 0.0)) for e in edits), default=0.0) * 1.18)
+    ax_aim3.set_ylim(-0.04, min(1.12, max_y3))
+    ax_aim3.set_xlabel("Distance to TSS (kb)  —  Aligned to Aim 2 30 kb Coordinates")
+    ax_aim3.set_ylabel("Gazing / CRISPR Priority")
+    ax_aim3.set_title("d  Aim 3 · Gazing Editing Windows & CRISPR 3-Zone Priority", loc="left", pad=8)
+
+    # Compact legend
+    leg_3 = [
+        Patch(facecolor=C_SAGE, alpha=0.28, edgecolor=C_SAGE, linewidth=0.8, label=f"Gazing Window (n={len(gazing)})"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_CORAL, markeredgecolor="#FFFFFF", markersize=6.5, label="Forbidden"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_SAGE, markeredgecolor="#FFFFFF", markersize=6.5, label="Tunable"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_BLUE, markeredgecolor="#FFFFFF", markersize=6.5, label="Buffered"),
+    ]
+    if n_wetlab > 0:
+        leg_3.append(
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_OCHRE, markeredgecolor=C_SLATE, markeredgewidth=1.0, markersize=6.2, label=f"Wet-lab CRISPR (n={n_wetlab})")
+        )
+    ax_aim3.legend(
+        handles=leg_3,
+        loc="upper right",
+        ncol=len(leg_3),
+        fontsize=7.2,
+        facecolor=BG_PANEL,
+        edgecolor="none",
+        framealpha=0.88,
+        columnspacing=0.9,
+        handletextpad=0.35,
+    )
+
+    layout_res = audit_matplotlib_layout(fig) if run_qa else None
+
+    # Atomic save so concurrent HTTP requests never read a partial PNG
+    tmp_path = out_dir / f".{gene_key}.{os.getpid()}.tmp.png"
+    fig.savefig(str(tmp_path), dpi=180, bbox_inches="tight", pad_inches=0.14, facecolor=BG_CANVAS)
+    plt.close(fig)
+    os.replace(str(tmp_path), str(png_path))
+
+    qa_payload: dict[str, Any] | None = None
+    if run_qa and layout_res is not None:
+        l1 = audit_l1_visual_engineering(png_path)
+        l2 = audit_plot_honesty_ast(Path(__file__).read_text(encoding="utf-8"))
+        l3 = audit_l3_bio_truth_and_layout(manifest={"layout_audit": layout_res}, require_layout_audit=True)
+        qa_payload = {
+            "species": species,
+            "gene_key": gene_key,
+            "passed": bool(l1.get("passed")) and bool(l2.get("passed")) and bool(l3.get("passed")),
+            "L1_passed": bool(l1.get("passed")),
+            "L1_reasons": l1.get("reasons", []),
+            "L2_passed": bool(l2.get("passed")),
+            "L3_passed": bool(l3.get("passed")),
+            "text_overlap_count": layout_res.get("text_overlap_count", 0),
+            "canvas_clip_count": layout_res.get("canvas_clip_count", 0),
+            "refline_overlap_count": layout_res.get("refline_overlap_count", 0),
+            "dirty_labels": layout_res.get("dirty_labels", []),
+            "L3_reasons": l3.get("reasons", []),
+        }
+        qa_path.write_text(json.dumps(qa_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return png_path, qa_payload
+
+
+def prewarm_stars() -> int:
+    cat_path = CACHE_DIR / "catalog.json"
+    if not cat_path.exists():
+        print("[ERR] catalog.json not found", file=sys.stderr)
+        return 1
+    cat = json.loads(cat_path.read_text(encoding="utf-8"))
+    by_sp: dict[str, list[dict[str, Any]]] = {}
+    for g in cat.get("genes", []):
+        by_sp.setdefault(g["species"], []).append(g)
+
+    all_ok = True
+    for sp, items in by_sp.items():
+        # Pick top 1 richest gene per species (preferring wet-lab CRISPR / star / WGD Ohnolog)
+        if not items:
+            continue
+        pick = items[0]
+        t0 = time.time()
+        png, qa = render_gene_figure(sp, pick["gene_key"], force=True, run_qa=True)
+        dt = time.time() - t0
+        ok = bool(qa and qa.get("passed"))
+        all_ok = all_ok and ok
+        print(
+            f"[QA] {sp}/{pick['gene_key']} ({pick['display_name']}) | {dt:.2f}s | "
+            f"PASS={ok} | ov={qa.get('text_overlap_count')} clip={qa.get('canvas_clip_count')} "
+            f"ref={qa.get('refline_overlap_count')} dirty={qa.get('dirty_labels')} | L1={qa.get('L1_reasons')}",
+            flush=True,
+        )
+    return 0 if all_ok else 2
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Render single-gene Aim1->Aim2->Aim3 panorama PNG")
+    ap.add_argument("--species", default="", help="Species slug")
+    ap.add_argument("--gene-id", default="", help="Gene key in catalog")
+    ap.add_argument("--force", action="store_true", help="Re-render even if cached")
+    ap.add_argument("--qa", action="store_true", help="Run S4 L1-L3 QA")
+    ap.add_argument("--prewarm-stars", action="store_true", help="Render & QA top showcase gene per species")
+    args = ap.parse_args()
+
+    if args.prewarm_stars:
+        return prewarm_stars()
+    if not args.species or not args.gene_id:
+        ap.error("--species and --gene-id are required unless --prewarm-stars is set")
+    t0 = time.time()
+    png, qa = render_gene_figure(args.species, args.gene_id, force=args.force, run_qa=args.qa)
+    print(f"{png} ({time.time() - t0:.2f}s)" + (f" QA_PASS={qa['passed']}" if qa else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

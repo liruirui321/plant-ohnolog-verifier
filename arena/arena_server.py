@@ -7,6 +7,7 @@ import argparse
 import json
 import mimetypes
 import re
+import subprocess
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +28,81 @@ from arena_core import (
 from solver_explainer import explain_submission
 
 _SUB_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_GENE_SPECIES_RE = re.compile(r"^[a-z_]{3,40}$")
+_GENE_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
+GENE_CACHE_DIR = ARENA_DIR / "gene_explorer_cache"
+GENE_FIGS_DIR = GENE_CACHE_DIR / "figs"
+GENE_DETAILS_DIR = GENE_CACHE_DIR / "details"
+SYS_PY_MPL = "/usr/bin/python3"
+
+_GENE_CAT_LOCK = threading.Lock()
+_GENE_CAT_CACHE: tuple[float, dict[str, Any]] | None = None
+_GENE_DETAIL_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_GENE_FIG_LOCKS_GUARD = threading.Lock()
+_GENE_FIG_LOCKS: dict[tuple[str, str], threading.Lock] = {}
+
+
+def _get_gene_fig_lock(species: str, gene_key: str) -> threading.Lock:
+    key = (species, gene_key)
+    with _GENE_FIG_LOCKS_GUARD:
+        lk = _GENE_FIG_LOCKS.get(key)
+        if lk is None:
+            lk = threading.Lock()
+            _GENE_FIG_LOCKS[key] = lk
+        return lk
+
+
+def _load_gene_catalog() -> dict[str, Any]:
+    global _GENE_CAT_CACHE
+    cat_path = GENE_CACHE_DIR / "catalog.json"
+    if not cat_path.exists():
+        return {"ready": False, "species_meta": {}, "species_counts": {}, "total_genes": 0, "genes": []}
+    mtime = cat_path.stat().st_mtime
+    with _GENE_CAT_LOCK:
+        if _GENE_CAT_CACHE is None or _GENE_CAT_CACHE[0] != mtime:
+            data = json.loads(cat_path.read_text(encoding="utf-8"))
+            data["ready"] = True
+            _GENE_CAT_CACHE = (mtime, data)
+        return _GENE_CAT_CACHE[1]
+
+
+def _load_gene_detail_record(species: str, gene_key: str) -> dict[str, Any] | None:
+    dp = (GENE_DETAILS_DIR / f"{species}.json").resolve()
+    if not str(dp).startswith(str(GENE_DETAILS_DIR.resolve())) or not dp.exists():
+        return None
+    mtime = dp.stat().st_mtime
+    with _GENE_CAT_LOCK:
+        cached = _GENE_DETAIL_CACHE.get(species)
+        if cached is None or cached[0] != mtime:
+            data = json.loads(dp.read_text(encoding="utf-8"))
+            _GENE_DETAIL_CACHE[species] = (mtime, data)
+        else:
+            data = cached[1]
+    return data.get(gene_key)
+
+
+def _render_gene_figure_ondemand(species: str, gene_key: str, force: bool = False) -> Path | None:
+    out_dir = (GENE_FIGS_DIR / species).resolve()
+    if not str(out_dir).startswith(str(GENE_FIGS_DIR.resolve())):
+        return None
+    png_path = out_dir / f"{gene_key}.png"
+    if png_path.exists() and not force:
+        return png_path
+    lk = _get_gene_fig_lock(species, gene_key)
+    with lk:
+        if png_path.exists() and not force:
+            return png_path
+        plotter = ARENA_DIR / "gene_explorer_plotter.py"
+        if not plotter.exists():
+            return None
+        py_exe = SYS_PY_MPL if Path(SYS_PY_MPL).exists() else "python3"
+        cmd = [py_exe, str(plotter), "--species", species, "--gene-id", gene_key]
+        if force:
+            cmd.append("--force")
+        proc = subprocess.run(cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True, timeout=45)
+        if proc.returncode != 0 or not png_path.exists():
+            return None
+        return png_path
 
 
 def parse_row(r: Any) -> dict[str, Any]:
@@ -299,6 +375,97 @@ class ArenaHandler(BaseHTTPRequestHandler):
                 self._send_json(build_task_detail(tid, season))
             except KeyError:
                 self._send_json({"error": f"Unknown task_id: {tid}"}, status=400)
+            return
+        if path == "/api/genes/catalog":
+            cat = _load_gene_catalog()
+            sp_filter = (qs.get("species") or ["all"])[0].strip().lower()
+            q = (qs.get("q") or [""])[0].strip().lower()
+            flt = (qs.get("filter") or ["all"])[0].strip().lower()
+            try:
+                offset = max(0, int((qs.get("offset") or ["0"])[0]))
+                limit = max(1, min(500, int((qs.get("limit") or ["120"])[0])))
+            except ValueError:
+                offset, limit = 0, 120
+
+            genes = cat.get("genes", [])
+            if sp_filter and sp_filter != "all":
+                genes = [g for g in genes if g.get("species") == sp_filter]
+            else:
+                genes = sorted(
+                    genes,
+                    key=lambda g: (
+                        0 if g.get("has_wetlab_crispr") else 1,
+                        0 if g.get("is_star") else 1,
+                        0 if g.get("aim1_gene_id") else 1,
+                        0 if g.get("dup_mode") == "WGD Ohnolog" else 1,
+                        -((g.get("max_cre_score") or 0.0) + (g.get("max_gazing_score") or 0.0)),
+                    ),
+                )
+            if flt == "star":
+                genes = [g for g in genes if g.get("is_star")]
+            elif flt == "crispr":
+                genes = [g for g in genes if g.get("has_wetlab_crispr")]
+            elif flt == "wgd":
+                genes = [g for g in genes if g.get("dup_mode") == "WGD Ohnolog"]
+            elif flt == "full3":
+                genes = [g for g in genes if int(g.get("aim_coverage") or 0) >= 3]
+            if q:
+                genes = [
+                    g for g in genes
+                    if q in (g.get("display_name") or "").lower()
+                    or q in (g.get("symbol") or "").lower()
+                    or q in (g.get("gene_key") or "").lower()
+                    or q in (g.get("locus_id") or "").lower()
+                    or q in (g.get("aim1_gene_id") or "").lower()
+                    or q in (g.get("trait_family") or "").lower()
+                ]
+            total_filtered = len(genes)
+            items = genes[offset : offset + limit]
+            self._send_json(
+                {
+                    "ready": bool(cat.get("ready")),
+                    "built_at": cat.get("built_at"),
+                    "species_meta": cat.get("species_meta", {}),
+                    "species_counts": cat.get("species_counts", {}),
+                    "total_genes": int(cat.get("total_genes") or 0),
+                    "total_filtered": total_filtered,
+                    "offset": offset,
+                    "limit": limit,
+                    "items": items,
+                }
+            )
+            return
+        if path.startswith("/api/genes/") and (path.endswith("/detail") or path.endswith("/figure")):
+            parts = path.split("/")
+            # ['', 'api', 'genes', '<species>', '<gene_key>', 'detail'|'figure']
+            if len(parts) == 6 and _GENE_SPECIES_RE.match(parts[3]) and _GENE_KEY_RE.match(parts[4]):
+                sp, gkey, action = parts[3], parts[4], parts[5]
+                if action == "detail":
+                    rec = _load_gene_detail_record(sp, gkey)
+                    if rec is None:
+                        self._send_json({"error": "Gene not found"}, status=404)
+                        return
+                    self._send_json(rec)
+                    return
+                if action == "figure":
+                    force = (qs.get("refresh") or ["0"])[0] == "1"
+                    try:
+                        png_path = _render_gene_figure_ondemand(sp, gkey, force=force)
+                    except subprocess.TimeoutExpired:
+                        self._send_json({"error": "Figure render timed out"}, status=504)
+                        return
+                    if png_path is None or not png_path.exists():
+                        self.send_error(404, "Gene figure not found")
+                        return
+                    data = png_path.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "public, max-age=300")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+            self.send_error(404, "Invalid gene route")
             return
         if path.startswith("/api/submissions/") and path.endswith("/bio-figure"):
             parts = path.split("/")
