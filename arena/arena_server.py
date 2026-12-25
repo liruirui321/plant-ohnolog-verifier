@@ -38,8 +38,49 @@ SYS_PY_MPL = "/usr/bin/python3"
 _GENE_CAT_LOCK = threading.Lock()
 _GENE_CAT_CACHE: tuple[float, dict[str, Any]] | None = None
 _GENE_DETAIL_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_MC_ANN_SERVER_CACHE: tuple[float, dict[str, Any]] | None = None
 _GENE_FIG_LOCKS_GUARD = threading.Lock()
 _GENE_FIG_LOCKS: dict[tuple[str, str], threading.Lock] = {}
+
+
+def _attach_metacell_atlas(species: str, rec: dict[str, Any]) -> dict[str, Any]:
+    global _MC_ANN_SERVER_CACHE
+    ap = GENE_CACHE_DIR / "metacell_annotations.json"
+    if not ap.exists():
+        return rec
+    mtime = ap.stat().st_mtime
+    with _GENE_CAT_LOCK:
+        if _MC_ANN_SERVER_CACHE is None or _MC_ANN_SERVER_CACHE[0] != mtime:
+            _MC_ANN_SERVER_CACHE = (mtime, json.loads(ap.read_text(encoding="utf-8")))
+        ann = _MC_ANN_SERVER_CACHE[1].get(species)
+    if not ann:
+        return rec
+    out = dict(rec)
+    mc_expr = rec.get("metacell_expr") or []
+    mcs = ann.get("metacells") or []
+    top_groups: list[dict[str, Any]] = []
+    if len(mc_expr) == 50 and len(mcs) == 50:
+        g_stats: dict[str, dict[str, Any]] = {}
+        for m_info, val in zip(mcs, mc_expr):
+            if float(val or 0.0) <= 0.0:
+                continue
+            gzh = str(m_info.get("group_zh") or m_info.get("group") or "")
+            gs = g_stats.setdefault(gzh, {"zh": gzh, "active": 0, "sum_expr": 0.0})
+            gs["active"] += 1
+            gs["sum_expr"] += float(val)
+        top_groups = sorted(
+            [
+                {"zh": v["zh"], "active": v["active"], "mean_expr": round(v["sum_expr"] / max(v["active"], 1), 2)}
+                for v in g_stats.values()
+            ],
+            key=lambda x: (-x["active"], -x["mean_expr"]),
+        )[:3]
+    out["metacell_atlas"] = {
+        "organ_zh": ann.get("organ_zh"),
+        "atlas_id": ann.get("atlas_id"),
+        "top_groups": top_groups,
+    }
+    return out
 
 
 def _get_gene_fig_lock(species: str, gene_key: str) -> threading.Lock:
@@ -445,7 +486,7 @@ class ArenaHandler(BaseHTTPRequestHandler):
                     if rec is None:
                         self._send_json({"error": "Gene not found"}, status=404)
                         return
-                    self._send_json(rec)
+                    self._send_json(_attach_metacell_atlas(sp, rec))
                     return
                 if action == "figure":
                     force = (qs.get("refresh") or ["0"])[0] == "1"

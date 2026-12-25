@@ -67,6 +67,18 @@ C_MIST = "#E3DFD7"
 C_GRAY = "#9EA39F"
 
 _DETAIL_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_MC_ANN_CACHE: tuple[float, dict[str, Any]] | None = None
+
+
+def _load_mc_annotations(species: str) -> dict[str, Any] | None:
+    global _MC_ANN_CACHE
+    ap = CACHE_DIR / "metacell_annotations.json"
+    if not ap.exists():
+        return None
+    mtime = ap.stat().st_mtime
+    if _MC_ANN_CACHE is None or _MC_ANN_CACHE[0] != mtime:
+        _MC_ANN_CACHE = (mtime, json.loads(ap.read_text(encoding="utf-8")))
+    return _MC_ANN_CACHE[1].get(species)
 
 
 def _setup_rc() -> None:
@@ -230,16 +242,32 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
 
     # ================================================================
     # ROW 1 RIGHT: Aim 1 50-Metacell scRNA Expression x Dosage State
+    #              grouped by real biological cell-type lineages!
     # ================================================================
     ax_mc.set_facecolor(BG_PANEL)
     mc_arr = rec.get("metacell_zones")
     mc_expr = rec.get("metacell_expr")
+    mc_ann = _load_mc_annotations(species)
     if mc_arr and len(mc_arr) == 50:
-        z_arr = np.asarray(mc_arr, dtype=int)
+        z_raw = np.asarray(mc_arr, dtype=int)
         has_expr = mc_expr is not None and len(mc_expr) == 50
-        e_arr = np.asarray(mc_expr, dtype=float) if has_expr else np.where(z_arr >= 0, 1.0, 0.0)
-        n_active = int(np.sum(e_arr > 0)) if has_expr else int(np.sum(z_arr >= 0))
-        ax_mc.set_title(f"b  Aim 1 · scRNA ({n_active}/50)", loc="left", pad=8, color=INK)
+        e_raw = np.asarray(mc_expr, dtype=float) if has_expr else np.where(z_raw >= 0, 1.0, 0.0)
+        n_active = int(np.sum(e_raw > 0)) if has_expr else int(np.sum(z_raw >= 0))
+
+        # Reorder bars by biological cell-type group if annotation exists
+        groups: list[dict[str, Any]] = []
+        organ_en = "scRNA"
+        if mc_ann and len(mc_ann.get("order", [])) == 50:
+            order = np.asarray(mc_ann["order"], dtype=int)
+            e_arr = e_raw[order]
+            z_arr = z_raw[order]
+            groups = mc_ann.get("groups", [])
+            organ_en = str(mc_ann.get("organ_en") or "scRNA")
+        else:
+            e_arr = e_raw
+            z_arr = z_raw
+
+        ax_mc.set_title(f"b  Aim 1 · {organ_en} ({n_active}/50)", loc="left", pad=8, color=INK)
 
         xs = np.arange(50)
         zone_colors = {
@@ -254,8 +282,28 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         ax_mc.set_xlim(-0.8, 49.8)
         ymax = max(float(np.max(e_arr)) * 1.18, 1.0)
         ax_mc.set_ylim(0.0, ymax)
-        ax_mc.set_xticks([0, 10, 20, 30, 40, 49])
-        ax_mc.set_xticklabels(["MC00", "MC10", "MC20", "MC30", "MC40", "MC49"], fontsize=7.6, color=INK_MUTED)
+
+        if groups:
+            tick_pos = []
+            tick_lbl = []
+            for gi, g in enumerate(groups):
+                st, ed = int(g["start"]), int(g["end"])
+                if gi > 0:
+                    ax_mc.axvline(st - 0.5, color="#CFCAC0", linewidth=0.75, linestyle="--", zorder=2)
+                tick_pos.append(0.5 * (st + ed - 1))
+                cnt = ed - st
+                lbl = str(g.get("short") or g.get("name") or "")
+                # Keep narrow group labels ultra crisp so zero overlap
+                if cnt <= 3 and len(lbl) > 6:
+                    lbl = lbl[:5] + "."
+                tick_lbl.append(lbl)
+            ax_mc.set_xticks(tick_pos)
+            ax_mc.set_xticklabels(tick_lbl, fontsize=7.0, color=INK, fontweight="bold")
+            ax_mc.tick_params(axis="x", length=0, pad=5)
+        else:
+            ax_mc.set_xticks([0, 10, 20, 30, 40, 49])
+            ax_mc.set_xticklabels(["MC00", "MC10", "MC20", "MC30", "MC40", "MC49"], fontsize=7.6, color=INK_MUTED)
+
         ax_mc.set_ylabel("scRNA Expr." if has_expr else "Active", fontsize=7.9, color=INK_MUTED)
         ax_mc.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
         ax_mc.set_axisbelow(True)
