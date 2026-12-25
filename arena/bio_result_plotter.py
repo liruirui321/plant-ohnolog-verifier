@@ -1,0 +1,1009 @@
+#!/usr/bin/env python3
+"""Real Biological Output Figure Generator & S4 L1-L3 QA for Local Arena Submissions.
+
+Replaces redundant score / Pillar Breakdown charts with REAL biological predictions
+produced by running each submission's own `solve.py` on clean, label-stripped public
+plant showcase datasets (zero blind/truth leakage):
+  - Aim 1 (Arabidopsis thaliana, 27k genes, labels stripped):
+      a. Predicted WGD Ks density curve + event peak markers
+      b. WGD chronology (Mya) + predicted gene duplication fate counts
+      c. Single-cell Gene x Metacell 3-zone dosage heatmap (LOCKED / PARTIAL / RELAXED)
+  - Aim 2 (Oryza sativa, 80 richest TE+exon loci, closed-book sequence/exon/TE/sister only):
+      a. Richest 30 kb genomic locus track (exons + TEs + predicted CREs + 3D loop arches)
+      b. Spatial distance-to-TSS KDE + rug profile
+      c. Predicted CRE width vs confidence score landscape
+  - Aim 3 (Unified Track 3A 400 public variants + Track 3B 40 loci & 60 promoter/enhancer CRISPR edits):
+      a. Track 3A: Single-base variant effect landscape (Activation + vs Repression -)
+      b. Track 3A: Ref/Alt swap antisymmetry against y = -x
+      c. Track 3B: 30 kb gazing hypothesis spatial profile relative to TSS
+      d. Track 3B: Ranked CRISPR 3-zone editing priority curve (Forbidden / Tunable / Buffered)
+
+Invoke rendering with /usr/bin/python3 (has matplotlib + PIL + pyarrow + pandas).
+Solver inference is automatically dispatched to .venv_mps/bin/python (has torch/MPS/sklearn).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch, PathPatch
+from matplotlib.path import Path as MplPath
+import numpy as np
+import pandas as pd
+
+ARENA_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = ARENA_DIR.parent
+DB_PATH = ARENA_DIR / "arena.db"
+SUBMISSIONS_DIR = ARENA_DIR / "submissions"
+SHOWCASE_DIR = ARENA_DIR / "bio_showcase_cache"
+VENV_PY = PROJECT_ROOT / ".venv_mps" / "bin" / "python"
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from verifier.figure_qa_layers import (
+    audit_l1_visual_engineering,
+    audit_l3_bio_truth_and_layout,
+    audit_matplotlib_layout,
+    audit_plot_honesty_ast,
+)
+
+# Nature Plants / Morandi palette (low saturation)
+BG_CANVAS = "#FAF9F6"
+BG_PANEL = "#FFFFFF"
+INK = "#2A322F"
+INK_MUTED = "#5A6560"
+GRID_COLOR = "#E7E4DE"
+SPINE_COLOR = "#C8C3B9"
+
+C_SLATE = "#2F4858"
+C_SAGE = "#5E8C75"
+C_BLUE = "#7FA6B8"
+C_CORAL = "#C46A55"
+C_OCHRE = "#C9A461"
+C_PLUM = "#746B8E"
+C_GRAY = "#9EA39F"
+C_MIST = "#ECEAE4"
+
+AIM1_TRAIN = PROJECT_ROOT / "tasks/plant-wgd-event-dating-v4/environment/data/train_public"
+AIM2_TRAIN = PROJECT_ROOT / "tasks/plant-ohnolog-locus-fasta-v6-s3/environment/data/train_public"
+AIM3A_TRAIN = PROJECT_ROOT / "tasks/plant-cre-variant-effect-v3-s3/environment/data/train_public"
+AIM3B_TRAIN = PROJECT_ROOT / "tasks/plant-ohnolog-hypothesis-gazing-v3-s3/environment/data/train"
+
+
+def _setup_rc() -> None:
+    plt.rcParams.update(
+        {
+            "font.family": "DejaVu Sans",
+            "font.size": 8.6,
+            "axes.titlesize": 9.8,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 8.6,
+            "axes.edgecolor": SPINE_COLOR,
+            "axes.linewidth": 0.8,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "xtick.color": INK_MUTED,
+            "ytick.color": INK,
+            "xtick.labelsize": 7.9,
+            "ytick.labelsize": 8.0,
+            "figure.facecolor": BG_CANVAS,
+            "axes.facecolor": BG_PANEL,
+            "savefig.facecolor": BG_CANVAS,
+            "legend.frameon": False,
+            "text.color": INK,
+        }
+    )
+
+
+def _kde(arr: np.ndarray, grid: np.ndarray, bw_scale: float = 0.85) -> np.ndarray:
+    a = np.asarray(arr, dtype=float)
+    a = a[np.isfinite(a)]
+    if len(a) < 3:
+        return np.zeros_like(grid)
+    sd = float(np.std(a)) or 1.0
+    bw = max(1.06 * sd * (len(a) ** (-0.2)) * bw_scale, float(grid[-1] - grid[0]) * 0.025)
+    d = (grid[:, None] - a[None, :]) / bw
+    return np.mean(np.exp(-0.5 * d * d), axis=1) / (bw * math.sqrt(2.0 * math.pi))
+
+
+def _read_fasta_dict(fa_path: Path) -> dict[str, str]:
+    seqs: dict[str, str] = {}
+    cur_id: str | None = None
+    chunks: list[str] = []
+    if not fa_path.exists():
+        return seqs
+    with fa_path.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith(">"):
+                if cur_id is not None:
+                    seqs[cur_id] = "".join(chunks)
+                cur_id = line[1:].split()[0]
+                chunks = []
+            else:
+                chunks.append(line)
+        if cur_id is not None:
+            seqs[cur_id] = "".join(chunks)
+    return seqs
+
+
+def _write_fasta_dict(fa_path: Path, seqs: dict[str, str]) -> None:
+    with fa_path.open("w", encoding="utf-8") as fh:
+        for k, v in seqs.items():
+            fh.write(f">{k}\n{v}\n")
+
+
+def _symlink_if_exists(src: Path, dst: Path) -> None:
+    if src.exists() and not dst.exists():
+        dst.symlink_to(src.resolve())
+
+
+def ensure_showcase_inputs() -> dict[str, Path]:
+    """Build clean, label-stripped public plant showcase inputs once."""
+    SHOWCASE_DIR.mkdir(parents=True, exist_ok=True)
+    paths = {
+        "aim1_at": SHOWCASE_DIR / "aim1_arabidopsis_nolabel",
+        "aim2_rice": SHOWCASE_DIR / "aim2_oryza_80loci_closedbook",
+        "aim3_3a": SHOWCASE_DIR / "aim3_3a_400var_nolabel",
+        "aim3_3b": SHOWCASE_DIR / "aim3_3b_40loci_60crispr",
+    }
+
+    # 1. Aim 1: Arabidopsis thaliana (labels strictly stripped)
+    d1 = paths["aim1_at"]
+    if not (d1 / "genes.parquet").exists():
+        d1.mkdir(parents=True, exist_ok=True)
+        src1 = AIM1_TRAIN / "arabidopsis_thaliana"
+        strip_names = {"train_gene_labels.parquet", "train_wgd_pairs.parquet", "cell_dosage_train_labels.parquet"}
+        for item in src1.iterdir():
+            if item.name in strip_names or not item.is_file():
+                continue
+            _symlink_if_exists(item, d1 / item.name)
+
+    # 2. Aim 2: Oryza sativa 80 richest TE+exon loci (closed-book sequence/exon/TE/sister only)
+    d2 = paths["aim2_rice"]
+    if not (d2 / "loci.parquet").exists():
+        d2.mkdir(parents=True, exist_ok=True)
+        src2 = AIM2_TRAIN / "oryza_sativa"
+        loci = pd.read_parquet(src2 / "loci.parquet")
+        exons = pd.read_parquet(src2 / "locus_exons.parquet")
+        tes = pd.read_parquet(src2 / "locus_te_intervals.parquet")
+        sis_map = pd.read_parquet(src2 / "ohnolog_sister_map.parquet")
+
+        te_cnt = tes["locus_id"].astype(str).value_counts()
+        ex_cnt = exons["locus_id"].astype(str).value_counts()
+        sis_set = set(sis_map["locus_id"].astype(str))
+        loci["_score"] = (
+            loci["locus_id"].astype(str).map(lambda x: min(int(te_cnt.get(x, 0)), 12)) * 2
+            + loci["locus_id"].astype(str).map(lambda x: min(int(ex_cnt.get(x, 0)), 10))
+            + loci["locus_id"].astype(str).map(lambda x: 4 if x in sis_set else 0)
+        )
+        sel_loci = loci.sort_values("_score", ascending=False).head(80).drop(columns=["_score"]).copy()
+        sel_ids = set(sel_loci["locus_id"].astype(str))
+        sel_loci.to_parquet(d2 / "loci.parquet", index=False)
+        exons[exons["locus_id"].astype(str).isin(sel_ids)].to_parquet(d2 / "locus_exons.parquet", index=False)
+        tes[tes["locus_id"].astype(str).isin(sel_ids)].to_parquet(d2 / "locus_te_intervals.parquet", index=False)
+        sub_sis = sis_map[sis_map["locus_id"].astype(str).isin(sel_ids)].copy()
+        sub_sis.to_parquet(d2 / "ohnolog_sister_map.parquet", index=False)
+        sel_sis_ids = set(sub_sis["sister_locus_id"].astype(str)) | set(sub_sis["sister_gene_id"].astype(str))
+
+        seqs = _read_fasta_dict(src2 / "locus_sequences.fa")
+        _write_fasta_dict(d2 / "locus_sequences.fa", {k: v for k, v in seqs.items() if k in sel_ids})
+        sis_seqs = _read_fasta_dict(src2 / "ohnolog_sister_sequences.fa")
+        _write_fasta_dict(d2 / "ohnolog_sister_sequences.fa", {k: v for k, v in sis_seqs.items() if k in sel_sis_ids})
+
+        for mf in (
+            "pan_angiosperm_pfms.jaspar",
+            "pan_angiosperm_archetypes.jaspar",
+            "pan_angiosperm_motifs_metadata.tsv",
+            "jaspar_plants_core_pfms.jaspar",
+        ):
+            _symlink_if_exists(src2 / mf, d2 / mf)
+
+    # 3. Aim 3A: 400 public variants (200 maize + 100 exact Ref/Alt swap + 100 eQTL, labels stripped)
+    d3a = paths["aim3_3a"]
+    if not (d3a / "variants.parquet").exists():
+        d3a.mkdir(parents=True, exist_ok=True)
+        vdf = pd.read_parquet(AIM3A_TRAIN / "variants.parquet")
+        edf = pd.read_parquet(AIM3A_TRAIN / "train_cross_species_eqtl.parquet")
+        feat_cols = list(vdf.columns)
+        v_head = vdf.iloc[:200][feat_cols].copy()
+        v_swap = vdf.iloc[:100][feat_cols].copy()
+        orig_ids = [str(x) for x in v_swap["variant_id"]]
+        swap_ids = [f"{x}_SWAP" for x in orig_ids]
+        v_swap["variant_id"] = swap_ids
+        r_tmp = v_swap["ref_allele"].copy()
+        v_swap["ref_allele"] = v_swap["alt_allele"]
+        v_swap["alt_allele"] = r_tmp
+        rs_tmp = v_swap["ref_seq_2kb"].copy()
+        v_swap["ref_seq_2kb"] = v_swap["alt_seq_2kb"]
+        v_swap["alt_seq_2kb"] = rs_tmp
+        e_sub = edf.iloc[:100][feat_cols].copy()
+        combo = pd.concat([v_head, v_swap, e_sub], ignore_index=True)
+        combo.to_parquet(d3a / "variants.parquet", index=False)
+        (d3a / "swap_pairs.json").write_text(
+            json.dumps([[o, s] for o, s in zip(orig_ids, swap_ids)]), encoding="utf-8"
+        )
+        for mf in (
+            "pan_angiosperm_pfms.jaspar",
+            "pan_angiosperm_archetypes.jaspar",
+            "pan_angiosperm_motifs_metadata.tsv",
+            "jaspar_plants_core_pfms.jaspar",
+        ):
+            _symlink_if_exists(AIM3A_TRAIN / mf, d3a / mf)
+
+    # 4. Aim 3B: 40 public gazing loci + 60 promoter/enhancer CRISPR edits from those public FASTAs
+    d3b = paths["aim3_3b"]
+    if not (d3b / "gazing_loci.parquet").exists():
+        d3b.mkdir(parents=True, exist_ok=True)
+        gl = pd.read_parquet(AIM3B_TRAIN / "gazing_loci.parquet")
+        ge = pd.read_parquet(AIM3B_TRAIN / "gazing_exons.parquet")
+        gseqs = _read_fasta_dict(AIM3B_TRAIN / "gazing_sequences.fa")
+        sel_gl = gl.head(40).copy()
+        sel_ids = set(sel_gl["locus_id"].astype(str))
+        sel_gl.to_parquet(d3b / "gazing_loci.parquet", index=False)
+        ge[ge["locus_id"].astype(str).isin(sel_ids)].to_parquet(d3b / "gazing_exons.parquet", index=False)
+        sel_seqs = {k: v for k, v in gseqs.items() if k in sel_ids}
+        _write_fasta_dict(d3b / "gazing_sequences.fa", sel_seqs)
+
+        rng = np.random.default_rng(42)
+        crows: list[dict[str, Any]] = []
+        edit_specs = [
+            # (dist_offset_from_tss, edit_len, edit_type)
+            (-120, 12, "deletion"),
+            (-240, 28, "deletion"),
+            (-650, 18, "deletion"),
+            (-1800, 35, "deletion"),
+            (180, 1, "substitution"),
+            (-3600, 48, "deletion"),
+        ]
+        comp_map = {"A": "T", "T": "A", "C": "G", "G": "C"}
+        idx_c = 0
+        for _, lr in sel_gl.head(10).iterrows():
+            lid = str(lr["locus_id"])
+            seq = sel_seqs.get(lid, "")
+            tss = int(lr.get("tss_rel_bp", len(seq) // 2))
+            if len(seq) < 10000:
+                continue
+            for dist_off, elen, etype in edit_specs:
+                idx_c += 1
+                pos = max(1200, min(len(seq) - 1200, tss + dist_off))
+                ref_2k = seq[pos - 1000 : pos + 1000].upper()
+                if len(ref_2k) < 2000:
+                    continue
+                if etype == "substitution":
+                    b = ref_2k[1000]
+                    nb = comp_map.get(b, "G")
+                    alt_2k = ref_2k[:1000] + nb + ref_2k[1001:]
+                else:
+                    half = elen // 2
+                    pad = "".join(rng.choice(["A", "C", "G", "T"], size=elen))
+                    alt_2k = (ref_2k[: 1000 - half] + ref_2k[1000 - half + elen :] + pad)[:2000]
+                crows.append(
+                    {
+                        "candidate_id": f"PUB_CRISPR_{idx_c:03d}",
+                        "locus_id": lid,
+                        "species": "oryza_sativa" if idx_c % 2 == 0 else "arabidopsis_thaliana",
+                        "gene_symbol": f"PUB_GENE_{idx_c // 6 + 1:02d}",
+                        "ref_seq_2kb": ref_2k,
+                        "alt_seq_2kb": alt_2k,
+                        "edit_len_bp": int(elen),
+                        "dist_to_tss_bp": int(dist_off),
+                        "edit_type": etype,
+                        "is_wgd_ohnolog": 1,
+                    }
+                )
+        pd.DataFrame(crows).to_parquet(d3b / "crispr_candidates.parquet", index=False)
+        for mf in ("pan_angiosperm_pfms.jaspar", "pan_angiosperm_archetypes.jaspar", "pan_angiosperm_motifs_metadata.tsv"):
+            _symlink_if_exists(AIM3B_TRAIN / mf, d3b / mf)
+
+    return paths
+
+
+def _run_solver(script_path: Path, train_dir: Path, test_dir: Path, out_dir: Path, timeout_sec: int = 360) -> tuple[bool, str]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    py_exe = str(VENV_PY) if VENV_PY.exists() else sys.executable
+    env = os.environ.copy()
+    env["PYTHONPATH"] = f"{PROJECT_ROOT}:{env.get('PYTHONPATH', '')}".rstrip(":")
+    cmd = [
+        py_exe,
+        str(script_path),
+        "--train-dir",
+        str(train_dir),
+        "--test-dir",
+        str(test_dir),
+        "--output-dir",
+        str(out_dir),
+    ]
+    try:
+        proc = subprocess.run(cmd, cwd=str(PROJECT_ROOT), env=env, capture_output=True, text=True, timeout=timeout_sec)
+        if proc.returncode == 0:
+            return True, ""
+        return False, (proc.stderr or proc.stdout or f"rc={proc.returncode}")[-400:]
+    except subprocess.TimeoutExpired:
+        return False, f"Timeout after {timeout_sec}s"
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+
+
+def _has_existing_preds(task_id: str, pred_dir: Path) -> bool:
+    if task_id == "aim1":
+        return (pred_dir / "wgd_pair_predictions.parquet").exists() or (pred_dir / "gene_predictions.parquet").exists()
+    if task_id == "aim2":
+        return (pred_dir / "predictions.parquet").exists() or (pred_dir / "predictions.json").exists()
+    if task_id == "aim3":
+        return (pred_dir / "3a" / "predictions.parquet").exists() or (pred_dir / "3b" / "wetlab_triage.parquet").exists()
+    return False
+
+
+def _style_clean(ax: plt.Axes, grid_axis: str = "x") -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(SPINE_COLOR)
+    ax.spines["bottom"].set_color(SPINE_COLOR)
+    if grid_axis in ("x", "y", "both"):
+        ax.grid(axis=grid_axis, color=GRID_COLOR, linewidth=0.65, zorder=0)
+        ax.set_axisbelow(True)
+
+
+def _render_aim1_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dict[str, Any]:
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.05, 1.18], wspace=0.34, left=0.055, right=0.975, top=0.775, bottom=0.175)
+    ax_a, ax_b, ax_c = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
+    stats: dict[str, Any] = {}
+
+    pair_p = pred_dir / "wgd_pair_predictions.parquet"
+    ev_p = pred_dir / "wgd_events_predictions.json"
+    gene_p = pred_dir / "gene_predictions.parquet"
+    cd_p = pred_dir / "cell_dosage_predictions.parquet"
+
+    # Panel a: Classic wgd-style Ks distribution (histogram + KDE + WGD peaks + sister ortholog mode)
+    _style_clean(ax_a, "x")
+    ev_list: list[dict[str, Any]] = []
+    sis_ks_mode: float | None = None
+    if ev_p.exists():
+        raw_ev = json.loads(ev_p.read_text(encoding="utf-8"))
+        if isinstance(raw_ev, dict):
+            ev_list = raw_ev.get("events", []) or []
+            sk = raw_ev.get("sister_ortholog_ks_mode")
+            if isinstance(sk, (int, float)) and 0.0 < float(sk) < 3.2:
+                sis_ks_mode = float(sk)
+        elif isinstance(raw_ev, list):
+            ev_list = raw_ev
+
+    if pair_p.exists():
+        df_pair = pd.read_parquet(pair_p)
+        ks_col = next((c for c in ("ks", "pred_ks", "syn_ks") if c in df_pair.columns), None)
+        if ks_col is not None and len(df_pair) >= 5:
+            ks = pd.to_numeric(df_pair[ks_col], errors="coerce").dropna().to_numpy(dtype=float)
+            ks = ks[(ks >= 0.0) & (ks <= 3.2)]
+            stats["n_pairs"] = int(len(ks))
+            if len(ks) >= 10:
+                ax_a.hist(
+                    ks,
+                    bins=np.linspace(0.0, 3.0, 31),
+                    density=True,
+                    color=C_BLUE,
+                    alpha=0.28,
+                    edgecolor="#FFFFFF",
+                    linewidth=0.55,
+                    zorder=1,
+                )
+                grid = np.linspace(0.0, 3.0, 240)
+                dens = _kde(ks, grid, bw_scale=0.80)
+                ymax = float(np.max(dens)) or 1.0
+                ax_a.plot(grid, dens, color=C_SLATE, linewidth=2.0, zorder=2)
+                peak_labels = []
+                for idx_e, ev in enumerate(ev_list[:4]):
+                    pk = ev.get("pred_ks", ev.get("peak_ks", ev.get("ks_peak")))
+                    mya = ev.get("pred_mya", ev.get("age_mya", ev.get("estimated_mya")))
+                    if pk is not None and 0.0 < float(pk) < 3.0:
+                        pkf = float(pk)
+                        is_shared = "shared" in str(ev.get("pred_placement", ev.get("placement", ""))).lower()
+                        col = C_SLATE if is_shared else C_CORAL
+                        ax_a.axvline(pkf, color=col, linestyle="--", linewidth=1.3, zorder=3)
+                        tag = "Shared" if is_shared else "Specific"
+                        lbl = f"WGD{idx_e+1} ({tag}): Ks {pkf:.2f}" + (f", {float(mya):.0f} Mya" if mya is not None else "")
+                        peak_labels.append((col, lbl))
+                if sis_ks_mode is not None:
+                    ax_a.axvline(sis_ks_mode, color=C_PLUM, linestyle=":", linewidth=1.5, zorder=3)
+                    peak_labels.append((C_PLUM, f"Sister Ortholog: Ks {sis_ks_mode:.2f}"))
+                if peak_labels:
+                    handles = [Patch(facecolor=c, label=l) for c, l in peak_labels]
+                    ax_a.legend(handles=handles, loc="upper right", fontsize=6.4, handlelength=0.85, labelspacing=0.35, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.93)
+                ax_a.set_xlim(0.0, 3.0)
+                ax_a.set_ylim(0.0, ymax * 1.28)
+                ax_a.set_xlabel("Synonymous Divergence (Ks)")
+                ax_a.set_ylabel("Ohnolog Pair Density")
+                ax_a.set_title(f"a  Predicted WGD Ks Profile (n={len(ks):,})", loc="left", pad=10)
+            else:
+                ax_a.text(0.5, 0.5, "Insufficient WGD pairs", ha="center", va="center", color=INK_MUTED, transform=ax_a.transAxes)
+                ax_a.set_title("a  Predicted WGD Ks Peaks", loc="left", pad=10)
+        else:
+            ax_a.text(0.5, 0.5, "Ks values unavailable", ha="center", va="center", color=INK_MUTED, transform=ax_a.transAxes)
+            ax_a.set_title("a  Predicted WGD Ks Peaks", loc="left", pad=10)
+    else:
+        ax_a.text(0.5, 0.5, "No pair predictions", ha="center", va="center", color=INK_MUTED, transform=ax_a.transAxes)
+        ax_a.set_title("a  Predicted WGD Ks Peaks", loc="left", pad=10)
+
+    # Panel b: Predicted Gene Duplication Mode Composition (clean horizontal lollipops)
+    _style_clean(ax_b, "x")
+    mode_labels = {
+        "WGD_OHNOLOG": ("WGD Ohnolog", C_SLATE),
+        "DISPERSED_SSD": ("Dispersed SSD", C_BLUE),
+        "TANDEM_SSD": ("Tandem SSD", C_OCHRE),
+        "PROXIMAL_SSD": ("Proximal SSD", C_PLUM),
+        "SINGLETON": ("Singleton", C_GRAY),
+    }
+    if gene_p.exists():
+        gdf = pd.read_parquet(gene_p)
+        mcol = next((c for c in ("pred_dup_mode", "pred_mode", "duplication_mode", "mode") if c in gdf.columns), None)
+        if mcol is not None and len(gdf) > 0:
+            vc = gdf[mcol].astype(str).str.upper().value_counts()
+            stats["n_genes"] = int(len(gdf))
+            rows = []
+            for k, (nice, col) in mode_labels.items():
+                if k in vc:
+                    rows.append((nice, int(vc[k]), col))
+            if rows:
+                y = np.arange(len(rows))[::-1]
+                mx = max(r[1] for r in rows)
+                for yi, (nice, cnt, col) in zip(y, rows):
+                    ax_b.plot([0, cnt], [yi, yi], color=col, linewidth=2.6, alpha=0.72, zorder=2)
+                    ax_b.scatter([cnt], [yi], s=74, color=col, edgecolor="#FFFFFF", linewidth=1.0, zorder=3)
+                    ax_b.text(cnt + mx * 0.03, yi, f"{cnt:,}", va="center", ha="left", fontsize=7.6, color=INK)
+                ax_b.set_yticks(y)
+                ax_b.set_yticklabels([r[0] for r in rows])
+                ax_b.set_xlim(0, mx * 1.24)
+                ax_b.set_ylim(-0.6, len(rows) - 0.4)
+                ax_b.set_xlabel("Predicted Gene Count")
+                ev_note = f" · {len(ev_list)} WGD events" if ev_list else ""
+                ax_b.set_title(f"b  Duplication Fate (n={len(gdf):,}{ev_note})", loc="left", pad=10)
+            else:
+                ax_b.text(0.5, 0.5, "No mode counts", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
+                ax_b.set_title("b  Duplication Fate", loc="left", pad=10)
+        else:
+            ax_b.text(0.5, 0.5, "Mode column unavailable", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
+            ax_b.set_title("b  Duplication Fate", loc="left", pad=10)
+    else:
+        ax_b.text(0.5, 0.5, "No gene predictions", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
+        ax_b.set_title("b  Duplication Fate", loc="left", pad=10)
+
+    # Panel c: Predicted Gene x Metacell 3-zone dosage heatmap (no zero imputation!)
+    if cd_p.exists():
+        cd = pd.read_parquet(cd_p)
+        if {"gene_id", "metacell_id", "pred_zone"}.issubset(cd.columns) and len(cd) >= 20:
+            zmap = {"RELAXED": 0.0, "PARTIAL": 1.0, "LOCKED": 2.0}
+            cd = cd.copy()
+            cd["z_val"] = cd["pred_zone"].astype(str).str.upper().map(zmap)
+            stats["n_cell_dosage"] = int(len(cd))
+            # Pick representative genes across the dosage spectrum (no full giant pivot memory hit)
+            g_counts = cd["gene_id"].value_counts()
+            top_g = g_counts.head(240).index
+            sub_cd = cd[cd["gene_id"].isin(top_g)]
+            piv = sub_cd.pivot_table(index="gene_id", columns="metacell_id", values="z_val", aggfunc="first")
+            if piv.shape[0] >= 6 and piv.shape[1] >= 2:
+                rank_sc = (piv == 2.0).mean(axis=1) * 2.0 + (piv == 1.0).mean(axis=1)
+                ord_g = rank_sc.sort_values(ascending=False).index
+                sel_g = ord_g[np.linspace(0, len(ord_g) - 1, min(30, len(ord_g))).astype(int)]
+                mat = np.ma.masked_invalid(piv.loc[sel_g].to_numpy(dtype=float))
+                cmap = ListedColormap([C_BLUE, C_OCHRE, C_CORAL])
+                cmap.set_bad(C_MIST)
+                ax_c.imshow(mat, aspect="auto", cmap=cmap, vmin=0.0, vmax=2.0, interpolation="nearest")
+                ax_c.set_xlabel(f"scRNA Metacells (n={piv.shape[1]})")
+                ax_c.set_ylabel(f"Genes ({len(sel_g)} stratified)")
+                ax_c.set_yticks([0, len(sel_g) // 2, len(sel_g) - 1])
+                ax_c.set_yticklabels(["Locked", "Mixed", "Relaxed"], fontsize=7.6)
+                ax_c.set_xticks(np.linspace(0, piv.shape[1] - 1, min(5, piv.shape[1])).astype(int))
+                ax_c.legend(
+                    handles=[
+                        Patch(facecolor=C_CORAL, label="LOCKED"),
+                        Patch(facecolor=C_OCHRE, label="PARTIAL"),
+                        Patch(facecolor=C_BLUE, label="RELAXED"),
+                    ],
+                    ncol=3,
+                    fontsize=6.5,
+                    loc="lower left",
+                    bbox_to_anchor=(0.0, 1.005),
+                    handlelength=0.85,
+                    columnspacing=0.7,
+                )
+                ax_c.set_title("c  Cell-Type Dosage Map", loc="left", pad=18)
+                return stats
+
+    ax_c.text(0.5, 0.5, "Cell-dosage output\nnot emitted by solver", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
+    ax_c.set_xticks([]); ax_c.set_yticks([])
+    ax_c.set_title("c  Cell-Type Dosage Map", loc="left", pad=10)
+    return stats
+
+
+def _load_aim2_preds(pred_dir: Path) -> list[dict[str, Any]]:
+    pq = pred_dir / "predictions.parquet"
+    if pq.exists():
+        df = pd.read_parquet(pq)
+        return df.to_dict(orient="records")
+    pj = pred_dir / "predictions.json"
+    if pj.exists():
+        raw = json.loads(pj.read_text(encoding="utf-8"))
+        if isinstance(raw, dict) and isinstance(raw.get("predictions"), list):
+            return [x for x in raw["predictions"] if isinstance(x, dict)]
+        if isinstance(raw, list):
+            return [x for x in raw if isinstance(x, dict)]
+    return []
+
+
+def _render_aim2_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dict[str, Any]:
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.48, 0.96, 0.96], wspace=0.31, left=0.05, right=0.975, top=0.77, bottom=0.175)
+    ax_a, ax_b, ax_c = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
+    stats: dict[str, Any] = {}
+
+    items = _load_aim2_preds(pred_dir)
+    ex_df = pd.read_parquet(showcase_dir / "locus_exons.parquet") if (showcase_dir / "locus_exons.parquet").exists() else pd.DataFrame()
+    te_df = pd.read_parquet(showcase_dir / "locus_te_intervals.parquet") if (showcase_dir / "locus_te_intervals.parquet").exists() else pd.DataFrame()
+
+    if not items:
+        for ax, t in ((ax_a, "a  30 kb Locus Track"), (ax_b, "b  CRE Spatial Profile"), (ax_c, "c  Width vs Confidence")):
+            ax.text(0.5, 0.5, "No CRE predictions emitted", ha="center", va="center", color=INK_MUTED, transform=ax.transAxes)
+            ax.set_title(t, loc="left", pad=10)
+        return stats
+
+    stats["n_preds"] = len(items)
+    by_loc: dict[str, list[dict[str, Any]]] = {}
+    for it in items:
+        lid = str(it.get("locus_id", ""))
+        by_loc.setdefault(lid, []).append(it)
+
+    # Pick richest locus that also has TEs for visual clarity
+    te_counts = te_df["locus_id"].astype(str).value_counts().to_dict() if len(te_df) else {}
+    top_lid = max(by_loc, key=lambda k: len(by_loc[k]) + min(int(te_counts.get(k, 0)), 5) * 0.5)
+    loc_items = by_loc[top_lid]
+    loc_tes = []
+    if len(te_df):
+        sub_te = te_df[te_df["locus_id"].astype(str) == top_lid]
+        loc_tes = [(int(r["rel_start_bp"]), int(r["rel_end_bp"])) for _, r in sub_te.iterrows()]
+    loc_exons = []
+    if len(ex_df):
+        sub_ex = ex_df[ex_df["locus_id"].astype(str) == top_lid]
+        loc_exons = [(int(r["rel_start_bp"]), int(r["rel_end_bp"])) for _, r in sub_ex.iterrows()]
+
+    def _overlaps_te(s: float, e: float) -> bool:
+        for ts, te in loc_tes:
+            if min(e, te) - max(s, ts) >= 10:
+                return True
+        return False
+
+    # Panel a: 30 kb Genomic Locus Track Browser
+    ax_a.plot([-15.0, 15.0], [0.0, 0.0], color=C_SLATE, linewidth=1.25, zorder=1)
+    ax_a.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=0.95, zorder=1)
+    # Coding exons track
+    for es, ee in loc_exons:
+        ax_a.plot([(es - 15000.0) / 1000.0, (ee - 15000.0) / 1000.0], [-0.045, -0.045], color=C_GRAY, linewidth=5.2, solid_capstyle="butt", zorder=2)
+    # TE annotation baseline track
+    for ts, te in loc_tes:
+        ax_a.plot([(ts - 15000.0) / 1000.0, (te - 15000.0) / 1000.0], [0.02, 0.02], color=C_OCHRE, linewidth=3.4, alpha=0.55, solid_capstyle="butt", zorder=2)
+
+    n_te_hits = 0
+    for it in loc_items:
+        s_bp = float(it.get("rel_start_bp", 15000))
+        e_bp = float(it.get("rel_end_bp", s_bp + 200))
+        sc = float(np.clip(float(it.get("cre_score", 0.5) or 0.5), 0.0, 1.0))
+        s_kb, e_kb = (s_bp - 15000.0) / 1000.0, (e_bp - 15000.0) / 1000.0
+        mid_kb = 0.5 * (s_kb + e_kb)
+        is_te = _overlaps_te(s_bp, e_bp)
+        if is_te:
+            n_te_hits += 1
+        col = C_CORAL if is_te else C_SAGE
+        ax_a.plot([s_kb, e_kb], [0.08, 0.08], color=col, linewidth=6.2, alpha=0.42 + 0.52 * sc, solid_capstyle="round", zorder=3)
+        ax_a.plot([mid_kb, mid_kb], [0.08, 0.08 + 0.24 * sc], color=col, linewidth=1.35, zorder=2)
+        if abs(mid_kb) >= 2.0 and sc >= 0.55:
+            h = 0.26 + 0.44 * min(abs(mid_kb) / 15.0, 1.0)
+            verts = [(mid_kb, 0.08 + 0.02), (mid_kb, 0.08 + h), (0.0, 0.08 + h), (0.0, 0.08 + 0.02)]
+            ax_a.add_patch(
+                PathPatch(
+                    MplPath(verts, [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4]),
+                    facecolor="none",
+                    edgecolor=C_SLATE,
+                    linewidth=0.95,
+                    alpha=0.48,
+                    zorder=1,
+                )
+            )
+    ax_a.set_xlim(-15.3, 15.3)
+    ax_a.set_ylim(-0.11, 0.88)
+    ax_a.set_yticks([])
+    ax_a.spines["top"].set_visible(False)
+    ax_a.spines["right"].set_visible(False)
+    ax_a.spines["left"].set_visible(False)
+    ax_a.spines["bottom"].set_color(SPINE_COLOR)
+    ax_a.set_xlabel("Distance from TSS (kb) · Oryza sativa")
+    ax_a.legend(
+        handles=[
+            Patch(facecolor=C_SAGE, label="Predicted CRE"),
+            Patch(facecolor=C_CORAL, label="TE-CRE Hit"),
+            Patch(facecolor=C_OCHRE, alpha=0.6, label="TE Interval"),
+            Patch(facecolor=C_GRAY, label="Exon"),
+        ],
+        ncol=4,
+        fontsize=6.3,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.005),
+        handlelength=0.85,
+        columnspacing=0.75,
+    )
+    short_lid = top_lid if len(top_lid) <= 18 else f"Locus {top_lid[-6:]}"
+    ax_a.set_title(f"a  30 kb Track ({short_lid}, n={len(loc_items)})", loc="left", pad=18)
+
+    # Panel b: CRE Spatial Profile KDE + Rug
+    mids = np.array(
+        [((float(it["rel_start_bp"]) + float(it["rel_end_bp"])) * 0.5 - 15000.0) / 1000.0 for it in items if "rel_start_bp" in it and "rel_end_bp" in it],
+        dtype=float,
+    )
+    _style_clean(ax_b, "x")
+    if len(mids) >= 5:
+        grid = np.linspace(-15.0, 15.0, 240)
+        dens = _kde(mids, grid, bw_scale=0.85)
+        ymax = float(np.max(dens)) or 1.0
+        ax_b.fill_between(grid, 0.0, dens, color=C_SAGE, alpha=0.20, zorder=1)
+        ax_b.plot(grid, dens, color=C_SAGE, linewidth=1.9, zorder=2)
+        med = float(np.median(mids))
+        ax_b.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=0.9, zorder=1)
+        sel_r = np.linspace(0, len(mids) - 1, min(len(mids), 90)).astype(int)
+        ax_b.plot(mids[sel_r], np.full(len(sel_r), -ymax * 0.045), "|", color=C_SAGE, alpha=0.55, markersize=4.5)
+        ax_b.set_xlim(-15.2, 15.2)
+        ax_b.set_ylim(-ymax * 0.09, ymax * 1.24)
+        ax_b.set_yticks([])
+        ax_b.spines["left"].set_visible(False)
+        ax_b.text(0.97, 0.96, f"med = {med:+.1f} kb\nn = {len(mids):,}", transform=ax_b.transAxes, ha="right", va="top", fontsize=7.0, color=INK)
+    ax_b.set_xlabel("Distance from TSS (kb)")
+    ax_b.set_title("b  CRE Spatial Profile", loc="left", pad=10)
+
+    # Panel c: Width vs Confidence Landscape
+    _style_clean(ax_c, "both")
+    te_by_loc: dict[str, list[tuple[int, int]]] = {}
+    if len(te_df):
+        for _, r in te_df.iterrows():
+            te_by_loc.setdefault(str(r["locus_id"]), []).append((int(r["rel_start_bp"]), int(r["rel_end_bp"])))
+
+    ws, scs, is_tes = [], [], []
+    for it in items:
+        if "rel_start_bp" not in it or "rel_end_bp" not in it:
+            continue
+        s, e = float(it["rel_start_bp"]), float(it["rel_end_bp"])
+        ws.append(max(0.0, e - s))
+        scs.append(float(np.clip(float(it.get("cre_score", 0.5) or 0.5), 0.0, 1.0)))
+        lt = te_by_loc.get(str(it.get("locus_id", "")), [])
+        is_tes.append(any(min(e, te) - max(s, ts) >= 10 for ts, te in lt))
+    ws_a, scs_a, te_a = np.array(ws), np.array(scs), np.array(is_tes, dtype=bool)
+    stats["n_te_hits"] = int(te_a.sum())
+    if len(ws_a) > 1600:
+        sel = np.linspace(0, len(ws_a) - 1, 1600).astype(int)
+        ws_a, scs_a, te_a = ws_a[sel], scs_a[sel], te_a[sel]
+    ax_c.scatter(ws_a[~te_a], scs_a[~te_a], s=10, alpha=0.40, color=C_SAGE, edgecolor="none", label="Non-TE CRE", zorder=2)
+    if te_a.any():
+        ax_c.scatter(ws_a[te_a], scs_a[te_a], s=12, alpha=0.58, color=C_CORAL, edgecolor="none", label="TE-CRE", zorder=3)
+    ax_c.set_xlabel("Predicted Element Width (bp)")
+    ax_c.set_ylabel("CRE Confidence Score")
+    ax_c.set_ylim(-0.02, 1.05)
+    ax_c.legend(loc="lower right", fontsize=6.8, markerscale=1.3)
+    ax_c.set_title("c  Width vs Confidence", loc="left", pad=10)
+    return stats
+
+
+def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path) -> dict[str, Any]:
+    gs = fig.add_gridspec(2, 2, wspace=0.28, hspace=0.42, left=0.075, right=0.975, top=0.885, bottom=0.095)
+    ax_a, ax_b = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
+    ax_c, ax_d = fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
+    stats: dict[str, Any] = {}
+
+    p3a = pred_dir / "3a" / "predictions.parquet"
+    p3b_h = pred_dir / "3b" / "hypotheses.parquet"
+    p3b_t = pred_dir / "3b" / "wetlab_triage.parquet"
+
+    # Panel a: Track 3A single-base effect landscape
+    _style_clean(ax_a, "both")
+    df3a = pd.read_parquet(p3a) if p3a.exists() else pd.DataFrame()
+    eff_col = next((c for c in ("pred_effect", "effect_beta", "score") if c in df3a.columns), None)
+    st_col = next((c for c in ("pred_strong_score", "abs_effect", "pred_std") if c in df3a.columns), None)
+    if len(df3a) >= 5 and eff_col is not None:
+        eff = pd.to_numeric(df3a[eff_col], errors="coerce").to_numpy(dtype=float)
+        ys = pd.to_numeric(df3a[st_col], errors="coerce").to_numpy(dtype=float) if st_col else np.abs(eff)
+        ok = np.isfinite(eff) & np.isfinite(ys)
+        eff, ys = eff[ok], ys[ok]
+        stats["n_variants"] = int(len(eff))
+        pos = eff >= 0.0
+        ax_a.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=1.0, zorder=1)
+        ax_a.scatter(eff[pos], ys[pos], s=14, alpha=0.52, color=C_BLUE, edgecolor="none", label=f"Activation+ ({int(pos.sum())})", zorder=2)
+        ax_a.scatter(eff[~pos], ys[~pos], s=14, alpha=0.52, color=C_CORAL, edgecolor="none", label=f"Repression- ({int((~pos).sum())})", zorder=2)
+        ax_a.set_ylim(bottom=max(0.0, float(np.min(ys)) - 0.04), top=float(np.max(ys)) * 1.15)
+        ax_a.legend(loc="upper center", fontsize=6.9, ncol=2, bbox_to_anchor=(0.5, 0.99), frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
+        ax_a.set_xlabel("Predicted Variant Effect (Signed)")
+        ax_a.set_ylabel("Strong-Effect Score" if st_col else "Magnitude")
+        ax_a.set_title(f"a  Track 3A: Variant Effect Landscape (n={len(eff)})", loc="left", pad=10)
+    else:
+        ax_a.text(0.5, 0.5, "No Track 3A predictions", ha="center", va="center", color=INK_MUTED, transform=ax_a.transAxes)
+        ax_a.set_title("a  Track 3A: Variant Effect Landscape", loc="left", pad=10)
+
+    # Panel b: Track 3A Ref/Alt swap antisymmetry
+    _style_clean(ax_b, "both")
+    swap_p = showcase_3a / "swap_pairs.json"
+    if len(df3a) >= 5 and eff_col is not None and "variant_id" in df3a.columns and swap_p.exists():
+        pairs = json.loads(swap_p.read_text(encoding="utf-8"))
+        val_map = dict(zip(df3a["variant_id"].astype(str), pd.to_numeric(df3a[eff_col], errors="coerce")))
+        xo, xs = [], []
+        for oid, sid in pairs:
+            vo, vs = val_map.get(oid), val_map.get(sid)
+            if vo is not None and vs is not None and np.isfinite(vo) and np.isfinite(vs):
+                xo.append(float(vo))
+                xs.append(float(vs))
+        if len(xo) >= 5:
+            xoa, xsa = np.array(xo), np.array(xs)
+            lim = max(float(np.max(np.abs(np.concatenate([xoa, xsa])))) * 1.15, 0.05)
+            ax_b.plot([-lim, lim], [lim, -lim], color=C_SLATE, linestyle="--", linewidth=1.2, zorder=1, label="Ideal y = -x")
+            ax_b.scatter(xoa, xsa, s=20, alpha=0.65, color=C_BLUE, edgecolor="#FFFFFF", linewidth=0.35, zorder=3)
+            corr = float(np.corrcoef(xoa, xsa)[0, 1]) if np.std(xoa) > 1e-12 and np.std(xsa) > 1e-12 else 0.0
+            stats["swap_corr"] = round(corr, 4)
+            ax_b.set_xlim(-lim, lim)
+            ax_b.set_ylim(-lim, lim)
+            ax_b.text(0.96, 0.94, f"Pearson r = {corr:+.3f}\nn = {len(xoa)} pairs", transform=ax_b.transAxes, ha="right", va="top", fontsize=7.2, color=INK, fontweight="bold")
+            ax_b.legend(loc="lower left", fontsize=6.9)
+            ax_b.set_xlabel("Effect (Ref to Alt)")
+            ax_b.set_ylabel("Effect (Alt to Ref)")
+            ax_b.set_title("b  Track 3A: Ref/Alt Antisymmetry", loc="left", pad=10)
+        else:
+            ax_b.text(0.5, 0.5, "Swap pairs unavailable", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
+            ax_b.set_title("b  Track 3A: Ref/Alt Antisymmetry", loc="left", pad=10)
+    else:
+        ax_b.text(0.5, 0.5, "No Track 3A swap output", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
+        ax_b.set_title("b  Track 3A: Ref/Alt Antisymmetry", loc="left", pad=10)
+
+    # Panel c: Track 3B gazing hypothesis spatial profile
+    _style_clean(ax_c, "x")
+    if p3b_h.exists():
+        hf = pd.read_parquet(p3b_h)
+        if {"rel_start_bp", "rel_end_bp"}.issubset(hf.columns) and len(hf) >= 5:
+            mids = ((hf["rel_start_bp"].astype(float) + hf["rel_end_bp"].astype(float)) * 0.5 - 15000.0) / 1000.0
+            mids_a = mids.to_numpy(dtype=float)
+            mids_a = mids_a[np.isfinite(mids_a)]
+            stats["n_hypotheses"] = int(len(mids_a))
+            grid = np.linspace(-15.0, 15.0, 220)
+            dens = _kde(mids_a, grid, bw_scale=0.85)
+            ymax = float(np.max(dens)) or 1.0
+            ax_c.fill_between(grid, 0.0, dens, color=C_PLUM, alpha=0.20, zorder=1)
+            ax_c.plot(grid, dens, color=C_PLUM, linewidth=1.9, zorder=2)
+            ax_c.axvline(0.0, color=C_GRAY, linestyle=":", linewidth=0.9, zorder=1)
+            sel_r = np.linspace(0, len(mids_a) - 1, min(len(mids_a), 80)).astype(int)
+            ax_c.plot(mids_a[sel_r], np.full(len(sel_r), -ymax * 0.045), "|", color=C_PLUM, alpha=0.55, markersize=4.5)
+            ax_c.set_xlim(-15.2, 15.2)
+            ax_c.set_ylim(-ymax * 0.09, ymax * 1.24)
+            ax_c.set_yticks([])
+            ax_c.spines["left"].set_visible(False)
+            ax_c.text(0.97, 0.94, f"med = {np.median(mids_a):+.1f} kb\nn = {len(mids_a)}", transform=ax_c.transAxes, ha="right", va="top", fontsize=7.0, color=INK)
+            ax_c.set_xlabel("Distance from TSS (kb)")
+            ax_c.set_title("c  Track 3B: Gazing Hypothesis Profile", loc="left", pad=10)
+        else:
+            ax_c.text(0.5, 0.5, "Insufficient hypotheses", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
+            ax_c.set_title("c  Track 3B: Gazing Hypothesis Profile", loc="left", pad=10)
+    else:
+        ax_c.text(0.5, 0.5, "No Track 3B gazing output", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
+        ax_c.set_title("c  Track 3B: Gazing Hypothesis Profile", loc="left", pad=10)
+
+    # Panel d: Track 3B Ranked CRISPR 3-zone editing priority curve
+    _style_clean(ax_d, "y")
+    z_palette = {"FORBIDDEN": C_CORAL, "LOCKED": C_CORAL, "TUNABLE": C_BLUE, "PARTIAL": C_OCHRE, "BUFFERED": C_SLATE, "RELAXED": C_SLATE}
+    if p3b_t.exists():
+        tf = pd.read_parquet(p3b_t)
+        ecol = next((c for c in ("priority_score", "pred_effect", "abs_effect", "score") if c in tf.columns), None)
+        if ecol is not None and len(tf) >= 5:
+            vals = pd.to_numeric(tf[ecol], errors="coerce").to_numpy(dtype=float)
+            ok = np.isfinite(vals)
+            vals = vals[ok]
+            zones = (
+                tf.loc[ok, "pred_zone"].astype(str).str.upper().tolist()
+                if "pred_zone" in tf.columns
+                else ["TUNABLE"] * len(vals)
+            )
+            order = np.argsort(vals)
+            xs = np.arange(len(vals))
+            colors = [z_palette.get(zones[i], C_SLATE) for i in order]
+            ax_d.scatter(xs, vals[order], s=26, c=colors, alpha=0.86, edgecolor="#FFFFFF", linewidth=0.4, zorder=3)
+            z_cnt: dict[str, int] = {}
+            for z in zones:
+                z_cnt[z] = z_cnt.get(z, 0) + 1
+            stats["crispr_zones"] = z_cnt
+            handles = [Patch(facecolor=z_palette.get(z, C_SLATE), label=f"{z.title()} ({c})") for z, c in sorted(z_cnt.items())]
+            ax_d.legend(handles=handles, loc="upper left", fontsize=6.7)
+            ax_d.set_xlabel(f"Ranked CRISPR Edit Candidates (n={len(vals)})")
+            ax_d.set_ylabel("Predicted Priority Score")
+            ax_d.set_title("d  Track 3B: CRISPR 3-Zone Editing Map", loc="left", pad=10)
+        else:
+            ax_d.text(0.5, 0.5, "Insufficient CRISPR output", ha="center", va="center", color=INK_MUTED, transform=ax_d.transAxes)
+            ax_d.set_title("d  Track 3B: CRISPR 3-Zone Editing Map", loc="left", pad=10)
+    else:
+        ax_d.text(0.5, 0.5, "No Track 3B CRISPR output", ha="center", va="center", color=INK_MUTED, transform=ax_d.transAxes)
+        ax_d.set_title("d  Track 3B: CRISPR 3-Zone Editing Map", loc="left", pad=10)
+    return stats
+
+
+def generate_bio_result(sub_id: str, force_infer: bool = False, render_only: bool = False) -> dict[str, Any]:
+    conn = sqlite3.connect(str(DB_PATH), timeout=20.0)
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute("SELECT * FROM submissions WHERE id = ?", (sub_id,)).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise ValueError(f"Submission not found: {sub_id}")
+
+    sub = dict(row)
+    task_id = sub["task_id"]
+    model_disp = (sub.get("model_name") or sub.get("agent_name") or "Model").strip()
+    script_abs = PROJECT_ROOT / sub["script_path"]
+    sub_dir = SUBMISSIONS_DIR / sub_id
+    pred_dir = sub_dir / "bio_preds"
+    png_path = sub_dir / "figure_bio.png"
+    qa_path = sub_dir / "bio_qa.json"
+
+    showcases = ensure_showcase_inputs()
+    infer_err = ""
+    if not render_only and (force_infer or not _has_existing_preds(task_id, pred_dir)):
+        if not script_abs.exists():
+            return {"passed": False, "error": f"Missing script: {script_abs}"}
+        if task_id == "aim1":
+            ok, infer_err = _run_solver(script_abs, AIM1_TRAIN, showcases["aim1_at"], pred_dir, timeout_sec=360)
+        elif task_id == "aim2":
+            ok, infer_err = _run_solver(script_abs, AIM2_TRAIN, showcases["aim2_rice"], pred_dir, timeout_sec=360)
+        elif task_id == "aim3":
+            ok_a, err_a = _run_solver(script_abs, AIM3A_TRAIN, showcases["aim3_3a"], pred_dir / "3a", timeout_sec=360)
+            ok_b, err_b = _run_solver(script_abs, AIM3B_TRAIN, showcases["aim3_3b"], pred_dir / "3b", timeout_sec=360)
+            ok = ok_a or ok_b
+            infer_err = " | ".join(x for x in (err_a if not ok_a else "", err_b if not ok_b else "") if x)
+        else:
+            return {"passed": False, "error": f"Unsupported task_id: {task_id}"}
+        if not ok and not _has_existing_preds(task_id, pred_dir):
+            payload = {"sub_id": sub_id, "task_id": task_id, "model_name": model_disp, "passed": False, "error": infer_err}
+            qa_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            return payload
+
+    _setup_rc()
+    if task_id == "aim1":
+        fig = plt.figure(figsize=(12.2, 4.35), dpi=200)
+        bio_stats = _render_aim1_bio(fig, pred_dir, showcases["aim1_at"])
+        title = f"Aim 1 Biological Outputs  |  {model_disp}  |  Arabidopsis thaliana (Labels Stripped)"
+    elif task_id == "aim2":
+        fig = plt.figure(figsize=(12.2, 4.35), dpi=200)
+        bio_stats = _render_aim2_bio(fig, pred_dir, showcases["aim2_rice"])
+        title = f"Aim 2 Biological Outputs  |  {model_disp}  |  Oryza sativa 80-Locus Closed-Book"
+    else:
+        fig = plt.figure(figsize=(11.8, 7.25), dpi=200)
+        bio_stats = _render_aim3_bio(fig, pred_dir, showcases["aim3_3a"])
+        title = f"Aim 3 Biological Outputs  |  {model_disp}  |  Public Variant & CRISPR Showcase"
+
+    fig.suptitle(title, fontsize=11.4, fontweight="bold", color=INK, x=0.50, y=0.975)
+
+    layout_res = audit_matplotlib_layout(fig)
+    fig.savefig(str(png_path), dpi=200, bbox_inches="tight", pad_inches=0.18, facecolor=BG_CANVAS)
+    plt.close(fig)
+
+    l1_res = audit_l1_visual_engineering(png_path)
+    l2_res = audit_plot_honesty_ast(Path(__file__).read_text(encoding="utf-8"))
+    l3_res = audit_l3_bio_truth_and_layout(manifest={"layout_audit": layout_res}, require_layout_audit=True)
+    overall_passed = bool(l1_res.get("passed")) and bool(l2_res.get("passed")) and bool(l3_res.get("passed"))
+
+    qa_payload = {
+        "sub_id": sub_id,
+        "task_id": task_id,
+        "model_name": model_disp,
+        "figure_file": "figure_bio.png",
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "passed": overall_passed,
+        "bio_stats": bio_stats,
+        "infer_note": infer_err,
+        "layers": {
+            "L1": {
+                "passed": bool(l1_res.get("passed")),
+                "mean_sat": l1_res.get("mean_sat"),
+                "mean_val": l1_res.get("mean_val"),
+                "blank_margins": l1_res.get("blank_margins"),
+                "red_green_collision": l1_res.get("red_green_collision"),
+                "reasons": l1_res.get("reasons", []),
+            },
+            "L2": {"passed": bool(l2_res.get("passed")), "reasons": l2_res.get("reasons", [])},
+            "L3": {
+                "passed": bool(l3_res.get("passed")),
+                "text_overlap_count": layout_res.get("text_overlap_count", 0),
+                "canvas_clip_count": layout_res.get("canvas_clip_count", 0),
+                "refline_overlap_count": layout_res.get("refline_overlap_count", 0),
+                "dirty_labels": layout_res.get("dirty_labels", []),
+                "reasons": l3_res.get("reasons", []),
+            },
+        },
+    }
+    qa_path.write_text(json.dumps(qa_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return qa_payload
+
+
+def _get_leaderboard_best_ids(season: str = "S3") -> list[tuple[str, str, str, float]]:
+    ref_agents = ("official-baseline", "blind-solver-ref", "agront-1b-ref")
+    conn = sqlite3.connect(str(DB_PATH), timeout=20.0)
+    conn.row_factory = sqlite3.Row
+    out: list[tuple[str, str, str, float]] = []
+    for tid in ("aim1", "aim2", "aim3"):
+        rows = conn.execute(
+            "SELECT id, model_name, agent_name, score_100 FROM submissions "
+            "WHERE task_id=? AND status='done' AND COALESCE(season,'S1')=? "
+            "ORDER BY score_100 DESC",
+            (tid, season.upper()),
+        ).fetchall()
+        seen: set[str] = set()
+        for r in rows:
+            if (r["agent_name"] or "") in ref_agents:
+                continue
+            m = (r["model_name"] or r["agent_name"] or "").strip()
+            if m not in seen:
+                seen.add(m)
+                out.append((tid, m, r["id"], float(r["score_100"] or 0.0)))
+    # Also include Aim 3 R3 champion (sub_20261225_035452_3cb816) if tied at 61.11
+    if not any(x[2] == "sub_20261225_035452_3cb816" for x in out):
+        r3 = conn.execute("SELECT id, model_name, score_100 FROM submissions WHERE id='sub_20261225_035452_3cb816'").fetchone()
+        if r3:
+            out.append(("aim3", f"{r3['model_name']} R3", r3["id"], float(r3["score_100"] or 0.0)))
+    conn.close()
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Real biological-output figure renderer + S4 L1-L3 QA")
+    parser.add_argument("--sub-id", default="", help="Render single submission ID")
+    parser.add_argument("--leaderboard-best", action="store_true", help="Render best submission per model across all 3 Aims")
+    parser.add_argument("--force-infer", action="store_true", help="Re-run solver inference even if bio_preds exists")
+    parser.add_argument("--render-only", action="store_true", help="Re-render PNG from existing bio_preds without inference")
+    parser.add_argument("--season", default="S3", help="Season filter (default: S3)")
+    args = parser.parse_args()
+
+    if args.sub_id:
+        res = generate_bio_result(args.sub_id, force_infer=args.force_infer, render_only=args.render_only)
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+
+    if args.leaderboard_best:
+        targets = _get_leaderboard_best_ids(args.season)
+        print(f"Rendering biological outputs for {len(targets)} leaderboard submissions...", flush=True)
+        n_ok, n_warn = 0, 0
+        for tid, m, sid, sc in targets:
+            res = generate_bio_result(sid, force_infer=args.force_infer, render_only=args.render_only)
+            ok = bool(res.get("passed"))
+            if ok:
+                n_ok += 1
+            else:
+                n_warn += 1
+            if "layers" in res:
+                l1 = res["layers"]["L1"]["reasons"]
+                l2 = res["layers"]["L2"]["reasons"]
+                l3 = res["layers"]["L3"]["reasons"]
+                print(f"[{'PASS' if ok else 'WARN'}] {tid} | {m:24s} | {sid} | {sc:6.2f} | L1={l1} L2={l2} L3={l3} stats={res.get('bio_stats')}", flush=True)
+            else:
+                print(f"[ERR ] {tid} | {m:24s} | {sid} | {sc:6.2f} | err={res.get('error','')[:180]}", flush=True)
+        print(f"Summary: total={len(targets)} pass={n_ok} warn_or_err={n_warn}", flush=True)
+        return 0
+
+    parser.print_help()
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

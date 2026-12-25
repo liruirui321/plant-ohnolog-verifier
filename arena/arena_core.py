@@ -620,7 +620,30 @@ def execute_submission(sub_id: str) -> dict[str, Any]:
         updated = dict(conn.execute("SELECT * FROM submissions WHERE id = ?", (sub_id,)).fetchone())
     if status == "done":
         generate_submission_figure(sub_id)
+        generate_bio_figure(sub_id)
     return updated
+
+
+def generate_bio_figure(sub_id: str) -> dict[str, Any]:
+    """Run solver on label-stripped public showcase and render real biological output figure."""
+    plotter = ARENA_DIR / "bio_result_plotter.py"
+    mpl_py = "/usr/bin/python3" if Path("/usr/bin/python3").exists() else sys.executable
+    if not plotter.exists():
+        return {"passed": False, "error": "bio_result_plotter.py missing"}
+    try:
+        proc = subprocess.run(
+            [mpl_py, str(plotter), "--sub-id", sub_id],
+            cwd=str(PROJECT_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=900,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            return json.loads(proc.stdout.strip().splitlines()[-1])
+        return {"passed": False, "error": (proc.stderr or proc.stdout or f"rc={proc.returncode}")[-400:]}
+    except Exception as exc:
+        return {"passed": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
 def generate_submission_figure(sub_id: str) -> dict[str, Any]:

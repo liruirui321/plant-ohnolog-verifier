@@ -167,6 +167,17 @@ def build_task_detail(task_id: str, season: str = CURRENT_SEASON) -> dict[str, A
                 r["figure_qa"] = None
         else:
             r["figure_qa"] = None
+        bio_path = fig_dir / "figure_bio.png"
+        bio_qa_path = fig_dir / "bio_qa.json"
+        r["has_bio_figure"] = bio_path.exists()
+        r["bio_figure_url"] = f"/api/submissions/{r['id']}/bio-figure" if r["has_bio_figure"] else None
+        if bio_qa_path.exists():
+            try:
+                r["bio_qa"] = json.loads(bio_qa_path.read_text(encoding="utf-8"))
+            except Exception:
+                r["bio_qa"] = None
+        else:
+            r["bio_qa"] = None
 
     leaderboard: list[dict[str, Any]] = []
     for comp, a_rows in by_comp.items():
@@ -288,6 +299,22 @@ class ArenaHandler(BaseHTTPRequestHandler):
                 self._send_json(build_task_detail(tid, season))
             except KeyError:
                 self._send_json({"error": f"Unknown task_id: {tid}"}, status=400)
+            return
+        if path.startswith("/api/submissions/") and path.endswith("/bio-figure"):
+            parts = path.split("/")
+            if len(parts) == 5 and _SUB_ID_RE.match(parts[3]):
+                sub_id = parts[3]
+                target = (SUBMISSIONS_DIR / sub_id / "figure_bio.png").resolve()
+                if str(target).startswith(str(SUBMISSIONS_DIR.resolve())) and target.exists():
+                    data = target.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+            self.send_error(404, "Biological figure not found")
             return
         if path.startswith("/api/submissions/") and path.endswith("/figure"):
             parts = path.split("/")
