@@ -229,48 +229,66 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         ax_meta.text(0.45, yp, v, transform=ax_meta.transAxes, fontsize=8.3, fontweight="bold", color=vcol, va="center")
 
     # ================================================================
-    # ROW 1 RIGHT: Aim 1 Single-Cell Dosage Strip (actual metacells)
+    # ROW 1 RIGHT: Aim 1 50-Metacell scRNA Expression x Dosage State
     # ================================================================
     ax_mc.set_facecolor(BG_PANEL)
     mc_arr = rec.get("metacell_zones")
-    if mc_arr and len(mc_arr) > 0:
-        arr = np.asarray(mc_arr, dtype=int)
-        n_mc = len(arr)
-        ax_mc.set_title(f"b  Aim 1 · Single-Cell Dosage (n={n_mc})", loc="left", pad=8, color=INK)
-        # Map -1->0 (NA light), 0->1 (RELAXED), 1->2 (PARTIAL), 2->3 (LOCKED)
-        mapped = np.clip(arr + 1, 0, 3)[None, :]
-        cmap = ListedColormap(["#F0EDE7", C_MIST, C_OCHRE, C_SLATE])
-        ax_mc.imshow(mapped, aspect="auto", cmap=cmap, vmin=0, vmax=3, interpolation="nearest")
-        ticks = sorted({0, n_mc // 4, n_mc // 2, (3 * n_mc) // 4, n_mc - 1})
-        ax_mc.set_xticks(ticks)
-        ax_mc.set_xticklabels([f"MC{t:02d}" for t in ticks], fontsize=7.6, color=INK_MUTED)
-        ax_mc.set_yticks([])
-        for sp_name in ("top", "right", "left"):
+    mc_expr = rec.get("metacell_expr")
+    if mc_arr and len(mc_arr) == 50:
+        z_arr = np.asarray(mc_arr, dtype=int)
+        has_expr = mc_expr is not None and len(mc_expr) == 50
+        e_arr = np.asarray(mc_expr, dtype=float) if has_expr else np.where(z_arr >= 0, 1.0, 0.0)
+        n_active = int(np.sum(e_arr > 0)) if has_expr else int(np.sum(z_arr >= 0))
+        ax_mc.set_title(f"b  Aim 1 · scRNA ({n_active}/50)", loc="left", pad=8, color=INK)
+
+        xs = np.arange(50)
+        zone_colors = {
+            2: C_SLATE,     # LOCKED
+            1: C_OCHRE,     # PARTIAL
+            0: "#A5B5BE",   # RELAXED (muted blue-gray, legible on white)
+            -1: "#DDD8CE",  # expressed but unpredicted
+        }
+        bar_cols = [zone_colors.get(int(z), "#DDD8CE") for z in z_arr]
+        ax_mc.bar(xs, e_arr, width=0.78, color=bar_cols, edgecolor="none", zorder=3)
+
+        ax_mc.set_xlim(-0.8, 49.8)
+        ymax = max(float(np.max(e_arr)) * 1.18, 1.0)
+        ax_mc.set_ylim(0.0, ymax)
+        ax_mc.set_xticks([0, 10, 20, 30, 40, 49])
+        ax_mc.set_xticklabels(["MC00", "MC10", "MC20", "MC30", "MC40", "MC49"], fontsize=7.6, color=INK_MUTED)
+        ax_mc.set_ylabel("scRNA Expr." if has_expr else "Active", fontsize=7.9, color=INK_MUTED)
+        ax_mc.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
+        ax_mc.set_axisbelow(True)
+        for sp_name in ("top", "right"):
             ax_mc.spines[sp_name].set_visible(False)
+        ax_mc.spines["left"].set_color(SPINE_COLOR)
         ax_mc.spines["bottom"].set_color(SPINE_COLOR)
-        for i in range(1, n_mc):
-            ax_mc.axvline(i - 0.5, color="#FFFFFF", linewidth=0.55, alpha=0.75)
+        if not has_expr:
+            ax_mc.set_yticks([])
 
         lf = float(rec.get("locked_frac") or 0.0) * 100.0
         pf = float(rec.get("partial_frac") or 0.0) * 100.0
         rf = float(rec.get("relaxed_frac") or 0.0) * 100.0
         handles_mc = [
-            Patch(facecolor=C_SLATE, label=f"LOCKED ({lf:.0f}%)"),
-            Patch(facecolor=C_OCHRE, label=f"PARTIAL ({pf:.0f}%)"),
-            Patch(facecolor=C_MIST, edgecolor=SPINE_COLOR, linewidth=0.5, label=f"RELAXED ({rf:.0f}%)"),
+            Patch(facecolor=C_SLATE, label=f"LOCKED {lf:.0f}%"),
+            Patch(facecolor=C_OCHRE, label=f"PARTIAL {pf:.0f}%"),
+            Patch(facecolor="#A5B5BE", label=f"RELAXED {rf:.0f}%"),
         ]
+        if has_expr and np.any((z_arr == -1) & (e_arr > 0)):
+            handles_mc.append(Patch(facecolor="#DDD8CE", label="Low/NA"))
         ax_mc.legend(
             handles=handles_mc,
             loc="lower right",
             bbox_to_anchor=(1.0, 1.02),
-            ncol=3,
-            fontsize=7.3,
+            ncol=len(handles_mc),
+            fontsize=7.0,
             frameon=False,
-            handlelength=1.1,
-            columnspacing=1.0,
+            handlelength=0.95,
+            columnspacing=0.85,
+            handletextpad=0.35,
         )
     else:
-        ax_mc.set_title("b  Aim 1 · Single-Cell Dosage Strip", loc="left", pad=8, color=INK)
+        ax_mc.set_title("b  Aim 1 · scRNA Expression & Dosage", loc="left", pad=8, color=INK)
         ax_mc.set_facecolor(BG_CARD)
         ax_mc.set_xticks([])
         ax_mc.set_yticks([])

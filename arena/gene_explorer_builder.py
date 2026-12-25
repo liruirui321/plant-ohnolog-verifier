@@ -784,7 +784,20 @@ def assemble_species_cache(
             if gb in linked_gids and gb not in sis_info:
                 sis_info[gb] = {"sister_gene_id": ga, "ks_gy94": round(ks_val, 3) if ks_val is not None else None, "event_id": ev_id or None, "est_mya": round(mya, 1) if mya is not None else None}
 
-    # Aim 1 single-cell 50-metacell dosage profiles (only for linked genes!)
+    # Aim 1 single-cell 50-metacell expression + dosage profiles aligned EXACTLY to MC00..MC49
+    mc_cols = [f"MC{i:02d}" for i in range(50)]
+    mc_index = {c: i for i, c in enumerate(mc_cols)}
+    expr_profiles: dict[str, list[float]] = {}
+    scrna_path = Path(cfg["aim1_src"]) / "scrna_metacells.parquet"
+    if scrna_path.exists() and linked_gids:
+        sc_df = pd.read_parquet(scrna_path)
+        sc_df["gene_id"] = sc_df["gene_id"].astype(str)
+        sc_sub = sc_df[sc_df["gene_id"].isin(linked_gids)]
+        avail_mc = [c for c in mc_cols if c in sc_sub.columns]
+        if len(avail_mc) == 50:
+            for _, sr in sc_sub.iterrows():
+                expr_profiles[str(sr["gene_id"])] = [round(float(sr[c]), 2) if pd.notna(sr[c]) else 0.0 for c in mc_cols]
+
     cd_path = aim1_pred_dir / "cell_dosage_predictions.parquet"
     dosage_profiles: dict[str, list[int]] = {}
     if cd_path.exists() and linked_gids:
@@ -793,9 +806,13 @@ def assemble_species_cache(
         cd_sub = cd_df[cd_df["gene_id"].isin(linked_gids)].copy()
         zone_code = {"LOCKED": 2, "PARTIAL": 1, "RELAXED": 0}
         cd_sub["_z"] = cd_sub["pred_zone"].astype(str).str.upper().map(zone_code).fillna(-1).astype(int)
-        for gid, grp in cd_sub.sort_values("metacell_id").groupby("gene_id"):
-            arr = [int(x) for x in grp["_z"].tolist()]
-            if arr:
+        for gid, grp in cd_sub.groupby("gene_id"):
+            arr = [-1] * 50
+            for _, rr in grp.iterrows():
+                idx = mc_index.get(str(rr["metacell_id"]))
+                if idx is not None:
+                    arr[idx] = int(rr["_z"])
+            if any(x >= 0 for x in arr):
                 dosage_profiles[str(gid)] = arr
 
     # Aim 2 predictions
@@ -883,6 +900,9 @@ def assemble_species_cache(
         ret_score = round(float(gp_rec["dosage_retention_score"]), 3) if (gp_rec and pd.notna(gp_rec.get("dosage_retention_score"))) else None
         si = sis_info.get(aim1_gid, {}) if aim1_gid else {}
         mc_arr = dosage_profiles.get(aim1_gid) if aim1_gid else None
+        mc_expr = expr_profiles.get(aim1_gid) if aim1_gid else None
+        n_pred_mc = sum(1 for x in mc_arr if x >= 0) if mc_arr else 0
+        n_expressed_mc = sum(1 for v in mc_expr if v > 0) if mc_expr else 0
         locked_frac = partial_frac = relaxed_frac = None
         dom_zone = None
         if mc_arr:
@@ -975,7 +995,8 @@ def assemble_species_cache(
             "locked_frac": locked_frac,
             "partial_frac": partial_frac,
             "relaxed_frac": relaxed_frac,
-            "n_metacells": len(mc_arr) if mc_arr else 0,
+            "n_metacells": n_pred_mc,
+            "n_expressed_mc": n_expressed_mc,
             # Aim 2
             "n_cre": n_cre,
             "n_te_cre": n_te_cre,
@@ -998,7 +1019,8 @@ def assemble_species_cache(
             **cat_row,
             "locus_len_bp": locus_len,
             "tss_rel_bp": tss,
-            "metacell_zones": mc_arr,  # list[int] 2=LOCKED, 1=PARTIAL, 0=RELAXED, -1=NA (or None)
+            "metacell_zones": mc_arr,  # 50-slot MC00..MC49: 2=LOCKED, 1=PARTIAL, 0=RELAXED, -1=NA
+            "metacell_expr": mc_expr,  # 50-slot MC00..MC49 real scRNA expression (or None)
             "exons": ex_list,
             "tes": te_list,
             "cres": cre_list,
