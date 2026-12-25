@@ -27,7 +27,7 @@ from typing import Any
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 import numpy as np
@@ -166,10 +166,10 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     gs = fig.add_gridspec(
         3,
         2,
-        height_ratios=[0.66, 1.32, 1.32],
-        width_ratios=[1.12, 1.88],
+        height_ratios=[0.74, 1.30, 1.30],
+        width_ratios=[1.08, 1.92],
         hspace=0.40,
-        wspace=0.14,
+        wspace=0.20,
         left=0.068,
         right=0.972,
         top=0.838,
@@ -177,7 +177,7 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     )
 
     ax_meta = fig.add_subplot(gs[0, 0])
-    ax_mc = fig.add_subplot(gs[0, 1])
+    mc_slot = gs[0, 1]
     ax_cre = fig.add_subplot(gs[1, :])
     ax_aim3 = fig.add_subplot(gs[2, :], sharex=ax_cre)
 
@@ -241,78 +241,126 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         ax_meta.text(0.45, yp, v, transform=ax_meta.transAxes, fontsize=8.3, fontweight="bold", color=vcol, va="center")
 
     # ================================================================
-    # ROW 1 RIGHT: Aim 1 50-Metacell scRNA Expression x Dosage State
-    #              grouped by real biological cell-type lineages!
+    # ROW 1 RIGHT: Aim 1 Multi-Row Single-Cell Expression & Dosage Heatmap
+    #              Row 1: Focal Gene Expr.  (Row 2: WGD Sister Expr. if available)
+    #              Bottom Row: Predicted Dosage Zone (LOCKED / PARTIAL / RELAXED)
     # ================================================================
-    ax_mc.set_facecolor(BG_PANEL)
     mc_arr = rec.get("metacell_zones")
     mc_expr = rec.get("metacell_expr")
+    sis_expr = rec.get("sister_metacell_expr")
     mc_ann = _load_mc_annotations(species)
     if mc_arr and len(mc_arr) == 50:
         z_raw = np.asarray(mc_arr, dtype=int)
         has_expr = mc_expr is not None and len(mc_expr) == 50
         e_raw = np.asarray(mc_expr, dtype=float) if has_expr else np.where(z_raw >= 0, 1.0, 0.0)
+        has_sis = sis_expr is not None and len(sis_expr) == 50
+        s_raw = np.asarray(sis_expr, dtype=float) if has_sis else None
         n_active = int(np.sum(e_raw > 0)) if has_expr else int(np.sum(z_raw >= 0))
 
-        # Reorder bars by biological cell-type group if annotation exists
         groups: list[dict[str, Any]] = []
         organ_en = "scRNA"
         if mc_ann and len(mc_ann.get("order", [])) == 50:
             order = np.asarray(mc_ann["order"], dtype=int)
             e_arr = e_raw[order]
             z_arr = z_raw[order]
+            s_arr = s_raw[order] if s_raw is not None else None
             groups = mc_ann.get("groups", [])
             organ_en = str(mc_ann.get("organ_en") or "scRNA")
         else:
             e_arr = e_raw
             z_arr = z_raw
+            s_arr = s_raw
 
-        ax_mc.set_title(f"b  Aim 1 · {organ_en} ({n_active}/50)", loc="left", pad=8, color=INK)
+        # Sub-gridspec inside gs[0, 1]: top expression heatmap + bottom dosage row + slim colorbar
+        sub_gs = mc_slot.subgridspec(
+            2,
+            2,
+            height_ratios=[2.0 if s_arr is not None else 1.15, 0.78],
+            width_ratios=[1.0, 0.022],
+            hspace=0.14,
+            wspace=0.022,
+        )
+        ax_hm = fig.add_subplot(sub_gs[0, 0])
+        ax_cb = fig.add_subplot(sub_gs[0, 1])
+        ax_dz = fig.add_subplot(sub_gs[1, 0], sharex=ax_hm)
 
-        xs = np.arange(50)
-        zone_colors = {
-            2: C_SLATE,     # LOCKED
-            1: C_OCHRE,     # PARTIAL
-            0: "#A5B5BE",   # RELAXED (muted blue-gray, legible on white)
-            -1: "#DDD8CE",  # expressed but unpredicted
-        }
-        bar_cols = [zone_colors.get(int(z), "#DDD8CE") for z in z_arr]
-        ax_mc.bar(xs, e_arr, width=0.78, color=bar_cols, edgecolor="none", zorder=3)
+        # Short human-readable row labels (max 10 chars so zero collision with Panel a)
+        focal_lbl = str(rec.get("symbol") or "Focal").split("(")[0].strip()
+        if len(focal_lbl) > 10:
+            focal_lbl = "Focal"
+        if s_arr is not None:
+            sis_lbl = str(rec.get("sister_symbol") or "Sister").split("(")[0].strip()
+            if len(sis_lbl) > 10:
+                sis_lbl = "Sister"
+            hm_mat = np.vstack([e_arr, s_arr])
+            row_labels = [focal_lbl, sis_lbl]
+        else:
+            hm_mat = e_arr[None, :]
+            row_labels = [focal_lbl]
 
-        ax_mc.set_xlim(-0.8, 49.8)
-        ymax = max(float(np.max(e_arr)) * 1.18, 1.0)
-        ax_mc.set_ylim(0.0, ymax)
+        cmap_expr = LinearSegmentedColormap.from_list(
+            "morandi_botanical",
+            ["#F5F3ED", "#C9DBD0", "#76A18B", "#264E42"],
+        )
+        vmax = max(float(np.max(hm_mat)), 1.0)
+        im = ax_hm.imshow(hm_mat, aspect="auto", cmap=cmap_expr, vmin=0.0, vmax=vmax, interpolation="nearest")
+
+        # Subtle white horizontal row separator & vertical cell-type group dividers
+        if hm_mat.shape[0] == 2:
+            ax_hm.axhline(0.5, color="#FFFFFF", linewidth=1.6, zorder=3)
+        for gi, g in enumerate(groups):
+            if gi > 0:
+                ax_hm.axvline(int(g["start"]) - 0.5, color="#FFFFFF", linewidth=1.6, zorder=4)
+
+        ax_hm.set_yticks(np.arange(len(row_labels)))
+        ax_hm.set_yticklabels(row_labels, fontsize=7.6, color=INK, fontweight="bold")
+        ax_hm.tick_params(axis="x", which="both", bottom=False, top=False, labelbottom=False)
+        ax_hm.tick_params(axis="y", length=0, pad=5)
+        for sp_name in ax_hm.spines.values():
+            sp_name.set_visible(False)
+
+        ax_hm.set_title(f"b  Aim 1 · {organ_en} ({n_active}/50)", loc="left", pad=8, color=INK)
+
+        # Slim colorbar for scRNA expression intensity
+        cb = fig.colorbar(im, cax=ax_cb)
+        mid_v = round(vmax / 2.0, 1)
+        top_v = round(vmax, 1)
+        cb.set_ticks([0.0, mid_v, top_v])
+        cb.set_ticklabels(["0", f"{mid_v:g}", f"{top_v:g}"])
+        cb.ax.tick_params(labelsize=6.5, length=2, color=SPINE_COLOR, labelcolor=INK_MUTED, pad=2)
+        cb.outline.set_visible(False)
+
+        # Bottom aligned row: discrete Dosage Zone strip (LOCKED / PARTIAL / RELAXED / NA)
+        dz_mapped = np.clip(z_arr + 1, 0, 3)[None, :]
+        cmap_dz = ListedColormap(["#EFECE5", "#A5B5BE", C_OCHRE, C_SLATE])
+        ax_dz.imshow(dz_mapped, aspect="auto", cmap=cmap_dz, vmin=0, vmax=3, interpolation="nearest")
+        for gi, g in enumerate(groups):
+            if gi > 0:
+                ax_dz.axvline(int(g["start"]) - 0.5, color="#FFFFFF", linewidth=1.6, zorder=4)
+
+        ax_dz.set_yticks([0])
+        ax_dz.set_yticklabels(["Dosage"], fontsize=7.4, color=INK_MUTED, fontweight="bold")
+        ax_dz.tick_params(axis="y", length=0, pad=5)
+        for sp_name in ax_dz.spines.values():
+            sp_name.set_visible(False)
 
         if groups:
             tick_pos = []
             tick_lbl = []
-            for gi, g in enumerate(groups):
+            for g in groups:
                 st, ed = int(g["start"]), int(g["end"])
-                if gi > 0:
-                    ax_mc.axvline(st - 0.5, color="#CFCAC0", linewidth=0.75, linestyle="--", zorder=2)
                 tick_pos.append(0.5 * (st + ed - 1))
                 cnt = ed - st
                 lbl = str(g.get("short") or g.get("name") or "")
-                # Keep narrow group labels ultra crisp so zero overlap
                 if cnt <= 3 and len(lbl) > 6:
                     lbl = lbl[:5] + "."
                 tick_lbl.append(lbl)
-            ax_mc.set_xticks(tick_pos)
-            ax_mc.set_xticklabels(tick_lbl, fontsize=7.0, color=INK, fontweight="bold")
-            ax_mc.tick_params(axis="x", length=0, pad=5)
+            ax_dz.set_xticks(tick_pos)
+            ax_dz.set_xticklabels(tick_lbl, fontsize=7.0, color=INK, fontweight="bold")
+            ax_dz.tick_params(axis="x", length=0, pad=5)
         else:
-            ax_mc.set_xticks([0, 10, 20, 30, 40, 49])
-            ax_mc.set_xticklabels(["MC00", "MC10", "MC20", "MC30", "MC40", "MC49"], fontsize=7.6, color=INK_MUTED)
-
-        ax_mc.set_ylabel("scRNA Expr." if has_expr else "Active", fontsize=7.9, color=INK_MUTED)
-        ax_mc.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
-        ax_mc.set_axisbelow(True)
-        for sp_name in ("top", "right"):
-            ax_mc.spines[sp_name].set_visible(False)
-        ax_mc.spines["left"].set_color(SPINE_COLOR)
-        ax_mc.spines["bottom"].set_color(SPINE_COLOR)
-        if not has_expr:
-            ax_mc.set_yticks([])
+            ax_dz.set_xticks([0, 10, 20, 30, 40, 49])
+            ax_dz.set_xticklabels(["MC00", "MC10", "MC20", "MC30", "MC40", "MC49"], fontsize=7.4, color=INK_MUTED)
 
         lf = float(rec.get("locked_frac") or 0.0) * 100.0
         pf = float(rec.get("partial_frac") or 0.0) * 100.0
@@ -323,20 +371,21 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             Patch(facecolor="#A5B5BE", label=f"RELAXED {rf:.0f}%"),
         ]
         if has_expr and np.any((z_arr == -1) & (e_arr > 0)):
-            handles_mc.append(Patch(facecolor="#DDD8CE", label="Low/NA"))
-        ax_mc.legend(
+            handles_mc.append(Patch(facecolor="#EFECE5", edgecolor="#CFCAC0", linewidth=0.5, label="Low/NA"))
+        ax_hm.legend(
             handles=handles_mc,
             loc="lower right",
-            bbox_to_anchor=(1.0, 1.02),
+            bbox_to_anchor=(1.0, 1.03),
             ncol=len(handles_mc),
-            fontsize=7.0,
+            fontsize=6.9,
             frameon=False,
             handlelength=0.95,
-            columnspacing=0.85,
-            handletextpad=0.35,
+            columnspacing=0.8,
+            handletextpad=0.32,
         )
     else:
-        ax_mc.set_title("b  Aim 1 · scRNA Expression & Dosage", loc="left", pad=8, color=INK)
+        ax_mc = fig.add_subplot(mc_slot)
+        ax_mc.set_title("b  Aim 1 · scRNA Heatmap", loc="left", pad=8, color=INK)
         ax_mc.set_facecolor(BG_CARD)
         ax_mc.set_xticks([])
         ax_mc.set_yticks([])

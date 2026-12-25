@@ -785,14 +785,18 @@ def assemble_species_cache(
                 sis_info[gb] = {"sister_gene_id": ga, "ks_gy94": round(ks_val, 3) if ks_val is not None else None, "event_id": ev_id or None, "est_mya": round(mya, 1) if mya is not None else None}
 
     # Aim 1 single-cell 50-metacell expression + dosage profiles aligned EXACTLY to MC00..MC49
+    # Include BOTH focal linked genes AND their WGD sister copies for side-by-side heatmap!
+    all_sc_gids = set(linked_gids) | {
+        str(v["sister_gene_id"]) for v in sis_info.values() if v.get("sister_gene_id")
+    }
     mc_cols = [f"MC{i:02d}" for i in range(50)]
     mc_index = {c: i for i, c in enumerate(mc_cols)}
     expr_profiles: dict[str, list[float]] = {}
     scrna_path = Path(cfg["aim1_src"]) / "scrna_metacells.parquet"
-    if scrna_path.exists() and linked_gids:
+    if scrna_path.exists() and all_sc_gids:
         sc_df = pd.read_parquet(scrna_path)
         sc_df["gene_id"] = sc_df["gene_id"].astype(str)
-        sc_sub = sc_df[sc_df["gene_id"].isin(linked_gids)]
+        sc_sub = sc_df[sc_df["gene_id"].isin(all_sc_gids)]
         avail_mc = [c for c in mc_cols if c in sc_sub.columns]
         if len(avail_mc) == 50:
             for _, sr in sc_sub.iterrows():
@@ -1021,6 +1025,7 @@ def assemble_species_cache(
             "tss_rel_bp": tss,
             "metacell_zones": mc_arr,  # 50-slot MC00..MC49: 2=LOCKED, 1=PARTIAL, 0=RELAXED, -1=NA
             "metacell_expr": mc_expr,  # 50-slot MC00..MC49 real scRNA expression (or None)
+            "sister_metacell_expr": expr_profiles.get(str(si["sister_gene_id"])) if si.get("sister_gene_id") else None,
             "exons": ex_list,
             "tes": te_list,
             "cres": cre_list,
