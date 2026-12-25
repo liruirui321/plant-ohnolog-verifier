@@ -1044,10 +1044,10 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
         ax_a.legend(loc="upper center", fontsize=6.4, ncol=3 if has_struct else 2, bbox_to_anchor=(0.5, 0.99), handletextpad=0.3, columnspacing=0.8, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
         ax_a.set_xlabel("Predicted Expression Shift (← Repression | Activation →)")
         ax_a.set_ylabel("Effect Confidence" if st_col else "Magnitude")
-        ax_a.set_title(f"a  Track 3A: Single-Base Variant Effects (n={len(eff)})", loc="left", pad=10)
+        ax_a.set_title(f"a  Single-Base Variant Effects (n={len(eff)})", loc="left", pad=10)
     else:
         ax_a.text(0.5, 0.5, "No Track 3A predictions", ha="center", va="center", color=INK_MUTED, transform=ax_a.transAxes)
-        ax_a.set_title("a  Track 3A: Single-Base Variant Effects", loc="left", pad=10)
+        ax_a.set_title("a  Single-Base Variant Effects", loc="left", pad=10)
 
     # Panel b: Track 3A Ref/Alt swap symmetry check
     _style_clean(ax_b, "both")
@@ -1081,13 +1081,13 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
             ax_b.legend(loc="lower left", fontsize=6.7, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
             ax_b.set_xlabel("Original Edit (Ref → Alt)")
             ax_b.set_ylabel("Reversed Edit (Alt → Ref)")
-            ax_b.set_title("b  Track 3A: Ref/Alt Symmetry Check", loc="left", pad=10)
+            ax_b.set_title("b  Ref/Alt Symmetry Check", loc="left", pad=10)
         else:
             ax_b.text(0.5, 0.5, "Swap pairs unavailable", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
-            ax_b.set_title("b  Track 3A: Ref/Alt Symmetry Check", loc="left", pad=10)
+            ax_b.set_title("b  Ref/Alt Symmetry Check", loc="left", pad=10)
     else:
         ax_b.text(0.5, 0.5, "No Track 3A swap output", ha="center", va="center", color=INK_MUTED, transform=ax_b.transAxes)
-        ax_b.set_title("b  Track 3A: Ref/Alt Symmetry Check", loc="left", pad=10)
+        ax_b.set_title("b  Ref/Alt Symmetry Check", loc="left", pad=10)
 
     # Panel c: Track 3B Single-Locus 30 kb Gazing Browser (matches Aim 2 Panel a pyGenomeTracks language)
     if p3b_h.exists():
@@ -1183,13 +1183,13 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
                 ax_c.legend(handles=leg_c, ncol=3, fontsize=6.2, loc="upper right", frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
             short_lid = top_lid if len(top_lid) <= 16 else f"Locus {top_lid[-6:]}"
             ax_c.set_xlabel("Distance from TSS (kb)")
-            ax_c.set_title(f"c  Track 3B: 30 kb Gazing Locus ({short_lid}, n={len(loc_hf)})", loc="left", pad=10)
+            ax_c.set_title(f"c  30 kb Gazing Locus ({short_lid}, n={len(loc_hf)})", loc="left", pad=10)
         else:
             ax_c.text(0.5, 0.5, "Insufficient hypotheses", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
-            ax_c.set_title("c  Track 3B: 30 kb Gazing Locus", loc="left", pad=10)
+            ax_c.set_title("c  30 kb Gazing Locus", loc="left", pad=10)
     else:
         ax_c.text(0.5, 0.5, "No Track 3B gazing output", ha="center", va="center", color=INK_MUTED, transform=ax_c.transAxes)
-        ax_c.set_title("c  Track 3B: 30 kb Gazing Locus", loc="left", pad=10)
+        ax_c.set_title("c  30 kb Gazing Locus", loc="left", pad=10)
 
     # Panel d: Track 3B CRISPR Editing Priority by Genomic Region (4 clean categories + median bars)
     _style_clean(ax_d, "y")
@@ -1256,7 +1256,7 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
                 ax_d.legend(handles=handles_all, loc="upper right", ncol=2, fontsize=6.1, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
                 ax_d.set_xlabel(f"Genomic Region Relative to TSS (n={int(ok2.sum())} edits)")
                 ax_d.set_ylabel("Editing Priority Score")
-                ax_d.set_title("d  Track 3B: CRISPR Editing Priority by Region", loc="left", pad=10)
+                ax_d.set_title("d  CRISPR Editing Priority by Region", loc="left", pad=10)
             else:
                 vals_ok = vals[ok]
                 order = np.argsort(vals_ok)
@@ -1266,13 +1266,13 @@ def _render_aim3_bio(fig: plt.Figure, pred_dir: Path, showcase_3a: Path, showcas
                 ax_d.legend(handles=handles, loc="upper left", fontsize=6.7, frameon=True, facecolor=BG_PANEL, edgecolor="none", framealpha=0.92)
                 ax_d.set_xlabel(f"Ranked CRISPR Edit Candidates (n={len(vals_ok)})")
                 ax_d.set_ylabel("Editing Priority Score")
-                ax_d.set_title("d  Track 3B: CRISPR 3-Zone Editing Map", loc="left", pad=10)
+                ax_d.set_title("d  CRISPR 3-Zone Editing Map", loc="left", pad=10)
         else:
             ax_d.text(0.5, 0.5, "Insufficient CRISPR output", ha="center", va="center", color=INK_MUTED, transform=ax_d.transAxes)
-            ax_d.set_title("d  Track 3B: CRISPR Editing Priority by Region", loc="left", pad=10)
+            ax_d.set_title("d  CRISPR Editing Priority by Region", loc="left", pad=10)
     else:
         ax_d.text(0.5, 0.5, "No Track 3B CRISPR output", ha="center", va="center", color=INK_MUTED, transform=ax_d.transAxes)
-        ax_d.set_title("d  Track 3B: CRISPR Editing Priority by Region", loc="left", pad=10)
+        ax_d.set_title("d  CRISPR Editing Priority by Region", loc="left", pad=10)
     return stats
 
 
