@@ -69,3 +69,14 @@ All 4/4 training species now include non-empty `ohnolog_sister_map.parquet` + `3
   - `pan_angiosperm_archetypes.jaspar` (`108` non-redundant TF-family archetype clusters, `max_pairwise_sim=0.7998`)
   - `pan_angiosperm_motifs_metadata.tsv` (full species, clade, TF family, assay, `cluster_id`, and `motif_gc`)
 - **Recommended GC-background calibration**: compute PWM log-odds against each target species' local non-coding base frequency (`log2((p_ij + eps) / bg_species[i])`), reducing *Arabidopsis*→*Oryza* cross-clade drift by `23.3%` (`1.63 → 1.25 bits`).
+
+
+---
+
+## S3-v11 Strict Literature-Aligned TE-CRE Exaptation Addendum (2026-12-25)
+
+- Tightened `is_exapted_active` in Aim 2 P4 TE-CRE evaluation from the overly broad OR rule to the stringent dual-evidence criterion: **`has_starr == 1` OR `(has_multi_atac == 1 AND has_active_loop == 1)`** (legacy labels preserved in `is_exapted_active_legacy_or`).
+- Post-upgrade active non-CNS TE-CRE rates align closely with published plant transposon exaptation literature:
+  - `monocot_dev_A` (Rice): `67.8%` → **`11.0%`** (`1,477` active / `11,930` silent)
+  - `dicot_dev_A` (Arabidopsis): `50.0%` → **`25.8%`** (`285` active / `894` silent)
+  - `monocot_dev_B` (Maize): `30.9%` → **`25.4%`** (`2,711` active / `7,955` silent)

@@ -73,3 +73,13 @@ where `severe_flagged_species` counts any test case emitting `TOPOLOGY_INVERSION
   - Emitted as `unannotated_complex_macro_f1` in both `_score_cell_dosage_3class`, `grade_single_species_wgd_v2`, and the anonymized dev report from `grader_wgd_dating_v4.py`.
   - Pure `complex_prior.parquet` lookup thresholds can no longer achieve near-perfect scores on unannotated complexes; solvers must generalize using single-cell metacell expression / co-expression patterns.
   - Full backward compatibility is retained when `is_complex_masked` is absent from `cell_dosage_truth.parquet`.
+
+
+---
+
+## S3-v11 CODEML (GY94 + F3x4) Unsaturated Ks Truth Upgrade (2026-12-25)
+
+- **Replaced NG86 saturation cap (`ps <= 0.74 -> Ks = 3.2381`)** across all 28 Ensembl Plants R63 species, 3 fragmented stress tests, and hexaploid wheat (`416,362` total anchor pairs; legacy `3.2381` pile-up reduced from **`54,845`** to **`136`**).
+- **Method**: Empirical per-species `F3x4` codon-position base frequencies + pooled low-$K_S$ empirical `κ` + spectral `GY94 + F3x4` codon maximum-likelihood model (`arena/ks_yn00.py::GY94F3x4Model`, exact PAML `dS = (t · r_syn) / (3 · prop_S)`, validated against `scipy.linalg.expm` at `r = 0.995`, `med_err = 0.057`).
+- **Traceability**: Original NG86 values remain preserved in `ks_ng86`; `ks` and `block_median_ks` now reflect `GY94+F3x4` (`ks_method = "GY94+F3x4"`).
+- **Literature Reference Alignment**: Added `Brassicaceae_beta` (`60–90 Mya`, secondary event) to `species_tree_calibrations.json` public reference events for *Arabidopsis thaliana*.

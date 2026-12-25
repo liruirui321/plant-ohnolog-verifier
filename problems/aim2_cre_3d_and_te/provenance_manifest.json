@@ -57,8 +57,8 @@
       "n_3d_loops_in_locus": 654,
       "n_tss_2kb_loops": 288,
       "n_non_cns_te_elements": 13407,
-      "n_exapted_active_te_cres": 9089,
-      "n_silent_dead_tes": 4318,
+      "n_exapted_active_te_cres": 1477,
+      "n_silent_dead_tes": 11930,
       "n_sister_ohnolog_pairs": 495,
       "train_overlap_genes": 0,
       "train_overlap_windows": 0,
@@ -101,8 +101,8 @@
       "n_3d_loops_in_locus": 0,
       "n_tss_2kb_loops": 0,
       "n_non_cns_te_elements": 10666,
-      "n_exapted_active_te_cres": 3338,
-      "n_silent_dead_tes": 7328,
+      "n_exapted_active_te_cres": 2711,
+      "n_silent_dead_tes": 7955,
       "n_sister_ohnolog_pairs": 261,
       "train_overlap_genes": 0,
       "train_overlap_windows": 0,
@@ -145,8 +145,8 @@
       "n_3d_loops_in_locus": 3468,
       "n_tss_2kb_loops": 1539,
       "n_non_cns_te_elements": 1179,
-      "n_exapted_active_te_cres": 691,
-      "n_silent_dead_tes": 488,
+      "n_exapted_active_te_cres": 285,
+      "n_silent_dead_tes": 894,
       "n_sister_ohnolog_pairs": 339,
       "train_overlap_genes": 0,
       "train_overlap_windows": 0,
@@ -583,6 +583,47 @@
           "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.63.gff3.gz",
           "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.dna.toplevel.fa.gz"
         ]
+      }
+    }
+  },
+  "s3_v11_strict_te_exaptation": {
+    "updated_utc": "2026-12-25T04:09:36.679263+00:00",
+    "rule": "(has_starr == 1) | ((has_multi_atac == 1) & (has_active_loop == 1))",
+    "rationale": "Legacy OR rule labeled multi-tissue ATAC proximity alone as exapted TE-CREs (Rice 67.8%, Arabidopsis 50.0%), far above experimental plant STARR-seq exaptation rates (Jores et al. 2021; Marand et al. 2021 Cell; Noshay et al. 2021).",
+    "legacy_column_backup": "is_exapted_active_legacy_or",
+    "per_species": {
+      "dicot_dev_A": {
+        "n_total_te": 1383,
+        "n_non_cns_te": 1179,
+        "legacy_active_all": 691,
+        "legacy_active_rate": 0.4996,
+        "legacy_active_non_cns": 691,
+        "strict_active_all": 357,
+        "strict_active_rate": 0.2581,
+        "strict_active_non_cns": 285,
+        "strict_dead_non_cns": 894
+      },
+      "monocot_dev_A": {
+        "n_total_te": 13409,
+        "n_non_cns_te": 13407,
+        "legacy_active_all": 9089,
+        "legacy_active_rate": 0.6778,
+        "legacy_active_non_cns": 9089,
+        "strict_active_all": 1477,
+        "strict_active_rate": 0.1101,
+        "strict_active_non_cns": 1477,
+        "strict_dead_non_cns": 11930
+      },
+      "monocot_dev_B": {
+        "n_total_te": 10817,
+        "n_non_cns_te": 10666,
+        "legacy_active_all": 3338,
+        "legacy_active_rate": 0.3086,
+        "legacy_active_non_cns": 3338,
+        "strict_active_all": 2750,
+        "strict_active_rate": 0.2542,
+        "strict_active_non_cns": 2711,
+        "strict_dead_non_cns": 7955
       }
     }
   }

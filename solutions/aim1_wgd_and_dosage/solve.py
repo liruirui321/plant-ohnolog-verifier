@@ -431,12 +431,16 @@ def _run_collinear_dp(
     pts: list[tuple[int, int, int, int]] | list[tuple[int, int, int, int, float]],
     min_chain: int,
     max_gap: int,
+    gap_pen: float = 0.0,
+    diag_pen: float = 0.0,
+    min_score_frac: float = 0.65,
 ) -> list[list[tuple[Any, ...]]]:
     if len(pts) < min_chain:
         return []
     pts.sort()
     n = len(pts)
     has_w = len(pts[0]) == 5
+    use_pen = (gap_pen > 0.0) or (diag_pen > 0.0)
     chains: list[list[tuple[Any, ...]]] = []
     for orient in (1, -1):
         dp = [pts[a][4] if has_w else 1.0 for a in range(n)]
@@ -444,6 +448,8 @@ def _run_collinear_dp(
         for a in range(n):
             xa, ya = pts[a][0], pts[a][1]
             wa = pts[a][4] if has_w else 1.0
+            best_a = dp[a]
+            best_p = -1
             for b in range(a - 1, -1, -1):
                 xb, yb = pts[b][0], pts[b][1]
                 dx = xa - xb
@@ -453,13 +459,19 @@ def _run_collinear_dp(
                     continue
                 dy = (ya - yb) * orient
                 if 1 <= dy <= max_gap:
-                    cand = dp[b] + wa
-                    if cand > dp[a]:
-                        dp[a] = cand
-                        par[a] = b
+                    if use_pen:
+                        cand = dp[b] + wa - gap_pen * (dx + dy - 2) - diag_pen * abs(dx - dy)
+                    else:
+                        cand = dp[b] + wa
+                    if cand > best_a:
+                        best_a = cand
+                        best_p = b
+            dp[a] = best_a
+            par[a] = best_p
         used = [False] * n
+        min_sc = float(min_chain) * (min_score_frac if use_pen else 1.0)
         for end_idx in sorted(range(n), key=lambda idx: dp[idx], reverse=True):
-            if dp[end_idx] < float(min_chain) or used[end_idx]:
+            if dp[end_idx] < min_sc or used[end_idx]:
                 continue
             ch: list[int] = []
             cur = end_idx
@@ -705,13 +717,15 @@ def _discover_homologs_and_synteny(
     cand_collinear: set[tuple[int, int]] = set()
     p1_min_chain = 4
     p1_max_gap = 28 if is_fragmented else 32
+    p1_gap_pen = 0.03
+    p1_diag_pen = 0.02
     for cp, pts in by_cp.items():
         same_cp = cp[0] == cp[1]
         mc1 = 5 if same_cp else p1_min_chain
         if len(pts) < mc1:
             continue
         mg1 = 30 if same_cp else p1_max_gap
-        for ch in _run_collinear_dp(pts, min_chain=mc1, max_gap=mg1):
+        for ch in _run_collinear_dp(pts, min_chain=mc1, max_gap=mg1, gap_pen=p1_gap_pen, diag_pen=p1_diag_pen):
             for _, _, ga, gb in ch:
                 cand_collinear.add((min(ga, gb), max(ga, gb)))
                 ca, cb = find(ga), find(gb)
@@ -731,7 +745,8 @@ def _discover_homologs_and_synteny(
             verified[(a, b)] = (ks, ka, aaid, valid, cov, ks_orth)
             ca, cb = find(a), find(b)
             ckey = (ca, cb) if ca < cb else (cb, ca)
-            q_score = float(valid) * float(aaid)
+            # Prefer lower Ks (with AA identity tie-break) over raw length*aaid inside tandem clusters
+            q_score = -float(ks) + 0.20 * float(aaid)
             prev = ckey_best.get(ckey)
             if prev is None or q_score > prev[0]:
                 ckey_best[ckey] = (q_score, a, b)
@@ -752,7 +767,7 @@ def _discover_homologs_and_synteny(
     for cp, pts in by_cp2.items():
         same_cp = cp[0] == cp[1]
         mc2 = 5 if same_cp else p2_min_chain
-        chains = _run_collinear_dp(pts, min_chain=mc2, max_gap=p1_max_gap)
+        chains = _run_collinear_dp(pts, min_chain=mc2, max_gap=p1_max_gap, gap_pen=p1_gap_pen, diag_pen=p1_diag_pen)
         for ch in sorted(chains, key=len, reverse=True):
             kept = [x for x in ch if (min(x[2], x[3]), max(x[2], x[3])) not in anchor_set]
             n_k = len(kept)
@@ -845,10 +860,13 @@ def _discover_homologs_and_synteny(
             min_val: int = 32,
             min_cov: float = 0.14,
             max_area: int = 120,
+            diag_ref: tuple[int, int, int] | None = None,
+            max_offdiag: int = 999_999,
+            use_ks_score: bool = False,
         ) -> None:
             if (ia_e - ia_s) <= 0 or (ib_e - ib_s) <= 0 or (ia_e - ia_s) * (ib_e - ib_s) > max_area:
                 return
-            for _, ga in lst_a[ia_s:ia_e]:
+            for oa_v, ga in lst_a[ia_s:ia_e]:
                 if find(ga) in used_tc_a:
                     continue
                 pa_s = prots[ga]
@@ -864,9 +882,14 @@ def _discover_homologs_and_synteny(
                     continue
                 best_gb = -1
                 best_stats = None
-                for _, gb in lst_b[ib_s:ib_e]:
+                for ob_v, gb in lst_b[ib_s:ib_e]:
                     if ga == gb or find(gb) in used_tc_b:
                         continue
+                    if diag_ref is not None:
+                        dx_r = oa_v - diag_ref[0]
+                        dy_r = (ob_v - diag_ref[1]) * diag_ref[2]
+                        if abs(dy_r - dx_r) > max_offdiag:
+                            continue
                     key = (min(ga, gb), max(ga, gb))
                     if key in anchor_set:
                         continue
@@ -896,9 +919,9 @@ def _discover_homologs_and_synteny(
                         if v_prev is None:
                             ks, ka, aaid, valid, cov, ks_orth = _codon_ks_ka_both(
                                 cds_map.get(gids[ga], ""), pa_s, cds_map.get(gids[gb], ""), pb_s,
-                                min_valid=max(25, min_val - 2), pos_b_pre=gap_pos_cache.get(gb),
+                                min_valid=max(20, min_val - 2), pos_b_pre=gap_pos_cache.get(gb),
                             )
-                            if valid >= 25 and aaid >= 0.44 and cov >= 0.12:
+                            if valid >= 22 and aaid >= 0.42 and cov >= 0.11:
                                 verified[key] = (ks, ka, aaid, valid, cov, ks_orth)
                         else:
                             ks, ka, aaid, valid, cov, ks_orth = v_prev
@@ -906,7 +929,7 @@ def _discover_homologs_and_synteny(
                         if check_ks_band and blk_med_ks > 0.0:
                             if abs(math.log((ks + 0.15) / (blk_med_ks + 0.15))) > ks_band:
                                 continue
-                        sc = valid * aaid
+                        sc = (-ks + 0.20 * aaid) if use_ks_score else (valid * aaid)
                         if best_stats is None or sc > best_stats[0]:
                             best_gb = gb
                             best_stats = (sc, ks, ka, aaid, valid, cov, ks_orth)
@@ -951,7 +974,16 @@ def _discover_homologs_and_synteny(
                     b_id, blk_med_ks, lst_a, lst_b, ia_s, ia_e, ib_s, ib_e, used_tc_a, used_tc_b,
                     min_k4=4, check_ks_band=is_wide, ks_band=0.90, min_aa=0.50 if is_wide else 0.48,
                     min_val=34 if is_wide else 32, min_cov=0.14, max_area=180 if is_wide else 130,
+                    use_ks_score=True,
                 )
+                # Tight diagonal-band divergent-anchor rescue (k4 >= 3, Ks-consistent) inside verified blocks
+                if dx <= 24 and dy <= 24:
+                    _rescue_window(
+                        b_id, blk_med_ks, lst_a, lst_b, ia_s, ia_e, ib_s, ib_e, used_tc_a, used_tc_b,
+                        min_k4=3, check_ks_band=True, ks_band=0.65, min_aa=0.44,
+                        min_val=24, min_cov=0.12, max_area=160,
+                        diag_ref=(x1, y1, orient), max_offdiag=10, use_ks_score=True,
+                    )
 
             # High-precision flanking block extension (left & right +-12 genes, Ks-consistent)
             flank = 12
@@ -3229,30 +3261,59 @@ def _s3v9_build_gene_context(
         "deg_03", "deg_045", "deg_06", "deg_075", "deg_neg045",
         "mean_abs_corr", "std_corr",
         "nbr10_mu", "nbr20_mu", "nbr10_br", "nbr20_br", "nbr10_cv",
-        "cliq15_act_cos",
+        "cliq15_act_cos", "cliq5_corr", "cliq10_corr", "cliq10_min", "mut20_frac",
     )
     topo_full = {nm: np.full(n_g, np.nan, dtype=np.float32) for nm in topo_raw_names}
     nbr10_act_mat = np.zeros((n_q, n_mc), dtype=np.float32)
     nbr20_act_mat = np.zeros((n_q, n_mc), dtype=np.float32)
     nbr10_expr_mat = np.zeros((n_q, n_mc), dtype=np.float32)
+    nbr_cor10 = np.zeros((n_q, min(10, k_max)), dtype=np.float32)
     if n_q > 0 and len(exp_idx) > 2:
         t_nbr10_mu = mu[top_nbrs[:, :k10]].mean(axis=1)
         t_nbr20_mu = mu[top_nbrs[:, :k20]].mean(axis=1)
         t_nbr10_br = breadth[top_nbrs[:, :k10]].mean(axis=1)
         t_nbr20_br = breadth[top_nbrs[:, :k20]].mean(axis=1)
         t_nbr10_cv = cv[top_nbrs[:, :k10]].mean(axis=1)
-        # Binary-activation clique coherence among top-15 co-expressed neighbors (chunked BLAS)
+        # Binary-activation clique coherence + Pearson clique coherence (complex subunits form tight cliques!)
         k15_c = min(15, k_max)
+        k10_c = min(10, k_max)
+        k5_c = min(5, k_max)
         cliq15_act = np.full(n_q, np.nan, dtype=np.float32)
+        cliq5_corr = np.full(n_q, np.nan, dtype=np.float32)
+        cliq10_corr = np.full(n_q, np.nan, dtype=np.float32)
+        cliq10_min = np.full(n_q, np.nan, dtype=np.float32)
+        mut20_frac = np.full(n_q, np.nan, dtype=np.float32)
         if k15_c >= 2:
             a_norm = np.linalg.norm(active, axis=1)
             a_unit = active / np.where(a_norm > 1e-8, a_norm, 1.0)[:, None]
             tri15_m = ~np.eye(k15_c, dtype=bool)
+            tri10_m = ~np.eye(k10_c, dtype=bool) if k10_c >= 2 else None
+            tri5_m = ~np.eye(k5_c, dtype=bool) if k5_c >= 2 else None
             for s_c in range(0, n_q, 512):
                 e_c = min(s_c + 512, n_q)
                 A15 = a_unit[top_nbrs[s_c:e_c, :k15_c]]
                 Ga15 = np.matmul(A15, A15.swapaxes(1, 2))
                 cliq15_act[s_c:e_c] = Ga15[:, tri15_m].mean(axis=1)
+                if k10_c >= 2 and tri10_m is not None:
+                    Z10 = z_unit[top_nbrs[s_c:e_c, :k10_c]]
+                    G10 = np.matmul(Z10, Z10.swapaxes(1, 2))
+                    cliq10_corr[s_c:e_c] = G10[:, tri10_m].mean(axis=1)
+                    cliq10_min[s_c:e_c] = G10[:, tri10_m].min(axis=1)
+                    nbr_cor10[s_c:e_c] = np.einsum("ij,ikj->ik", z_unit[q_ris[s_c:e_c]], Z10)
+                    if k5_c >= 2 and tri5_m is not None:
+                        cliq5_corr[s_c:e_c] = G10[:, :k5_c, :k5_c][:, tri5_m].mean(axis=1)
+            # Symmetric mutual kNN-20 reciprocity among WGD/query pool
+            nbr20_q = ri_to_q[top_nbrs[:, :k20]]
+            for qi_l in range(n_q):
+                row_q = nbr20_q[qi_l]
+                c_in = 0
+                c_mut = 0
+                for qj in row_q.tolist():
+                    if qj >= 0:
+                        c_in += 1
+                        if qi_l in nbr20_q[qj]:
+                            c_mut += 1
+                mut20_frac[qi_l] = float(c_mut) / float(max(c_in, 1))
         vals_map = {
             "top1": top_vals[:, 0],
             "top5": top_vals[:, :k5].mean(axis=1),
@@ -3274,6 +3335,10 @@ def _s3v9_build_gene_context(
             "nbr20_br": t_nbr20_br,
             "nbr10_cv": t_nbr10_cv,
             "cliq15_act_cos": cliq15_act,
+            "cliq5_corr": cliq5_corr,
+            "cliq10_corr": cliq10_corr,
+            "cliq10_min": cliq10_min,
+            "mut20_frac": mut20_frac,
         }
         for nm, arr in vals_map.items():
             topo_full[nm][q_ris] = arr
@@ -3424,7 +3489,7 @@ def _s3v9_build_gene_context(
         "mat": mat, "active": active, "zmat": zmat, "z_unit": z_unit,
         "mu": mu, "cv": cv, "breadth": breadth,
         "top10_raw": np.nan_to_num(topo_full["top10"], nan=0.0),
-        "ref_mask": ref_mask, "q_ris": q_ris, "ri_to_q": ri_to_q, "top_nbrs": top_nbrs,
+        "ref_mask": ref_mask, "q_ris": q_ris, "ri_to_q": ri_to_q, "top_nbrs": top_nbrs, "nbr_cor10": nbr_cor10,
         "nbr10_act_mat": nbr10_act_mat, "nbr20_act_mat": nbr20_act_mat, "nbr10_expr_mat": nbr10_expr_mat,
         "sis_expr_mat": sis_expr_mat, "sis_act_mat": sis_act_mat, "sis_act_frac_mat": sis_act_frac_mat,
         "sis_coexpr_g": sis_coexpr_g, "sis_act_corr_max_mat": sis_act_corr_max_mat,
@@ -3439,7 +3504,7 @@ _S3V9_TOPO_KEYS = (
     "deg_03", "deg_045", "deg_06", "deg_075", "deg_neg045",
     "mean_abs_corr", "std_corr",
     "nbr10_mu", "nbr20_mu", "nbr10_br", "nbr20_br", "nbr10_cv",
-    "cliq15_act_cos",
+    "cliq15_act_cos", "cliq5_corr", "cliq10_corr", "cliq10_min", "mut20_frac",
 )
 _S3V9_EVO_KEYS = ("min_ka", "min_ks", "min_kaks", "max_aa", "wgd_deg", "cds_len", "span_ratio", "gc", "hydro", "charged", "arom")
 _S3V9_GBA_KEYS = ("nbr10_cplx", "nbr20_cplx", "nbr50_cplx", "c_top1", "c_top5", "c_top10", "c_mean", "c_frac04", "c_frac06")
@@ -3751,61 +3816,94 @@ def _predict_cell_dosage_3class(
         w_gba = 0.85 if gba["has_gba"] else 0.0
         w_nogba = 1.0 - w_gba
 
-        # Exact lossless deduplication for genes outside q_ris (their n10_a/n20_a/n10_e are identically 0.0)
-        gi_u = gi_arr[unann_pos]
-        in_q_mask = ctx["ri_to_q"][gi_u] >= 0
-        out_q_pos = unann_pos[~in_q_mask]
-        in_q_pos = unann_pos[in_q_mask]
+        # Two-pass unannotated inference: (1) gather row-level p_cplx across all unannotated rows,
+        # (2) pool to gene-level and run 2-step correlation-squared-weighted label-propagation diffusion
+        #     (seeded at observed complex_prior genes = 1.0) so whole masked protein-complex cliques co-propagate,
+        # (3) blend gene-diffused p_cplx with metacell-aligned sis_clf and cz_clf via factorized Bayes rule.
+        gi_u_all = gi_arr[unann_pos]
+        in_q_mask = ctx["ri_to_q"][gi_u_all] >= 0
+        n_g_rna = len(gids_rna)
+        p_cplx_all = np.empty(len(unann_pos), dtype=np.float32)
+
+        # Build fast position maps for out_q and in_q into unann_pos
+        in_q_rel = np.flatnonzero(in_q_mask)
+        out_q_rel = np.flatnonzero(~in_q_mask)
+        out_q_pos = unann_pos[out_q_rel]
+        in_q_pos = unann_pos[in_q_rel]
 
         if len(out_q_pos) > 0:
             gi_o = gi_arr[out_q_pos]
             ci_o = ci_arr[out_q_pos]
-            # ens_nogba depends ONLY on gene_id for out-of-q_ris rows
             u_go, inv_go = np.unique(gi_o, return_inverse=True)
             ci_dummy = np.zeros(len(u_go), dtype=np.int32)
             X_ng_u = _s3v9_build_cplx_X(ctx, u_go, ci_dummy, gba=None, use_gba=False)
             p_cplx_o = w_nogba * _s3v9_pred_cplx_ensemble(ens_nogba, X_ng_u)[inv_go]
             if w_gba > 0.0:
-                # ens_gba depends ONLY on (gene_id, c_top5_act_all) for out-of-q_ris rows
                 c_act_o = np.ascontiguousarray(gba["c_top5_act_all"][gi_o, ci_o], dtype=np.float32)
                 key_gc = (gi_o.astype(np.uint64) << 32) | c_act_o.view(np.uint32).astype(np.uint64)
                 _, first_idx, inv_gc = np.unique(key_gc, return_index=True, return_inverse=True)
                 X_gb_u = _s3v9_build_cplx_X(ctx, gi_o[first_idx], ci_o[first_idx], gba=gba, use_gba=True)
                 p_cplx_o = p_cplx_o + w_gba * _s3v9_pred_cplx_ensemble(ens_gba, X_gb_u)[inv_gc]
-            p_cplx_o = np.clip(p_cplx_o, 1e-5, 1.0 - 1e-5)
-
-            chunk_size_o = 300_000
-            for s in range(0, len(out_q_pos), chunk_size_o):
-                e = min(s + chunk_size_o, len(out_q_pos))
-                pos_c = out_q_pos[s:e]
-                gi_c = gi_o[s:e]
-                ci_c = ci_o[s:e]
-                p_c = p_cplx_o[s:e]
-                X_sis = _s3v9_build_sis_X(ctx, gi_c, ci_c)
-                p_part_c0 = sis_clf.predict_proba(X_sis)[:, 1].astype(np.float32)
-                X_cz = _s3v9_build_cz_X(ctx, gi_c, ci_c, gba=gba if gba["has_gba"] else None)
-                p_lock_c1 = cz_clf.predict_proba(X_cz)[:, 1].astype(np.float32)
-                pc = np.empty((e - s, 3), dtype=np.float32)
-                pc[:, 0] = p_c * p_lock_c1
-                pc[:, 1] = p_c * (1.0 - p_lock_c1) + (1.0 - p_c) * p_part_c0
-                pc[:, 2] = (1.0 - p_c) * (1.0 - p_part_c0)
-                pc = np.clip(pc, 0.0, 1.0)
-                pc /= np.maximum(pc.sum(axis=1, keepdims=True), 1e-12)
-                probs[pos_c] = pc
+            p_cplx_all[out_q_rel] = np.clip(p_cplx_o, 1e-5, 1.0 - 1e-5)
 
         chunk_size = 300_000
         for s in range(0, len(in_q_pos), chunk_size):
             e = min(s + chunk_size, len(in_q_pos))
             pos_c = in_q_pos[s:e]
+            rel_c = in_q_rel[s:e]
             gi_c = gi_arr[pos_c]
             ci_c = ci_arr[pos_c]
-
             X_ng = _s3v9_build_cplx_X(ctx, gi_c, ci_c, gba=None, use_gba=False)
-            p_cplx = w_nogba * _s3v9_pred_cplx_ensemble(ens_nogba, X_ng)
+            p_c = w_nogba * _s3v9_pred_cplx_ensemble(ens_nogba, X_ng)
             if w_gba > 0.0:
                 X_gb = _s3v9_build_cplx_X(ctx, gi_c, ci_c, gba=gba, use_gba=True)
-                p_cplx = p_cplx + w_gba * _s3v9_pred_cplx_ensemble(ens_gba, X_gb)
-            p_cplx = np.clip(p_cplx, 1e-5, 1.0 - 1e-5)
+                p_c = p_c + w_gba * _s3v9_pred_cplx_ensemble(ens_gba, X_gb)
+            p_cplx_all[rel_c] = np.clip(p_c, 1e-5, 1.0 - 1e-5)
+
+        # Gene-level pooling + 2-step correlation-squared-weighted co-expression diffusion
+        # Restricted to WGD pool (ref_mask) + observed complex_prior genes so non-WGD background never pulls LOCKED down.
+        p_sum_g = np.bincount(gi_u_all, weights=p_cplx_all, minlength=n_g_rna)
+        p_cnt_g = np.bincount(gi_u_all, minlength=n_g_rna)
+        p_gene = np.where(p_cnt_g > 0, p_sum_g / np.maximum(p_cnt_g, 1), 0.5).astype(np.float32)
+        obs_mask = np.zeros(n_g_rna, dtype=bool)
+        for og in gba["obs_set"]:
+            obs_mask[og] = True
+        has_p = (ctx["ref_mask"] & (p_cnt_g > 0)) | obs_mask
+        p_cur = p_gene.copy()
+        p_cur[obs_mask] = 1.0
+        nbr_cor10 = ctx.get("nbr_cor10")
+        tn_all = ctx["top_nbrs"]
+        if nbr_cor10 is not None and nbr_cor10.shape[1] >= 1 and len(gba["obs_set"]) >= 5:
+            k_d = nbr_cor10.shape[1]
+            tn_d = tn_all[:, :k_d]
+            ri_to_q_d = ctx["ri_to_q"]
+            u_genes_d = np.unique(gi_u_all)
+            u_q_genes = u_genes_d[(ri_to_q_d[u_genes_d] >= 0) & ctx["ref_mask"][u_genes_d]]
+            alpha_d = 0.35
+            for _step in range(2):
+                p_next = p_cur.copy()
+                if len(u_q_genes) > 0:
+                    qis = ri_to_q_d[u_q_genes]
+                    nbs = tn_d[qis]
+                    w_d = np.where(has_p[nbs], np.maximum(nbr_cor10[qis], 0.0) ** 2, 0.0).astype(np.float32)
+                    ws_d = w_d.sum(axis=1)
+                    ok_d = ws_d > 0.25
+                    if np.any(ok_d):
+                        nbr_avg = (p_cur[nbs[ok_d]] * w_d[ok_d]).sum(axis=1) / ws_d[ok_d]
+                        p_next[u_q_genes[ok_d]] = (1.0 - alpha_d) * p_gene[u_q_genes[ok_d]] + alpha_d * nbr_avg
+                p_cur = p_next
+        p_cplx_blended = np.where(
+            ctx["ref_mask"][gi_u_all],
+            np.clip(0.20 * p_cplx_all + 0.80 * p_cur[gi_u_all], 1e-5, 1.0 - 1e-5),
+            p_cplx_all,
+        )
+
+        for s in range(0, len(unann_pos), chunk_size):
+            e = min(s + chunk_size, len(unann_pos))
+            pos_c = unann_pos[s:e]
+            gi_c = gi_u_all[s:e]
+            ci_c = ci_arr[pos_c]
+            p_c = p_cplx_blended[s:e]
 
             X_sis = _s3v9_build_sis_X(ctx, gi_c, ci_c)
             p_part_c0 = sis_clf.predict_proba(X_sis)[:, 1].astype(np.float32)
@@ -3814,9 +3912,9 @@ def _predict_cell_dosage_3class(
             p_lock_c1 = cz_clf.predict_proba(X_cz)[:, 1].astype(np.float32)
 
             pc = np.empty((e - s, 3), dtype=np.float32)
-            pc[:, 0] = p_cplx * p_lock_c1
-            pc[:, 1] = p_cplx * (1.0 - p_lock_c1) + (1.0 - p_cplx) * p_part_c0
-            pc[:, 2] = (1.0 - p_cplx) * (1.0 - p_part_c0)
+            pc[:, 0] = p_c * p_lock_c1
+            pc[:, 1] = p_c * (1.0 - p_lock_c1) + (1.0 - p_c) * p_part_c0
+            pc[:, 2] = (1.0 - p_c) * (1.0 - p_part_c0)
             pc = np.clip(pc, 0.0, 1.0)
             pc /= np.maximum(pc.sum(axis=1, keepdims=True), 1e-12)
             probs[pos_c] = pc
@@ -4175,7 +4273,7 @@ def _cached_cell_dosage_models(train_dir: Path) -> tuple[Any, ...] | None:
     import tempfile
 
     key = hashlib.md5(str(train_dir.resolve()).encode("utf-8")).hexdigest()[:12]
-    cache_path = Path(tempfile.gettempdir()) / f"wgd_cell_dosage_3class_s3v9_r2_{key}.pkl"
+    cache_path = Path(tempfile.gettempdir()) / f"wgd_cell_dosage_3class_s3v10_gr2_{key}.pkl"
     if cache_path.exists():
         try:
             with cache_path.open("rb") as fh:
@@ -4190,6 +4288,220 @@ def _cached_cell_dosage_models(train_dir: Path) -> tuple[Any, ...] | None:
         except Exception:
             pass
     return models
+
+
+# ── Self-Contained CODEML (GY94 + F3x4) Spectral Estimator (Pure NumPy eigh) ──
+_GY_BASE_LUT = np.full(128, 4, dtype=np.int8)
+for _gi, _gch in enumerate(("A", "C", "G", "T")):
+    _GY_BASE_LUT[ord(_gch)] = _gi
+    _GY_BASE_LUT[ord(_gch.lower())] = _gi
+_GY_BASE_LUT[ord("U")] = 3
+_GY_BASE_LUT[ord("u")] = 3
+
+_GY_BASES = "ACGT"
+_GY_AA_ID = np.full(65, -1, dtype=np.int16)
+_GY_64_TO_61 = np.full(65, -1, dtype=np.int16)
+_GY_SENSE: list[int] = []
+_GY_4F_N = np.zeros((65, 65), dtype=np.float32)
+_GY_4F_TS = np.zeros((65, 65), dtype=np.float32)
+_GY_4F_TV = np.zeros((65, 65), dtype=np.float32)
+_GY_AA_MAP = {a: i for i, a in enumerate("ACDEFGHIKLMNPQRSTVWY")}
+
+for _c in range(64):
+    _trip = _GY_BASES[(_c >> 4) & 3] + _GY_BASES[(_c >> 2) & 3] + _GY_BASES[_c & 3]
+    _aa = CODON_TABLE.get(_trip, "*")
+    if _aa != "*":
+        _GY_AA_ID[_c] = _GY_AA_MAP[_aa]
+        _GY_64_TO_61[_c] = len(_GY_SENSE)
+        _GY_SENSE.append(_c)
+
+def _gy_is_ts(b1: int, b2: int) -> bool:
+    return (b1 ^ b2) == 2
+
+_GY_MTYPE = np.zeros((61, 61), dtype=np.int8)
+for _i, _c1 in enumerate(_GY_SENSE):
+    _b1 = ((_c1 >> 4) & 3, (_c1 >> 2) & 3, _c1 & 3)
+    for _j, _c2 in enumerate(_GY_SENSE):
+        if _i == _j:
+            continue
+        _b2 = ((_c2 >> 4) & 3, (_c2 >> 2) & 3, _c2 & 3)
+        _diffs = [_p for _p in range(3) if _b1[_p] != _b2[_p]]
+        if len(_diffs) != 1:
+            continue
+        _p = _diffs[0]
+        _ts = _gy_is_ts(_b1[_p], _b2[_p])
+        _syn = _GY_AA_ID[_c1] == _GY_AA_ID[_c2]
+        _GY_MTYPE[_i, _j] = (2 if _ts else 1) if _syn else (4 if _ts else 3)
+
+_GY_SYN_MASK = (_GY_MTYPE == 1) | (_GY_MTYPE == 2)
+for _c1 in _GY_SENSE:
+    _pref = _c1 >> 2
+    if len({int(_GY_AA_ID[(_pref << 2) | _b]) for _b in range(4)}) == 1:
+        for _b2 in range(4):
+            _c2 = (_pref << 2) | _b2
+            _GY_4F_N[_c1, _c2] = 1.0
+            if _c1 != _c2:
+                if _gy_is_ts(_c1 & 3, _b2):
+                    _GY_4F_TS[_c1, _c2] = 1.0
+                else:
+                    _GY_4F_TV[_c1, _c2] = 1.0
+
+_GY_OMEGAS = np.array([0.015, 0.028, 0.042, 0.062, 0.088, 0.12, 0.16, 0.21, 0.28, 0.37, 0.49, 0.66, 0.90, 1.20], dtype=np.float64)
+_GY_DS_GRID = np.concatenate([np.linspace(0.01, 1.50, 31), np.linspace(1.60, 3.20, 17), np.linspace(3.40, 6.00, 14)]).astype(np.float64)
+
+
+def _gy_encode_cds(seq: str) -> tuple[np.ndarray, np.ndarray]:
+    n = len(seq) // 3
+    if n <= 0:
+        return np.empty(0, dtype=np.int16), np.empty(0, dtype=np.int16)
+    raw = np.clip(np.frombuffer(seq[: n * 3].encode("ascii", "replace"), dtype=np.uint8), 0, 127)
+    b = _GY_BASE_LUT[raw].reshape(n, 3)
+    bad = (b[:, 0] == 4) | (b[:, 1] == 4) | (b[:, 2] == 4)
+    codes = (b[:, 0].astype(np.int16) << 4) | (b[:, 1].astype(np.int16) << 2) | b[:, 2].astype(np.int16)
+    codes[bad] = 64
+    aa_ids = _GY_AA_ID[codes]
+    if n > 0 and aa_ids[-1] < 0 and codes[-1] < 64:
+        codes = codes[:-1]
+        aa_ids = aa_ids[:-1]
+    return codes, aa_ids
+
+
+class _GY94F3x4Fast:
+    def __init__(self, cds_dict: dict[str, str], kappa: float = 1.8) -> None:
+        cnt = np.full((3, 4), 1.0, dtype=np.float64)
+        step = max(1, len(cds_dict) // 10000)
+        for i, seq in enumerate(cds_dict.values()):
+            if i % step != 0:
+                continue
+            n = len(seq) // 3
+            if n < 30:
+                continue
+            raw = np.clip(np.frombuffer(seq[: n * 3].encode("ascii", "replace"), dtype=np.uint8), 0, 127)
+            b = _GY_BASE_LUT[raw].reshape(n, 3)
+            ok = (b[:, 0] < 4) & (b[:, 1] < 4) & (b[:, 2] < 4)
+            b = b[ok]
+            if len(b) == 0:
+                continue
+            for p in range(3):
+                col = b[:, p]
+                for k in range(4):
+                    cnt[p, k] += float(np.sum(col == k))
+        f3x4 = cnt / cnt.sum(axis=1, keepdims=True)
+        kp = float(max(1.2, min(2.8, kappa)))
+        pi_cod = np.array([f3x4[0, (c >> 4) & 3] * f3x4[1, (c >> 2) & 3] * f3x4[2, c & 3] for c in _GY_SENSE], dtype=np.float64)
+        pi_cod = np.maximum(pi_cod, 1e-8)
+        pi_cod /= pi_cod.sum()
+        sp = np.sqrt(pi_cod)
+        isp = 1.0 / sp
+
+        qn = np.zeros((61, 61), dtype=np.float64)
+        qn[_GY_MTYPE == 1] = 1.0
+        qn[_GY_MTYPE == 2] = kp
+        qn[_GY_MTYPE == 3] = 1.0
+        qn[_GY_MTYPE == 4] = kp
+        qn *= pi_cod[None, :]
+        prop_s = float(np.sum(pi_cod[:, None] * qn * _GY_SYN_MASK)) / max(float(np.sum(pi_cod[:, None] * qn)), 1e-12)
+
+        n_om, n_ds = len(_GY_OMEGAS), len(_GY_DS_GRID)
+        log_p = np.empty((n_om, n_ds, 3721), dtype=np.float32)
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            for oi, om in enumerate(_GY_OMEGAS):
+                q = np.zeros((61, 61), dtype=np.float64)
+                q[_GY_MTYPE == 1] = 1.0
+                q[_GY_MTYPE == 2] = kp
+                q[_GY_MTYPE == 3] = float(om)
+                q[_GY_MTYPE == 4] = float(om) * kp
+                q *= pi_cod[None, :]
+                np.fill_diagonal(q, -q.sum(axis=1))
+                q /= max(-float(np.sum(pi_cod * np.diag(q))), 1e-12)
+                t_scale = (3.0 * prop_s) / max(float(np.sum(pi_cod[:, None] * q * _GY_SYN_MASK)), 1e-12)
+                sym = (sp[:, None] * q) * isp[None, :]
+                sym = 0.5 * (sym + sym.T)
+                evals, evecs = np.linalg.eigh(sym)
+                ev_t = evecs * isp[:, None]
+                ve_t = evecs.T * sp[None, :]
+                for di, ds in enumerate(_GY_DS_GRID):
+                    pmat = (ev_t * np.exp(evals * (float(ds) * t_scale))[None, :]) @ ve_t
+                    np.maximum(pmat, 1e-15, out=pmat)
+                    log_p[oi, di] = np.log(pmat).reshape(3721).astype(np.float32)
+        self._log_p_flat = log_p.reshape(n_om * n_ds, 3721)
+        self._n_om = n_om
+        self._n_ds = n_ds
+
+    def estimate_pair(self, c1_raw: np.ndarray, aa1: np.ndarray, p1: str, c2_raw: np.ndarray, aa2: np.ndarray, p2: str) -> float | None:
+        if len(p1) < 20 or len(p2) < 20:
+            return None
+        d = _best_k4_diag_fast(p1, p2, None)
+        if d is None:
+            return None
+        i0 = -d if d < 0 else 0
+        j0 = d if d > 0 else 0
+        nc = min(len(p1) - i0, len(p2) - j0, len(c1_raw) - i0, len(c2_raw) - j0)
+        if nc < 20:
+            return None
+        a1, a2 = aa1[i0 : i0 + nc], aa2[j0 : j0 + nc]
+        mt = (a1 == a2) & (a1 >= 0)
+        if int(mt.sum()) < 8:
+            return None
+        pref = np.empty(nc + 1, dtype=np.int32)
+        pref[0] = 0
+        np.cumsum(mt, out=pref[1:])
+        idx = np.arange(nc)
+        c1, c2 = c1_raw[i0 : i0 + nc], c2_raw[j0 : j0 + nc]
+        s1, s2 = _GY_64_TO_61[c1], _GY_64_TO_61[c2]
+        ok = ((pref[np.minimum(nc, idx + 4)] - pref[np.maximum(0, idx - 3)]) >= 2) & (s1 >= 0) & (s2 >= 0)
+        if int(ok.sum()) < 20:
+            return None
+        p_idx = s1[ok].astype(np.int32) * 61 + s2[ok].astype(np.int32)
+        uniq, cnts = np.unique(p_idx, return_counts=True)
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            ll2 = (self._log_p_flat[:, uniq] @ cnts.astype(np.float32)).reshape(self._n_om, self._n_ds)
+        oi, di = divmod(int(np.argmax(ll2)), self._n_ds)
+        ds_best = float(_GY_DS_GRID[di])
+        if 0 < di < self._n_ds - 1:
+            x0, x1, x2 = float(_GY_DS_GRID[di - 1]), float(_GY_DS_GRID[di]), float(_GY_DS_GRID[di + 1])
+            y0, y1, y2 = float(ll2[oi, di - 1]), float(ll2[oi, di]), float(ll2[oi, di + 1])
+            den = (x0 - x1) * (x0 - x2) * (x1 - x2)
+            if abs(den) > 1e-12:
+                aq = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / den
+                bq = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / den
+                if aq < -1e-12:
+                    xv = -bq / (2.0 * aq)
+                    if x0 <= xv <= x2:
+                        ds_best = xv
+        return round(float(ds_best), 4)
+
+
+def _estimate_gy94_kappa(pair_rows: list[tuple[int, int, int, float]], gids: list[str], enc_map: dict[int, tuple[np.ndarray, np.ndarray]], prots: list[str]) -> float:
+    n4_t = ts4_t = tv4_t = 0.0
+    step = max(1, len(pair_rows) // 1000)
+    for ia, ib, _, ks_ng in pair_rows[::step]:
+        if ks_ng < 0.12 or ks_ng > 1.25:
+            continue
+        ea, eb = enc_map.get(ia), enc_map.get(ib)
+        if ea is None or eb is None:
+            continue
+        d = _best_k4_diag_fast(prots[ia], prots[ib], None)
+        if d is None:
+            continue
+        i0 = -d if d < 0 else 0
+        j0 = d if d > 0 else 0
+        nc = min(len(ea[0]) - i0, len(eb[0]) - j0)
+        if nc < 25:
+            continue
+        c1, c2 = ea[0][i0 : i0 + nc], eb[0][j0 : j0 + nc]
+        n4_t += float(_GY_4F_N[c1, c2].sum())
+        ts4_t += float(_GY_4F_TS[c1, c2].sum())
+        tv4_t += float(_GY_4F_TV[c1, c2].sum())
+    if n4_t < 200.0 or tv4_t < 10.0:
+        return 1.8
+    p4, q4 = ts4_t / n4_t, tv4_t / n4_t
+    t1, t2 = 1.0 - 2.0 * p4 - q4, 1.0 - 2.0 * q4
+    if t1 <= 0.02 or t2 <= 0.02:
+        return 1.8
+    a = max(0.0, -0.5 * math.log(t1) + 0.25 * math.log(t2))
+    b = max(0.0, -0.5 * math.log(t2))
+    return float(max(1.2, min(2.8, 2.0 * a / b))) if b > 0.01 else 1.8
 
 
 def solve(train_dir: Path, test_dir: Path, output_dir: Path) -> None:
@@ -4350,6 +4662,32 @@ def solve(train_dir: Path, test_dir: Path, output_dir: Path) -> None:
             }
         )
 
+    # 6b. S3-v11 CODEML (GY94+F3x4) unsaturated Ks recomputation for emitted anchor pairs
+    if pred_pairs_out:
+        enc_map: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+        for gi in wgd_gene_idx:
+            s_seq = te_cds.get(gids[gi])
+            if s_seq:
+                enc_map[gi] = _gy_encode_cds(s_seq)
+        kappa_gy = _estimate_gy94_kappa(pair_rows, gids, enc_map, prots)
+        gy_model = _GY94F3x4Fast(te_cds, kappa=kappa_gy)
+        ev_gy_ks: dict[str, list[float]] = defaultdict(list)
+        for idx_p, (ia, ib, _bid, _ks_ng) in enumerate(pair_rows):
+            ea, eb = enc_map.get(ia), enc_map.get(ib)
+            if ea is None or eb is None:
+                continue
+            ds_gy = gy_model.estimate_pair(ea[0], ea[1], prots[ia], eb[0], eb[1], prots[ib])
+            if ds_gy is not None:
+                pred_pairs_out[idx_p]["pred_ks"] = ds_gy
+                ev_id = pred_pairs_out[idx_p]["pred_event_id"]
+                if ev_id and ev_id != "UNASSIGNED":
+                    ev_gy_ks[ev_id].append(ds_gy)
+        for ev in events:
+            eid = ev.get("event_id", "")
+            if eid in ev_gy_ks and len(ev_gy_ks[eid]) >= 5:
+                ev["ks_peak_ng86"] = ev["ks_peak"]
+                ev["ks_peak"] = round(float(np.median(ev_gy_ks[eid])), 4)
+
     pd.DataFrame(gene_out).to_parquet(output_dir / "gene_predictions.parquet", index=False)
     pred_pairs_df = pd.DataFrame(
         pred_pairs_out, columns=["gene_a", "gene_b", "pred_ks", "block_id", "pred_event_id"]
@@ -4360,6 +4698,7 @@ def solve(train_dir: Path, test_dir: Path, output_dir: Path) -> None:
         "focal_substitution_rate_per_mya": rates["r_focal"],
         "sister_ortholog_ks_mode": rates["ks_fs"],
         "rate_adjusted_sister_ks": rates["rate_adj_sis_ks"],
+        "ks_method": "GY94+F3x4",
         "ssd_background_model": ssd_summary,
         "events": events,
     }

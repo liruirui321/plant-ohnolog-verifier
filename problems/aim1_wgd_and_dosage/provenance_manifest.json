@@ -1722,5 +1722,599 @@
         "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/populus_trichocarpa_complex_prior_unmasked.parquet"
       }
     }
+  },
+  "s3_v11_gy94_f3x4_ks_upgrade": {
+    "updated_utc": "2026-12-25T04:13:28.767741+00:00",
+    "method": "CODEML-equivalent GY94+F3x4 spectral ML (pure NumPy eigh, 14-omega x 62-dS grid + parabolic refinement)",
+    "validation_vs_scipy_expm": {
+      "pearson_r": 0.99499,
+      "mae": 0.0923,
+      "median_abs_err": 0.0569
+    },
+    "n_bundles_upgraded": 32,
+    "total_pairs": 416362,
+    "total_updated_gy94": 416101,
+    "legacy_sat_ge_323_total": 54845,
+    "post_upgrade_eq_32381_total": 136,
+    "public_reference_addition": "Added Arabidopsis thaliana Brassicaceae_beta (60-90 Mya, secondary)",
+    "elapsed_sec": 231.41,
+    "per_bundle": [
+      {
+        "split": "train_public",
+        "species": "arabidopsis_thaliana",
+        "n_pairs": 4032,
+        "n_updated_gy94": 4024,
+        "update_frac": 0.998,
+        "kappa_used": 1.792,
+        "old_sat_ge_323": 790,
+        "new_eq_32381": 4,
+        "new_at_cap_60": 173,
+        "gy94_quantiles": {
+          "q25": 0.787,
+          "median": 1.086,
+          "q75": 1.897,
+          "q95": 5.778
+        },
+        "elapsed_sec": 10.88
+      },
+      {
+        "split": "train_public",
+        "species": "oryza_sativa",
+        "n_pairs": 3083,
+        "n_updated_gy94": 3081,
+        "update_frac": 0.9994,
+        "kappa_used": 1.2,
+        "old_sat_ge_323": 317,
+        "new_eq_32381": 0,
+        "new_at_cap_60": 81,
+        "gy94_quantiles": {
+          "q25": 0.583,
+          "median": 0.853,
+          "q75": 1.303,
+          "q95": 5.18
+        },
+        "elapsed_sec": 7.16
+      },
+      {
+        "split": "train_public",
+        "species": "vitis_vinifera",
+        "n_pairs": 17713,
+        "n_updated_gy94": 17691,
+        "update_frac": 0.9988,
+        "kappa_used": 2.096,
+        "old_sat_ge_323": 3114,
+        "new_eq_32381": 16,
+        "new_at_cap_60": 704,
+        "gy94_quantiles": {
+          "q25": 0.224,
+          "median": 0.769,
+          "q75": 1.555,
+          "q95": 5.712
+        },
+        "elapsed_sec": 28.79
+      },
+      {
+        "split": "dev_blind",
+        "species": "brachypodium_distachyon",
+        "n_pairs": 4158,
+        "n_updated_gy94": 4152,
+        "update_frac": 0.9986,
+        "kappa_used": 1.263,
+        "old_sat_ge_323": 630,
+        "new_eq_32381": 3,
+        "new_at_cap_60": 128,
+        "gy94_quantiles": {
+          "q25": 0.721,
+          "median": 1.015,
+          "q75": 1.719,
+          "q95": 5.55
+        },
+        "elapsed_sec": 10.46
+      },
+      {
+        "split": "dev_blind",
+        "species": "brassica_rapa",
+        "n_pairs": 23948,
+        "n_updated_gy94": 23936,
+        "update_frac": 0.9995,
+        "kappa_used": 1.781,
+        "old_sat_ge_323": 2147,
+        "new_eq_32381": 3,
+        "new_at_cap_60": 528,
+        "gy94_quantiles": {
+          "q25": 0.374,
+          "median": 0.606,
+          "q75": 1.095,
+          "q95": 4.908
+        },
+        "elapsed_sec": 38.26
+      },
+      {
+        "split": "dev_blind",
+        "species": "coffea_canephora",
+        "n_pairs": 3455,
+        "n_updated_gy94": 3450,
+        "update_frac": 0.9986,
+        "kappa_used": 1.89,
+        "old_sat_ge_323": 1683,
+        "new_eq_32381": 4,
+        "new_at_cap_60": 285,
+        "gy94_quantiles": {
+          "q25": 1.265,
+          "median": 2.141,
+          "q75": 4.219,
+          "q95": 6.0
+        },
+        "elapsed_sec": 8.95
+      },
+      {
+        "split": "dev_blind",
+        "species": "cucumis_sativus",
+        "n_pairs": 2821,
+        "n_updated_gy94": 2816,
+        "update_frac": 0.9982,
+        "kappa_used": 1.912,
+        "old_sat_ge_323": 1625,
+        "new_eq_32381": 5,
+        "new_at_cap_60": 350,
+        "gy94_quantiles": {
+          "q25": 1.687,
+          "median": 2.578,
+          "q75": 5.099,
+          "q95": 6.0
+        },
+        "elapsed_sec": 6.37
+      },
+      {
+        "split": "dev_blind",
+        "species": "glycine_max",
+        "n_pairs": 47679,
+        "n_updated_gy94": 47662,
+        "update_frac": 0.9996,
+        "kappa_used": 1.705,
+        "old_sat_ge_323": 6109,
+        "new_eq_32381": 11,
+        "new_at_cap_60": 1059,
+        "gy94_quantiles": {
+          "q25": 0.176,
+          "median": 0.558,
+          "q75": 1.318,
+          "q95": 5.02
+        },
+        "elapsed_sec": 76.41
+      },
+      {
+        "split": "dev_blind",
+        "species": "medicago_truncatula",
+        "n_pairs": 11349,
+        "n_updated_gy94": 11335,
+        "update_frac": 0.9988,
+        "kappa_used": 1.597,
+        "old_sat_ge_323": 1873,
+        "new_eq_32381": 5,
+        "new_at_cap_60": 499,
+        "gy94_quantiles": {
+          "q25": 0.642,
+          "median": 1.077,
+          "q75": 2.146,
+          "q95": 5.812
+        },
+        "elapsed_sec": 19.31
+      },
+      {
+        "split": "dev_blind",
+        "species": "phaseolus_vulgaris",
+        "n_pairs": 8416,
+        "n_updated_gy94": 8411,
+        "update_frac": 0.9994,
+        "kappa_used": 1.592,
+        "old_sat_ge_323": 2065,
+        "new_eq_32381": 5,
+        "new_at_cap_60": 420,
+        "gy94_quantiles": {
+          "q25": 0.712,
+          "median": 1.179,
+          "q75": 2.264,
+          "q95": 5.897
+        },
+        "elapsed_sec": 19.19
+      },
+      {
+        "split": "dev_blind",
+        "species": "populus_trichocarpa",
+        "n_pairs": 18981,
+        "n_updated_gy94": 18967,
+        "update_frac": 0.9993,
+        "kappa_used": 2.196,
+        "old_sat_ge_323": 2949,
+        "new_eq_32381": 10,
+        "new_at_cap_60": 587,
+        "gy94_quantiles": {
+          "q25": 0.266,
+          "median": 0.465,
+          "q75": 1.674,
+          "q95": 5.407
+        },
+        "elapsed_sec": 39.64
+      },
+      {
+        "split": "dev_blind",
+        "species": "prunus_persica",
+        "n_pairs": 5335,
+        "n_updated_gy94": 5328,
+        "update_frac": 0.9987,
+        "kappa_used": 1.814,
+        "old_sat_ge_323": 1684,
+        "new_eq_32381": 4,
+        "new_at_cap_60": 297,
+        "gy94_quantiles": {
+          "q25": 1.002,
+          "median": 1.507,
+          "q75": 2.625,
+          "q95": 6.0
+        },
+        "elapsed_sec": 11.58
+      },
+      {
+        "split": "dev_blind",
+        "species": "solanum_lycopersicum",
+        "n_pairs": 2669,
+        "n_updated_gy94": 2663,
+        "update_frac": 0.9978,
+        "kappa_used": 1.686,
+        "old_sat_ge_323": 602,
+        "new_eq_32381": 3,
+        "new_at_cap_60": 138,
+        "gy94_quantiles": {
+          "q25": 0.789,
+          "median": 1.215,
+          "q75": 2.613,
+          "q95": 6.0
+        },
+        "elapsed_sec": 7.02
+      },
+      {
+        "split": "dev_blind",
+        "species": "sorghum_bicolor",
+        "n_pairs": 2617,
+        "n_updated_gy94": 2616,
+        "update_frac": 0.9996,
+        "kappa_used": 1.2,
+        "old_sat_ge_323": 319,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 73,
+        "gy94_quantiles": {
+          "q25": 0.706,
+          "median": 0.964,
+          "q75": 1.476,
+          "q95": 5.278
+        },
+        "elapsed_sec": 7.88
+      },
+      {
+        "split": "dev_blind",
+        "species": "zea_mays",
+        "n_pairs": 7037,
+        "n_updated_gy94": 7030,
+        "update_frac": 0.999,
+        "kappa_used": 1.74,
+        "old_sat_ge_323": 322,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 95,
+        "gy94_quantiles": {
+          "q25": 0.216,
+          "median": 0.378,
+          "q75": 0.869,
+          "q95": 2.75
+        },
+        "elapsed_sec": 17.0
+      },
+      {
+        "split": "private_blind",
+        "species": "amborella_trichopoda",
+        "n_pairs": 1042,
+        "n_updated_gy94": 1038,
+        "update_frac": 0.9962,
+        "kappa_used": 2.021,
+        "old_sat_ge_323": 498,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 105,
+        "gy94_quantiles": {
+          "q25": 0.855,
+          "median": 1.97,
+          "q75": 4.96,
+          "q95": 6.0
+        },
+        "elapsed_sec": 5.59
+      },
+      {
+        "split": "private_blind",
+        "species": "ananas_comosus",
+        "n_pairs": 3854,
+        "n_updated_gy94": 3852,
+        "update_frac": 0.9995,
+        "kappa_used": 1.7,
+        "old_sat_ge_323": 868,
+        "new_eq_32381": 2,
+        "new_at_cap_60": 200,
+        "gy94_quantiles": {
+          "q25": 0.768,
+          "median": 1.181,
+          "q75": 1.967,
+          "q95": 6.0
+        },
+        "elapsed_sec": 8.02
+      },
+      {
+        "split": "private_blind",
+        "species": "beta_vulgaris",
+        "n_pairs": 1206,
+        "n_updated_gy94": 1206,
+        "update_frac": 1.0,
+        "kappa_used": 2.258,
+        "old_sat_ge_323": 664,
+        "new_eq_32381": 0,
+        "new_at_cap_60": 197,
+        "gy94_quantiles": {
+          "q25": 1.571,
+          "median": 3.356,
+          "q75": 5.499,
+          "q95": 6.0
+        },
+        "elapsed_sec": 4.73
+      },
+      {
+        "split": "private_blind",
+        "species": "citrus_clementina",
+        "n_pairs": 6060,
+        "n_updated_gy94": 6054,
+        "update_frac": 0.999,
+        "kappa_used": 1.844,
+        "old_sat_ge_323": 1788,
+        "new_eq_32381": 6,
+        "new_at_cap_60": 401,
+        "gy94_quantiles": {
+          "q25": 0.828,
+          "median": 1.519,
+          "q75": 2.693,
+          "q95": 6.0
+        },
+        "elapsed_sec": 10.97
+      },
+      {
+        "split": "private_blind",
+        "species": "eucalyptus_grandis",
+        "n_pairs": 15640,
+        "n_updated_gy94": 15630,
+        "update_frac": 0.9994,
+        "kappa_used": 2.784,
+        "old_sat_ge_323": 3660,
+        "new_eq_32381": 6,
+        "new_at_cap_60": 867,
+        "gy94_quantiles": {
+          "q25": 0.304,
+          "median": 0.772,
+          "q75": 2.192,
+          "q95": 6.0
+        },
+        "elapsed_sec": 23.63
+      },
+      {
+        "split": "private_blind",
+        "species": "gossypium_raimondii",
+        "n_pairs": 18271,
+        "n_updated_gy94": 18261,
+        "update_frac": 0.9995,
+        "kappa_used": 2.22,
+        "old_sat_ge_323": 4181,
+        "new_eq_32381": 9,
+        "new_at_cap_60": 968,
+        "gy94_quantiles": {
+          "q25": 0.521,
+          "median": 0.865,
+          "q75": 2.15,
+          "q95": 6.0
+        },
+        "elapsed_sec": 27.26
+      },
+      {
+        "split": "private_blind",
+        "species": "hordeum_vulgare",
+        "n_pairs": 4718,
+        "n_updated_gy94": 4714,
+        "update_frac": 0.9992,
+        "kappa_used": 1.318,
+        "old_sat_ge_323": 666,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 181,
+        "gy94_quantiles": {
+          "q25": 0.429,
+          "median": 0.927,
+          "q75": 1.642,
+          "q95": 5.689
+        },
+        "elapsed_sec": 8.26
+      },
+      {
+        "split": "private_blind",
+        "species": "malus_domestica",
+        "n_pairs": 21296,
+        "n_updated_gy94": 21290,
+        "update_frac": 0.9997,
+        "kappa_used": 2.137,
+        "old_sat_ge_323": 3431,
+        "new_eq_32381": 2,
+        "new_at_cap_60": 588,
+        "gy94_quantiles": {
+          "q25": 0.198,
+          "median": 0.357,
+          "q75": 1.524,
+          "q95": 5.345
+        },
+        "elapsed_sec": 32.31
+      },
+      {
+        "split": "private_blind",
+        "species": "musa_acuminata",
+        "n_pairs": 18494,
+        "n_updated_gy94": 18480,
+        "update_frac": 0.9992,
+        "kappa_used": 2.055,
+        "old_sat_ge_323": 1122,
+        "new_eq_32381": 6,
+        "new_at_cap_60": 394,
+        "gy94_quantiles": {
+          "q25": 0.457,
+          "median": 0.639,
+          "q75": 0.965,
+          "q95": 4.678
+        },
+        "elapsed_sec": 27.5
+      },
+      {
+        "split": "private_blind",
+        "species": "nymphaea_colorata",
+        "n_pairs": 4402,
+        "n_updated_gy94": 4399,
+        "update_frac": 0.9993,
+        "kappa_used": 2.008,
+        "old_sat_ge_323": 1109,
+        "new_eq_32381": 2,
+        "new_at_cap_60": 257,
+        "gy94_quantiles": {
+          "q25": 0.823,
+          "median": 1.167,
+          "q75": 2.083,
+          "q95": 6.0
+        },
+        "elapsed_sec": 10.25
+      },
+      {
+        "split": "private_blind",
+        "species": "physcomitrium_patens",
+        "n_pairs": 3881,
+        "n_updated_gy94": 3878,
+        "update_frac": 0.9992,
+        "kappa_used": 2.8,
+        "old_sat_ge_323": 330,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 91,
+        "gy94_quantiles": {
+          "q25": 0.588,
+          "median": 0.77,
+          "q75": 1.089,
+          "q95": 4.989
+        },
+        "elapsed_sec": 8.42
+      },
+      {
+        "split": "private_blind",
+        "species": "setaria_italica",
+        "n_pairs": 5189,
+        "n_updated_gy94": 5180,
+        "update_frac": 0.9983,
+        "kappa_used": 1.2,
+        "old_sat_ge_323": 847,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 193,
+        "gy94_quantiles": {
+          "q25": 0.695,
+          "median": 1.0,
+          "q75": 1.74,
+          "q95": 5.625
+        },
+        "elapsed_sec": 9.95
+      },
+      {
+        "split": "private_blind",
+        "species": "theobroma_cacao",
+        "n_pairs": 5678,
+        "n_updated_gy94": 5672,
+        "update_frac": 0.9989,
+        "kappa_used": 1.657,
+        "old_sat_ge_323": 2185,
+        "new_eq_32381": 4,
+        "new_at_cap_60": 383,
+        "gy94_quantiles": {
+          "q25": 1.239,
+          "median": 1.833,
+          "q75": 3.238,
+          "q95": 6.0
+        },
+        "elapsed_sec": 15.14
+      },
+      {
+        "split": "fragmented_stress",
+        "species": "frag_slow_woody",
+        "n_pairs": 18981,
+        "n_updated_gy94": 18967,
+        "update_frac": 0.9993,
+        "kappa_used": 2.196,
+        "old_sat_ge_323": 2949,
+        "new_eq_32381": 10,
+        "new_at_cap_60": 587,
+        "gy94_quantiles": {
+          "q25": 0.266,
+          "median": 0.465,
+          "q75": 1.674,
+          "q95": 5.407
+        },
+        "elapsed_sec": 33.58
+      },
+      {
+        "split": "fragmented_stress",
+        "species": "frag_wgd_pos",
+        "n_pairs": 7037,
+        "n_updated_gy94": 7030,
+        "update_frac": 0.999,
+        "kappa_used": 1.74,
+        "old_sat_ge_323": 322,
+        "new_eq_32381": 1,
+        "new_at_cap_60": 95,
+        "gy94_quantiles": {
+          "q25": 0.216,
+          "median": 0.378,
+          "q75": 0.869,
+          "q95": 2.75
+        },
+        "elapsed_sec": 15.32
+      },
+      {
+        "split": "fragmented_stress",
+        "species": "frag_zero_wgd",
+        "n_pairs": 5335,
+        "n_updated_gy94": 5328,
+        "update_frac": 0.9987,
+        "kappa_used": 1.814,
+        "old_sat_ge_323": 1684,
+        "new_eq_32381": 4,
+        "new_at_cap_60": 297,
+        "gy94_quantiles": {
+          "q25": 1.002,
+          "median": 1.507,
+          "q75": 2.625,
+          "q95": 6.0
+        },
+        "elapsed_sec": 12.65
+      },
+      {
+        "split": "wheat_allopolyploid",
+        "species": "triticum_aestivum",
+        "n_pairs": 111985,
+        "n_updated_gy94": 111960,
+        "update_frac": 0.9998,
+        "kappa_used": 1.682,
+        "old_sat_ge_323": 2312,
+        "new_eq_32381": 5,
+        "new_at_cap_60": 630,
+        "gy94_quantiles": {
+          "q25": 0.082,
+          "median": 0.16,
+          "q75": 0.439,
+          "q95": 1.438
+        },
+        "elapsed_sec": 100.23
+      }
+    ]
   }
 }

@@ -363,16 +363,16 @@ def _style_clean(ax: plt.Axes, grid_axis: str = "x") -> None:
         ax.set_axisbelow(True)
 
 
-def _get_or_compute_anchor_yn00(pred_dir: Path, showcase_dir: Path, kappa: float) -> pd.DataFrame:
-    """Compute & cache unsaturated PBL93/YN00 Ks for a solver's own Aim 1 anchor pairs."""
-    cache_pq = pred_dir / "anchor_yn00_ks.parquet"
+def _get_or_compute_anchor_gy94(pred_dir: Path, showcase_dir: Path, kappa: float, f3x4: Any = None) -> pd.DataFrame:
+    """Compute & cache unsaturated CODEML (GY94+F3x4) Ks for a solver's own Aim 1 anchor pairs."""
+    cache_pq = pred_dir / "anchor_gy94_ks.parquet"
     pair_pq = pred_dir / "wgd_pair_predictions.parquet"
     if not pair_pq.exists():
         return pd.DataFrame()
     if cache_pq.exists() and cache_pq.stat().st_mtime >= pair_pq.stat().st_mtime:
         try:
             df_c = pd.read_parquet(cache_pq)
-            if "ks" in df_c.columns and "ks_pbl93" in df_c.columns and len(df_c) > 0:
+            if "ks_gy94" in df_c.columns and len(df_c) > 0:
                 return df_c
         except Exception:
             pass
@@ -383,8 +383,10 @@ def _get_or_compute_anchor_yn00(pred_dir: Path, showcase_dir: Path, kappa: float
     if not {"gene_a", "gene_b"}.issubset(df_pair.columns) or len(df_pair) == 0:
         return pd.DataFrame()
     cds = ks_yn00.read_fasta(fa_path)
+    f3 = np.asarray(f3x4, dtype=np.float64) if f3x4 is not None else ks_yn00.estimate_f3x4_from_cds(cds)
+    model = ks_yn00.GY94F3x4Model(f3, kappa=kappa)
     pairs = list(zip(df_pair["gene_a"].astype(str), df_pair["gene_b"].astype(str)))
-    rows, _ = ks_yn00.compute_pairs_ks_table(pairs, cds, kappa=kappa, min_valid=25, min_aaid=0.22, ks_max=5.0)
+    rows, _ = ks_yn00.compute_pairs_gy94_table(pairs, cds, gy94_model=model, min_valid=25, min_aaid=0.22)
     if not rows:
         return pd.DataFrame()
     out_df = pd.DataFrame(rows)
@@ -412,7 +414,8 @@ def _render_aim1_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dic
     gene_p = pred_dir / "gene_predictions.parquet"
     cd_p = pred_dir / "cell_dosage_predictions.parquet"
 
-    # Panel a: wgd-style Unsaturated PBL93/YN00 Ks (Whole Paranome + Anchor Pairs + 3-Comp LogNormal Mixture)
+    # Panel a: wgd-style Unsaturated CODEML (GY94+F3x4) Ks
+    # Whole Paranome bg + Anchor Pairs fg + 3-Comp LogNormal Mixture fitted on Whole Paranome
     _style_clean(ax_a, "x")
     ev_list: list[dict[str, Any]] = []
     if ev_p.exists():
@@ -422,114 +425,128 @@ def _render_aim1_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dic
         elif isinstance(raw_ev, list):
             ev_list = raw_ev
 
-    # Load (or build) Arabidopsis Whole Paranome background + sister RBH mode in PBL93/YN00 space
+    # Load (or build) Arabidopsis Whole Paranome background + sister RBH mode in GY94+F3x4 space
     paranome_meta = ks_yn00.ensure_arabidopsis_paranome_cache(showcase_dir, cache_dir=SHOWCASE_DIR)
     kappa = float(paranome_meta.get("kappa", 1.80))
+    f3x4 = paranome_meta.get("f3x4")
     sis_ks_mode = paranome_meta.get("sister_ks_mode")
     wp_path = SHOWCASE_DIR / str(paranome_meta.get("parquet", "aim1_arabidopsis_paranome_yn00.parquet"))
     wp_df = pd.read_parquet(wp_path) if wp_path.exists() else pd.DataFrame()
 
-    yn_df = _get_or_compute_anchor_yn00(pred_dir, showcase_dir, kappa=kappa)
-    ks_col = "ks"
+    gy_df = _get_or_compute_anchor_gy94(pred_dir, showcase_dir, kappa=kappa, f3x4=f3x4)
     ks_vals = np.empty(0, dtype=float)
-    if len(yn_df) >= 5 and ks_col in yn_df.columns:
-        ks_vals = pd.to_numeric(yn_df[ks_col], errors="coerce").dropna().to_numpy(dtype=float)
-        ks_vals = ks_vals[(ks_vals >= 0.0) & (ks_vals <= 5.0)]
+    if len(gy_df) >= 5 and "ks_gy94" in gy_df.columns:
+        ks_vals = pd.to_numeric(gy_df["ks_gy94"], errors="coerce").dropna().to_numpy(dtype=float)
+        ks_vals = ks_vals[(ks_vals >= 0.0) & (ks_vals <= 6.0)]
     elif pair_p.exists():
         df_pair = pd.read_parquet(pair_p)
-        c_fb = next((c for c in ("ks", "pred_ks", "syn_ks") if c in df_pair.columns), None)
+        c_fb = next((c for c in ("ks_gy94", "ks", "pred_ks", "syn_ks") if c in df_pair.columns), None)
         if c_fb is not None:
             ks_vals = pd.to_numeric(df_pair[c_fb], errors="coerce").dropna().to_numpy(dtype=float)
-            ks_vals = ks_vals[(ks_vals >= 0.0) & (ks_vals <= 5.0)]
+            ks_vals = ks_vals[(ks_vals >= 0.0) & (ks_vals <= 6.0)]
 
+    stats["method"] = "GY94+F3x4"
     stats["n_pairs"] = int(len(ks_vals))
     stats["kappa"] = round(kappa, 3)
     if len(ks_vals) >= 10:
-        ks_xlim = 4.6
-        bins = np.linspace(0.0, ks_xlim, 38)
-        grid = np.linspace(0.02, ks_xlim, 300)
+        ks_xlim = 4.5
+        bins = np.linspace(0.0, ks_xlim, 37)
+        grid = np.linspace(0.02, ks_xlim, 320)
         ymax_all = 0.0
         legend_handles: list[Any] = []
 
-        # Background: Whole Paranome (node-weighted, showing recent SSD tail + ancient waves)
-        if len(wp_df) >= 50 and "ks" in wp_df.columns:
-            wp_ks = pd.to_numeric(wp_df["ks"], errors="coerce").to_numpy(dtype=float)
+        # Background: Whole Paranome (node-weighted, showing recent SSD tail + ancient alpha/beta/gamma waves)
+        wp_ks_all = np.empty(0, dtype=float)
+        wp_wt_all = np.empty(0, dtype=float)
+        if len(wp_df) >= 50:
+            wp_col = "ks_gy94" if "ks_gy94" in wp_df.columns else "ks"
+            wp_ks = pd.to_numeric(wp_df[wp_col], errors="coerce").to_numpy(dtype=float)
             wp_wt = pd.to_numeric(wp_df["weight"], errors="coerce").to_numpy(dtype=float) if "weight" in wp_df.columns else np.ones_like(wp_ks)
-            ok_wp = np.isfinite(wp_ks) & np.isfinite(wp_wt) & (wp_wt > 0) & (wp_ks >= 0.0) & (wp_ks <= ks_xlim)
-            wp_ks, wp_wt = wp_ks[ok_wp], wp_wt[ok_wp]
-            stats["n_paranome"] = int(len(wp_ks))
-            h_wp, _ = np.histogram(wp_ks, bins=bins, weights=wp_wt, density=True)
+            ok_wp_full = np.isfinite(wp_ks) & np.isfinite(wp_wt) & (wp_wt > 0) & (wp_ks >= 0.0) & (wp_ks <= 6.0)
+            wp_ks_all, wp_wt_all = wp_ks[ok_wp_full], wp_wt[ok_wp_full]
+            ok_wp = ok_wp_full & (wp_ks <= ks_xlim)
+            wp_ks_plot, wp_wt_plot = wp_ks[ok_wp], wp_wt[ok_wp]
+            stats["n_paranome"] = int(len(wp_ks_plot))
+            h_wp, _ = np.histogram(wp_ks_plot, bins=bins, weights=wp_wt_plot, density=True)
             ymax_all = max(ymax_all, float(np.max(h_wp)) if len(h_wp) else 0.0)
             ax_a.hist(
-                wp_ks,
+                wp_ks_plot,
                 bins=bins,
-                weights=wp_wt,
+                weights=wp_wt_plot,
                 density=True,
                 color="#D3CFC7",
-                alpha=0.52,
+                alpha=0.55,
                 edgecolor="#FFFFFF",
                 linewidth=0.35,
                 zorder=1,
             )
-            legend_handles.append(Patch(facecolor="#D3CFC7", alpha=0.75, label=f"Whole paranome (n={len(wp_ks):,})"))
+            legend_handles.append(Patch(facecolor="#D3CFC7", alpha=0.78, label=f"Whole paranome (n={len(wp_ks_plot):,})"))
 
-        # Foreground: Solver's own Syntenic Anchor Pairs (unsaturated PBL93/YN00, NO 3.2 truncation)
-        h_an, _ = np.histogram(ks_vals[ks_vals <= ks_xlim], bins=bins, density=True)
+        # Foreground: Solver's own Syntenic Anchor Pairs (unsaturated GY94+F3x4, NO 3.238 wall)
+        ks_an_plot = ks_vals[ks_vals <= ks_xlim]
+        h_an, _ = np.histogram(ks_an_plot, bins=bins, density=True)
         ymax_all = max(ymax_all, float(np.max(h_an)) if len(h_an) else 0.0)
         ax_a.hist(
-            ks_vals[ks_vals <= ks_xlim],
+            ks_an_plot,
             bins=bins,
             density=True,
             color=C_BLUE,
-            alpha=0.36,
+            alpha=0.34,
             edgecolor="#FFFFFF",
             linewidth=0.45,
             zorder=2,
         )
-        dens = _kde(ks_vals[ks_vals <= ks_xlim], grid, bw_scale=0.80)
+        dens = _kde(ks_an_plot, grid, bw_scale=0.80)
         ymax_all = max(ymax_all, float(np.max(dens)) if len(dens) else 0.0)
         ax_a.plot(grid, dens, color=C_SLATE, linewidth=1.85, zorder=4)
         legend_handles.append(Patch(facecolor=C_BLUE, alpha=0.55, edgecolor=C_SLATE, linewidth=0.8, label=f"Anchor pairs (n={len(ks_vals):,})"))
 
-        # 3-Component Log-Normal Mixture decomposition (At-alpha / At-beta / At-gamma)
-        mix3 = ks_yn00.fit_lognormal_mixture_k(
-            ks_vals, k=3, ks_min=0.22, ks_max=4.85, init_modes=[0.65, 1.25, 2.05]
-        )
-        if mix3.get("ok") and len(mix3.get("components", [])) == 3:
+        # 3-Component Log-Normal Mixture fitted on WHOLE PARANOME (Maere 2005 / Zwaenepoel 2019 standard!)
+        mix3 = paranome_meta.get("paranome_mix3")
+        if (not isinstance(mix3, dict) or not mix3.get("ok")) and len(wp_ks_all) >= 100:
+            mix3 = ks_yn00.fit_lognormal_mixture_k(
+                wp_ks_all, weights=wp_wt_all, k=3, ks_min=0.35, ks_max=4.50, init_modes=[0.75, 1.75, 3.00]
+            )
+        if isinstance(mix3, dict) and mix3.get("ok") and len(mix3.get("components", [])) == 3:
             comp_meta = [
                 ("At-α", C_CORAL),
                 ("At-β", C_OCHRE),
                 ("At-γ", C_PLUM),
             ]
-            # Scale mixture pdf to match full anchor density (fraction of pairs in [0.22, 4.85])
-            frac_in = float(np.mean((ks_vals >= 0.22) & (ks_vals <= 4.85)))
+            if len(wp_ks_all) > 0:
+                in_rng = (wp_ks_all >= 0.35) & (wp_ks_all <= 4.50)
+                frac_in = float(np.sum(wp_wt_all[in_rng]) / max(float(np.sum(wp_wt_all[wp_ks_all <= ks_xlim])), 1e-12))
+            else:
+                frac_in = 1.0
             peaks_summary = []
             for (cname, ccol), comp in zip(comp_meta, mix3["components"]):
                 cpdf = ks_yn00.eval_lognormal_pdf_ks(grid, comp) * frac_in
-                ax_a.plot(grid, cpdf, color=ccol, linestyle="--", linewidth=1.35, zorder=5)
+                ax_a.plot(grid, cpdf, color=ccol, linestyle="--", linewidth=1.45, zorder=5)
                 mode_v = float(comp["mode_ks"])
+                med_v = float(comp["median_ks"])
                 wt_pct = int(round(float(comp["weight"]) * 100))
-                peaks_summary.append({"name": cname, "mode_ks": mode_v, "median_ks": float(comp["median_ks"]), "weight": float(comp["weight"])})
+                peaks_summary.append({"name": cname, "mode_ks": mode_v, "median_ks": med_v, "weight": float(comp["weight"])})
                 legend_handles.append(
-                    plt.Line2D([0], [0], color=ccol, linestyle="--", linewidth=1.4, label=f"{cname}: Ks {mode_v:.2f} ({wt_pct}%)")
+                    plt.Line2D([0], [0], color=ccol, linestyle="--", linewidth=1.45, label=f"{cname}: Ks {med_v:.2f} ({wt_pct}%)")
                 )
             stats["mix3_peaks"] = peaks_summary
+            stats["mix3_source"] = "whole_paranome"
 
-        # Sister Ortholog RBH divergence dotted line (exact same PBL93/YN00 scale)
+        # Sister Ortholog RBH divergence dotted line (exact same GY94+F3x4 scale)
         if isinstance(sis_ks_mode, (int, float)) and 0.1 < float(sis_ks_mode) < ks_xlim:
             skf = float(sis_ks_mode)
             ax_a.axvline(skf, color="#4A5559", linestyle=":", linewidth=1.45, zorder=3)
             legend_handles.append(
                 plt.Line2D([0], [0], color="#4A5559", linestyle=":", linewidth=1.45, label=f"Sister RBH: Ks {skf:.2f}")
             )
-            stats["sister_ks_mode_pbl93"] = round(skf, 3)
+            stats["sister_ks_mode_gy94"] = round(skf, 3)
 
         ax_a.legend(
             handles=legend_handles,
             loc="upper right",
-            fontsize=6.1,
+            fontsize=6.0,
             handlelength=1.25,
-            labelspacing=0.34,
+            labelspacing=0.33,
             frameon=True,
             facecolor=BG_PANEL,
             edgecolor="none",
@@ -538,7 +555,7 @@ def _render_aim1_bio(fig: plt.Figure, pred_dir: Path, showcase_dir: Path) -> dic
         ax_a.set_xlim(0.0, ks_xlim)
         ax_a.set_xticks([0, 1, 2, 3, 4])
         ax_a.set_ylim(0.0, (ymax_all or 1.0) * 1.18)
-        ax_a.set_xlabel("Synonymous Divergence, Ks (PBL93 / YN00)")
+        ax_a.set_xlabel("Synonymous Divergence, Ks (CODEML / GY94-F3x4)")
         ax_a.set_ylabel("Pair Density")
         ax_a.set_title("a  Whole-Paranome & Anchor Ks (α/β/γ)", loc="left", pad=10)
     else:
