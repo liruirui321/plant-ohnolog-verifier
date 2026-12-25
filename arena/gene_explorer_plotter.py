@@ -162,24 +162,33 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     rec = _load_gene_detail(species, gene_key)
     _setup_rc()
 
-    fig = plt.figure(figsize=(12.2, 7.35), dpi=180)
-    gs = fig.add_gridspec(
+    fig = plt.figure(figsize=(12.2, 8.25), dpi=180)
+    gs_top = fig.add_gridspec(
         3,
         2,
-        height_ratios=[0.74, 1.30, 1.30],
+        height_ratios=[0.78, 1.24, 0.25],
         width_ratios=[1.08, 1.92],
         hspace=0.40,
         wspace=0.20,
         left=0.068,
         right=0.972,
-        top=0.838,
-        bottom=0.088,
+        top=0.858,
+        bottom=0.355,
+    )
+    gs_bot = fig.add_gridspec(
+        1,
+        1,
+        left=0.245,
+        right=0.972,
+        top=0.245,
+        bottom=0.072,
     )
 
-    ax_meta = fig.add_subplot(gs[0, 0])
-    mc_slot = gs[0, 1]
-    ax_cre = fig.add_subplot(gs[1, :])
-    ax_aim3 = fig.add_subplot(gs[2, :], sharex=ax_cre)
+    ax_meta = fig.add_subplot(gs_top[0, 0])
+    mc_slot = gs_top[0, 1]
+    ax_cre = fig.add_subplot(gs_top[1, :])
+    ax_ribbon = fig.add_subplot(gs_top[2, :], sharex=ax_cre)
+    ax_top6 = fig.add_subplot(gs_bot[0, 0])
 
     # Header title (clean, no dirty slug noise)
     disp = str(rec.get("display_name") or gene_key)
@@ -533,82 +542,193 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     )
 
     # ================================================================
-    # ROW 3: Aim 3 CRISPR Editing Safety & Target Priority (5'->3')
+    # ROW 3 (d): Aim 3 Aligned 30 kb Editability Heatmap Ribbon
     # ================================================================
-    _style_browser_ax(ax_aim3)
     gazing = _orient_iv(rec.get("gazing") or [])
-    # Draw candidate editing zones as subtle background washes (no competing mountains!)
-    for gz in gazing:
-        gs_kb, ge_kb = max(-15.0, float(gz["s"]) / 1000.0), min(15.0, float(gz["e"]) / 1000.0)
-        if ge_kb <= gs_kb:
-            continue
-        ax_aim3.axvspan(gs_kb, ge_kb, color=C_SAGE, alpha=0.12, linewidth=0, zorder=0)
+    y_edit = _build_continuous_track(x_kb, gazing, key="score", sigma_kb=0.35)
+    cmap_rib = LinearSegmentedColormap.from_list(
+        "edit_ribbon_sage",
+        ["#F5F3ED", "#CBE0D4", "#70A389", "#285846"],
+    )
+    ax_ribbon.imshow(
+        y_edit[None, :],
+        aspect="auto",
+        extent=(-15.0, 15.0, 0.0, 1.0),
+        cmap=cmap_rib,
+        vmin=0.0,
+        vmax=max(0.75, float(np.max(y_edit))),
+        interpolation="bilinear",
+        zorder=1,
+    )
+    ax_ribbon.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.78, zorder=3)
+    ax_ribbon.set_xlim(-15.0, 15.0)
+    ax_ribbon.set_ylim(0.0, 1.0)
+    ax_ribbon.set_yticks([])
+    for sp_name in ("top", "right", "left"):
+        ax_ribbon.spines[sp_name].set_visible(False)
+    ax_ribbon.spines["bottom"].set_color(SPINE_COLOR)
+    ax_ribbon.set_xlabel("Position Relative to TSS (kb)  —  ← Upstream Promoter  |  Gene Body →", fontsize=8.1)
+    ax_ribbon.text(
+        -0.010,
+        0.5,
+        "Edit\nZone",
+        fontsize=6.9,
+        color=C_SAGE,
+        va="center",
+        ha="right",
+        fontweight="bold",
+        transform=ax_ribbon.get_yaxis_transform(),
+        clip_on=False,
+    )
+    ax_ribbon.set_title("d  Aim 3 · 30 kb Editability Track (darker green = higher CRISPR potential, pins = Top 6 below)", loc="left", pad=6, fontsize=9.0)
 
-    ax_aim3.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.72, zorder=1)
-    ax_aim3.axhline(0.0, color=SPINE_COLOR, linewidth=0.8, zorder=1)
-
+    # Select Top 6 targets for Panel e (prefer real published wet-lab alleles if available!)
     zone_color = {
         "Forbidden": C_CORAL,
         "Tunable": C_SAGE,
         "Buffered": C_BLUE,
     }
-    edits = rec.get("edits") or []
-    n_wetlab = 0
-    max_pri = 0.0
-    for ed in edits:
-        raw_d = float(ed["dist_to_tss_bp"])
-        # aim2_peak edits were derived in raw genomic orientation; flip if strand == '-'
+    zone_label = {
+        "Forbidden": "Forbidden (avoid)",
+        "Tunable": "Tunable (edit)",
+        "Buffered": "Buffered (weak)",
+    }
+
+    def _fmt_pos_bp(d_bp: int) -> str:
+        if abs(d_bp) >= 1000:
+            return f"{d_bp / 1000.0:+.1f} kb"
+        return f"{d_bp:+d} bp"
+
+    def _oriented_dist(ed: dict[str, Any]) -> int:
+        raw_d = int(ed.get("dist_to_tss_bp", 0))
         if flip and ed.get("source") == "aim2_peak":
-            raw_d = -raw_d
-        xk = raw_d / 1000.0
-        if xk < -14.8 or xk > 14.8:
-            continue
-        pri = float(ed.get("priority_score", 0.0))
-        max_pri = max(max_pri, pri)
-        pz = str(ed.get("pred_zone", "Buffered"))
-        col = zone_color.get(pz, C_GRAY)
-        is_wl = ed.get("source") == "wetlab_published"
-        if is_wl:
-            n_wetlab += 1
-        ax_aim3.plot([xk, xk], [0.0, pri], color=col, linewidth=1.35 if not is_wl else 1.75, alpha=0.78, zorder=3)
-        ax_aim3.scatter(
-            [xk],
-            [pri],
-            s=56 if is_wl else 40,
-            marker="D" if is_wl else "o",
-            c=[col],
-            edgecolor=C_SLATE if is_wl else "#FFFFFF",
-            linewidth=1.15 if is_wl else 0.65,
-            zorder=5 if is_wl else 4,
-        )
+            return -raw_d
+        return raw_d
 
-    ax_aim3.set_xlim(-15.0, 15.0)
-    ax_aim3.set_ylim(-0.04, min(1.06, max(0.84, max_pri * 1.24)))
-    ax_aim3.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
-    ax_aim3.set_xlabel("Position Relative to TSS (kb)  —  ← Upstream Promoter  |  Gene Body →")
-    ax_aim3.set_ylabel("CRISPR Edit Priority")
-    ax_aim3.set_title("d  Aim 3 · CRISPR Editing Safety & Target Priority", loc="left", pad=8)
+    edits = rec.get("edits") or []
+    wl_edits = [e for e in edits if e.get("source") == "wetlab_published"]
+    has_wetlab = len(wl_edits) > 0
+    if has_wetlab:
+        # Sort highest priority first, pick top 6 distinct alleles
+        top6 = sorted(wl_edits, key=lambda x: -float(x.get("priority_score", 0.0)))[:6]
+    else:
+        top6 = sorted(edits, key=lambda x: -float(x.get("priority_score", 0.0)))[:6]
 
-    # Plain-English legend (zero jargon!)
-    leg_3 = [
-        Patch(facecolor=C_SAGE, alpha=0.22, edgecolor="none", label=f"Candidate Zone ({len(gazing)})"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_CORAL, markeredgecolor="#FFFFFF", markersize=6.6, label="Forbidden (avoid)"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_SAGE, markeredgecolor="#FFFFFF", markersize=6.6, label="Tunable (edit)"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_BLUE, markeredgecolor="#FFFFFF", markersize=6.6, label="Buffered (weak)"),
+    # Pin the Top 6 positions directly onto Ribbon d (links 30 kb track <-> Panel e!)
+    for ed in top6:
+        xk = _oriented_dist(ed) / 1000.0
+        if -14.8 <= xk <= 14.8:
+            col = zone_color.get(str(ed.get("pred_zone", "Buffered")), C_GRAY)
+            ax_ribbon.scatter(
+                [xk],
+                [0.86],
+                s=44,
+                marker="v",
+                c=[col],
+                edgecolor="#FFFFFF",
+                linewidth=0.65,
+                zorder=5,
+                clip_on=False,
+            )
+
+    # ================================================================
+    # ROW 4 (e): Top 6 CRISPR Targets / Published Wet-Lab Alleles
+    #            Crisp horizontal ranked lollipop chart (zero crowding!)
+    # ================================================================
+    ax_top6.set_facecolor(BG_PANEL)
+    for sp_name in ("top", "right"):
+        ax_top6.spines[sp_name].set_visible(False)
+    ax_top6.spines["left"].set_color(SPINE_COLOR)
+    ax_top6.spines["bottom"].set_color(SPINE_COLOR)
+    ax_top6.grid(axis="x", color=GRID_COLOR, linewidth=0.6, zorder=0)
+    ax_top6.set_axisbelow(True)
+
+    if top6:
+        # Plot highest score at the TOP row
+        rows_plot = list(reversed(top6))
+        ys = np.arange(len(rows_plot))
+        ylabels: list[str] = []
+        for yi, ed in zip(ys, rows_plot):
+            d_bp = _oriented_dist(ed)
+            pos_s = _fmt_pos_bp(d_bp)
+            elen = int(ed.get("edit_len_bp", 0))
+            et_raw = str(ed.get("edit_type", ""))
+            et_short = "SNP" if "sub" in et_raw else f"del {elen}bp"
+            pri = float(ed.get("priority_score", 0.0))
+            pz = str(ed.get("pred_zone", "Buffered"))
+            col = zone_color.get(pz, C_GRAY)
+
+            if has_wetlab:
+                aname = str(ed.get("allele_name") or ed.get("region_type") or "Allele")
+                if len(aname) > 14:
+                    aname = aname[:13] + "."
+                ylabels.append(f"{aname}  ({pos_s}, {et_short})")
+                wz = str(ed.get("wetlab_zone") or "?")
+                we = ed.get("wetlab_effect")
+                eff_txt = f" ({we:+.2f})" if we is not None else ""
+                note_txt = f"{pri:.2f}  ·  Pred: {pz}  |  Lab: {wz}{eff_txt}"
+            else:
+                src = str(ed.get("source") or "")
+                reg = str(ed.get("region_type") or "").replace("_", " ").title()
+                if src == "aim2_peak":
+                    reg = "Switch Peak"
+                elif not reg:
+                    reg = "Promoter" if d_bp < 0 else "Gene Body"
+                ylabels.append(f"{reg}  ({pos_s}, {et_short})")
+                note_txt = f"{pri:.2f}  ·  {zone_label.get(pz, pz)}"
+
+            ax_top6.plot([0.0, pri], [yi, yi], color=col, linewidth=2.3, alpha=0.82, zorder=3)
+            ax_top6.scatter(
+                [pri],
+                [yi],
+                s=68 if has_wetlab else 58,
+                marker="D" if has_wetlab else "o",
+                c=[col],
+                edgecolor=C_SLATE if has_wetlab else "#FFFFFF",
+                linewidth=1.05 if has_wetlab else 0.7,
+                zorder=4,
+            )
+            ax_top6.text(
+                pri + 0.025,
+                yi,
+                note_txt,
+                va="center",
+                ha="left",
+                fontsize=7.3,
+                color=INK,
+                zorder=5,
+            )
+
+        ax_top6.set_yticks(ys)
+        ax_top6.set_yticklabels(ylabels, fontsize=7.6, color=INK, fontweight="bold")
+        ax_top6.set_ylim(-0.6, len(rows_plot) - 0.35)
+        ax_top6.set_xlim(0.0, 1.38 if has_wetlab else 1.18)
+        ax_top6.set_xticks([0.0, 0.25, 0.5, 0.75, 1.0])
+        ax_top6.set_xlabel("Predicted Editing Priority (0–1)", fontsize=8.1)
+    else:
+        ax_top6.set_yticks([])
+        ax_top6.text(0.5, 0.5, "No CRISPR candidates evaluated for this locus", ha="center", va="center", color=INK_MUTED, transform=ax_top6.transAxes)
+
+    panel_e_title = (
+        f"e  Aim 3 · Top Published CRISPR Alleles (n={len(wl_edits)})"
+        if has_wetlab
+        else "e  Aim 3 · Top 6 Recommended CRISPR Targets"
+    )
+    ax_top6.set_title(panel_e_title, loc="left", pad=8, fontsize=9.0)
+
+    leg_e = [
+        Line2D([0], [0], marker="D" if has_wetlab else "o", color="none", markerfacecolor=C_SAGE, markeredgecolor=C_SLATE if has_wetlab else "#FFFFFF", markeredgewidth=0.9, markersize=6.4, label="Tunable (edit)"),
+        Line2D([0], [0], marker="D" if has_wetlab else "o", color="none", markerfacecolor=C_CORAL, markeredgecolor=C_SLATE if has_wetlab else "#FFFFFF", markeredgewidth=0.9, markersize=6.4, label="Forbidden (avoid)"),
+        Line2D([0], [0], marker="D" if has_wetlab else "o", color="none", markerfacecolor=C_BLUE, markeredgecolor=C_SLATE if has_wetlab else "#FFFFFF", markeredgewidth=0.9, markersize=6.4, label="Buffered (weak)"),
     ]
-    if n_wetlab > 0:
-        leg_3.append(
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_OCHRE, markeredgecolor=C_SLATE, markeredgewidth=1.0, markersize=6.2, label=f"Published CRISPR ({n_wetlab})")
-        )
-    ax_aim3.legend(
-        handles=leg_3,
-        loc="upper right",
-        ncol=len(leg_3),
+    ax_top6.legend(
+        handles=leg_e,
+        loc="lower right",
+        bbox_to_anchor=(1.0, 1.015),
+        ncol=3,
         fontsize=6.9,
-        facecolor=BG_PANEL,
-        edgecolor="none",
-        framealpha=0.88,
-        columnspacing=0.85,
+        frameon=False,
+        columnspacing=0.9,
         handletextpad=0.32,
     )
 
