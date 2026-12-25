@@ -350,11 +350,35 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         ax_mc.text(0.5, 0.5, msg, ha="center", va="center", fontsize=8.4, color=INK_MUTED, transform=ax_mc.transAxes)
 
     # ================================================================
-    # ROW 2: Aim 2 Closed-Book 30 kb CRE Browser
+    # Biological 5'->3' Orientation: ALWAYS Upstream (< 0) | Gene Body (> 0)
+    # Note: raw exons/tes/cres/gazing and source=='aim2_peak' edits are genomic
+    # coordinates (rel_bp - tss), so negate them when strand == '-'.
+    # source in ('standard_scan', 'wetlab_published') are already TSS-oriented.
+    # ================================================================
+    flip = str(rec.get("strand", "+")).strip() == "-"
+
+    def _orient_iv(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not flip:
+            return items
+        return [{**it, "s": -int(it["e"]), "e": -int(it["s"])} for it in items]
+
+    def _orient_pairs(items: list[Any]) -> list[Any]:
+        if not flip:
+            return items
+        out = []
+        for it in items:
+            if len(it) > 2:
+                out.append([-int(it[1]), -int(it[0])] + list(it[2:]))
+            else:
+                out.append([-int(it[1]), -int(it[0])])
+        return out
+
+    # ================================================================
+    # ROW 2: Aim 2 Predicted Regulatory Switches (CREs), 5'->3' aligned
     # ================================================================
     _style_browser_ax(ax_cre)
     x_kb = np.linspace(-15.0, 15.0, 900)
-    cres = rec.get("cres") or []
+    cres = _orient_iv(rec.get("cres") or [])
     non_te = [c for c in cres if int(c.get("is_te", 0)) == 0]
     te_cre = [c for c in cres if int(c.get("is_te", 0)) == 1]
 
@@ -362,16 +386,27 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     y_te = _build_continuous_track(x_kb, te_cre, key="score", sigma_kb=0.25)
 
     ax_cre.fill_between(x_kb, 0, y_nonte, color=C_BLUE, alpha=0.42, linewidth=0, zorder=2)
-    ax_cre.plot(x_kb, y_nonte, color=C_BLUE, linewidth=1.25, label=f"Non-TE CRE (n={len(non_te)})", zorder=3)
+    ax_cre.plot(x_kb, y_nonte, color=C_BLUE, linewidth=1.25, zorder=3)
     ax_cre.fill_between(x_kb, 0, y_te, color=C_CORAL, alpha=0.44, linewidth=0, zorder=3)
-    ax_cre.plot(x_kb, y_te, color=C_CORAL, linewidth=1.25, label=f"TE-CRE (n={len(te_cre)})", zorder=4)
+    ax_cre.plot(x_kb, y_te, color=C_CORAL, linewidth=1.25, zorder=4)
 
     ax_cre.axhline(0.0, color=SPINE_COLOR, linewidth=0.85, zorder=2)
     ax_cre.axhline(0.5, color=GRID_COLOR, linewidth=0.75, linestyle="--", zorder=1)
-    ax_cre.axvline(0.0, color=C_SLATE, linewidth=0.9, linestyle=":", alpha=0.65, zorder=1)
+    ax_cre.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.72, zorder=1)
 
-    # Below-zero genomic tracks: TE Intervals + Exons
-    tes = rec.get("tes") or []
+    # Crisp bent transcription start arrow at TSS = 0 kb pointing 5' -> 3'
+    ax_cre.plot([0.0, 0.0], [0.0, 0.99], color=C_SLATE, linewidth=1.0, zorder=5)
+    ax_cre.annotate(
+        "",
+        xy=(1.15, 0.99),
+        xytext=(-0.03, 0.99),
+        arrowprops=dict(arrowstyle="-|>", color=C_SLATE, lw=1.1, mutation_scale=8.5),
+        zorder=6,
+    )
+    ax_cre.text(-0.25, 1.00, "TSS", fontsize=6.9, color=C_SLATE, fontweight="bold", ha="right", va="center", zorder=6)
+
+    # Below-zero genomic tracks: TE Intervals + Gene Exon-Intron Model
+    tes = _orient_pairs(rec.get("tes") or [])
     for t in tes:
         s_kb, e_kb = float(t[0]) / 1000.0, float(t[1]) / 1000.0
         if e_kb < -15.0 or s_kb > 15.0:
@@ -379,54 +414,88 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         ax_cre.add_patch(
             Rectangle((max(-15.0, s_kb), -0.145), max(0.08, min(15.0, e_kb) - max(-15.0, s_kb)), 0.085, facecolor=C_OCHRE, alpha=0.85, edgecolor="none", zorder=2)
         )
-    exons = rec.get("exons") or []
-    for ex in exons:
+
+    exons_raw = sorted(_orient_pairs(rec.get("exons") or []), key=lambda x: (float(x[0]), float(x[1])))
+    # Identify focal gene exon chain starting near TSS = 0 kb (contiguous gaps <= 4.0 kb)
+    focal_idx: set[int] = set()
+    anchor = None
+    for i, ex in enumerate(exons_raw):
+        s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
+        if s_kb <= 0.6 and e_kb >= -0.25:
+            anchor = i
+            break
+    if anchor is not None:
+        focal_idx.add(anchor)
+        prev_e = float(exons_raw[anchor][1]) / 1000.0
+        for i in range(anchor + 1, len(exons_raw)):
+            cs, ce = float(exons_raw[i][0]) / 1000.0, float(exons_raw[i][1]) / 1000.0
+            if cs - prev_e <= 4.0:
+                focal_idx.add(i)
+                prev_e = max(prev_e, ce)
+            else:
+                break
+        f_start = max(-15.0, float(exons_raw[min(focal_idx)][0]) / 1000.0)
+        f_end = min(15.0, float(exons_raw[max(focal_idx)][1]) / 1000.0)
+        ax_cre.plot([f_start, f_end], [-0.230, -0.230], color=C_SLATE, linewidth=1.1, zorder=2)
+
+    for i, ex in enumerate(exons_raw):
         s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
         if e_kb < -15.0 or s_kb > 15.0:
             continue
+        is_focal = i in focal_idx
         ax_cre.add_patch(
-            Rectangle((max(-15.0, s_kb), -0.275), max(0.08, min(15.0, e_kb) - max(-15.0, s_kb)), 0.09, facecolor=C_SLATE, alpha=0.92, edgecolor="none", zorder=3)
+            Rectangle(
+                (max(-15.0, s_kb), -0.275),
+                max(0.08, min(15.0, e_kb) - max(-15.0, s_kb)),
+                0.09,
+                facecolor=C_SLATE if is_focal else "#9AA6AC",
+                alpha=0.95 if is_focal else 0.68,
+                edgecolor="none",
+                zorder=3 if is_focal else 2,
+            )
         )
 
     ax_cre.set_xlim(-15.0, 15.0)
-    ax_cre.set_ylim(-0.33, 1.09)
+    ax_cre.set_ylim(-0.33, 1.12)
     ax_cre.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
-    ax_cre.set_ylabel("Predicted CRE Score")
+    ax_cre.set_ylabel("Switch Score (0–1)")
     ax_cre.tick_params(axis="x", labelbottom=False)
-    ax_cre.set_title("c  Aim 2 · Closed-Book 30 kb Regulatory Element Browser", loc="left", pad=8)
+    ax_cre.set_title("c  Aim 2 · Predicted Regulatory Switches (CREs)", loc="left", pad=8)
 
-    # Track captions cleanly in left margin outside data bars (never overlaps -15 kb bars)
+    # Track captions cleanly in left margin outside data bars
     ax_cre.text(-0.010, -0.102, "TE", fontsize=6.9, color="#8E6E33", va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
-    ax_cre.text(-0.010, -0.230, "Exon", fontsize=6.9, color=C_SLATE, va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
+    ax_cre.text(-0.010, -0.230, "Gene", fontsize=6.9, color=C_SLATE, va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
 
     leg_cre = [
-        Patch(facecolor=C_BLUE, alpha=0.72, label=f"Non-TE CRE (n={len(non_te)})"),
-        Patch(facecolor=C_CORAL, alpha=0.75, label=f"TE-CRE (n={len(te_cre)})"),
-        Patch(facecolor=C_OCHRE, alpha=0.88, label=f"TE Interval (n={len(tes)})"),
-        Patch(facecolor=C_SLATE, alpha=0.92, label=f"Exon (n={len(exons)})"),
+        Patch(facecolor=C_BLUE, alpha=0.72, label=f"Normal Switch ({len(non_te)})"),
+        Patch(facecolor=C_CORAL, alpha=0.75, label=f"TE Switch ({len(te_cre)})"),
+        Patch(facecolor=C_OCHRE, alpha=0.88, label=f"TE ({len(tes)})"),
+        Patch(facecolor=C_SLATE, alpha=0.95, label=f"Focal Gene"),
     ]
     ax_cre.legend(
         handles=leg_cre,
         loc="upper right",
         ncol=4,
-        fontsize=7.3,
+        fontsize=7.2,
         facecolor=BG_PANEL,
         edgecolor="none",
         framealpha=0.88,
-        columnspacing=1.0,
+        columnspacing=0.95,
     )
 
     # ================================================================
-    # ROW 3: Aim 3 Aligned Gazing Windows & CRISPR Editing Safety Map
+    # ROW 3: Aim 3 CRISPR Editing Safety & Target Priority (5'->3')
     # ================================================================
     _style_browser_ax(ax_aim3)
-    gazing = rec.get("gazing") or []
-    y_gaz = _build_continuous_track(x_kb, gazing, key="score", sigma_kb=0.35)
-    if np.max(y_gaz) > 0:
-        ax_aim3.fill_between(x_kb, 0, y_gaz, color=C_SAGE, alpha=0.18, linewidth=0, zorder=1)
-        ax_aim3.plot(x_kb, y_gaz, color=C_SAGE, linewidth=1.15, linestyle="-", alpha=0.85, zorder=2)
+    gazing = _orient_iv(rec.get("gazing") or [])
+    # Draw candidate editing zones as subtle background washes (no competing mountains!)
+    for gz in gazing:
+        gs_kb, ge_kb = max(-15.0, float(gz["s"]) / 1000.0), min(15.0, float(gz["e"]) / 1000.0)
+        if ge_kb <= gs_kb:
+            continue
+        ax_aim3.axvspan(gs_kb, ge_kb, color=C_SAGE, alpha=0.12, linewidth=0, zorder=0)
 
-    ax_aim3.axvline(0.0, color=C_SLATE, linewidth=0.9, linestyle=":", alpha=0.65, zorder=1)
+    ax_aim3.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.72, zorder=1)
     ax_aim3.axhline(0.0, color=SPINE_COLOR, linewidth=0.8, zorder=1)
 
     zone_color = {
@@ -436,56 +505,62 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     }
     edits = rec.get("edits") or []
     n_wetlab = 0
+    max_pri = 0.0
     for ed in edits:
-        xk = float(ed["dist_to_tss_bp"]) / 1000.0
+        raw_d = float(ed["dist_to_tss_bp"])
+        # aim2_peak edits were derived in raw genomic orientation; flip if strand == '-'
+        if flip and ed.get("source") == "aim2_peak":
+            raw_d = -raw_d
+        xk = raw_d / 1000.0
         if xk < -14.8 or xk > 14.8:
             continue
         pri = float(ed.get("priority_score", 0.0))
+        max_pri = max(max_pri, pri)
         pz = str(ed.get("pred_zone", "Buffered"))
         col = zone_color.get(pz, C_GRAY)
         is_wl = ed.get("source") == "wetlab_published"
         if is_wl:
             n_wetlab += 1
-        ax_aim3.plot([xk, xk], [0.0, pri], color=col, linewidth=1.15 if not is_wl else 1.55, alpha=0.72, zorder=3)
+        ax_aim3.plot([xk, xk], [0.0, pri], color=col, linewidth=1.35 if not is_wl else 1.75, alpha=0.78, zorder=3)
         ax_aim3.scatter(
             [xk],
             [pri],
-            s=46 if is_wl else 32,
+            s=56 if is_wl else 40,
             marker="D" if is_wl else "o",
             c=[col],
             edgecolor=C_SLATE if is_wl else "#FFFFFF",
-            linewidth=1.1 if is_wl else 0.55,
+            linewidth=1.15 if is_wl else 0.65,
             zorder=5 if is_wl else 4,
         )
 
     ax_aim3.set_xlim(-15.0, 15.0)
-    max_y3 = max(0.85, float(np.max(y_gaz)) * 1.18, max((float(e.get("priority_score", 0.0)) for e in edits), default=0.0) * 1.18)
-    ax_aim3.set_ylim(-0.04, min(1.12, max_y3))
-    ax_aim3.set_xlabel("Distance to TSS (kb)  —  Aligned to Aim 2 30 kb Coordinates")
-    ax_aim3.set_ylabel("Gazing / CRISPR Priority")
-    ax_aim3.set_title("d  Aim 3 · Gazing Editing Windows & CRISPR 3-Zone Priority", loc="left", pad=8)
+    ax_aim3.set_ylim(-0.04, min(1.06, max(0.84, max_pri * 1.24)))
+    ax_aim3.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
+    ax_aim3.set_xlabel("Position Relative to TSS (kb)  —  ← Upstream Promoter  |  Gene Body →")
+    ax_aim3.set_ylabel("CRISPR Edit Priority")
+    ax_aim3.set_title("d  Aim 3 · CRISPR Editing Safety & Target Priority", loc="left", pad=8)
 
-    # Compact legend
+    # Plain-English legend (zero jargon!)
     leg_3 = [
-        Patch(facecolor=C_SAGE, alpha=0.28, edgecolor=C_SAGE, linewidth=0.8, label=f"Gazing Window (n={len(gazing)})"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_CORAL, markeredgecolor="#FFFFFF", markersize=6.5, label="Forbidden"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_SAGE, markeredgecolor="#FFFFFF", markersize=6.5, label="Tunable"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_BLUE, markeredgecolor="#FFFFFF", markersize=6.5, label="Buffered"),
+        Patch(facecolor=C_SAGE, alpha=0.22, edgecolor="none", label=f"Candidate Zone ({len(gazing)})"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_CORAL, markeredgecolor="#FFFFFF", markersize=6.6, label="Forbidden (avoid)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_SAGE, markeredgecolor="#FFFFFF", markersize=6.6, label="Tunable (edit)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=C_BLUE, markeredgecolor="#FFFFFF", markersize=6.6, label="Buffered (weak)"),
     ]
     if n_wetlab > 0:
         leg_3.append(
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_OCHRE, markeredgecolor=C_SLATE, markeredgewidth=1.0, markersize=6.2, label=f"Wet-lab CRISPR (n={n_wetlab})")
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_OCHRE, markeredgecolor=C_SLATE, markeredgewidth=1.0, markersize=6.2, label=f"Published CRISPR ({n_wetlab})")
         )
     ax_aim3.legend(
         handles=leg_3,
         loc="upper right",
         ncol=len(leg_3),
-        fontsize=7.2,
+        fontsize=6.9,
         facecolor=BG_PANEL,
         edgecolor="none",
         framealpha=0.88,
-        columnspacing=0.9,
-        handletextpad=0.35,
+        columnspacing=0.85,
+        handletextpad=0.32,
     )
 
     layout_res = audit_matplotlib_layout(fig) if run_qa else None
