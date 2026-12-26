@@ -30,7 +30,31 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import ConnectionPatch, Patch, Rectangle
+from matplotlib.path import Path as MplPath
 import numpy as np
+
+
+def _make_scissors_marker() -> MplPath:
+    """Crisp pure-vector linear miniature scissors icon (zero emoji, DPI-independent)."""
+    verts: list[tuple[float, float]] = []
+    codes: list[int] = []
+    # Two crossed blades intersecting cleanly near (0, 0.08)
+    for (x0, y0), (x1, y1) in [
+        ((-0.26, -0.36), (0.48, 0.88)),
+        ((0.26, -0.36), (-0.48, 0.88)),
+    ]:
+        verts.extend([(x0, y0), (x1, y1)])
+        codes.extend([MplPath.MOVETO, MplPath.LINETO])
+    # Two crisp circular finger-ring handles
+    angles = np.linspace(0.0, 2.0 * np.pi, 13)
+    for cx, cy, rad in [(-0.42, -0.58, 0.25), (0.42, -0.58, 0.25)]:
+        for i, a in enumerate(angles):
+            verts.append((cx + rad * float(np.cos(a)), cy + rad * float(np.sin(a))))
+            codes.append(MplPath.MOVETO if i == 0 else MplPath.LINETO)
+    return MplPath(np.asarray(verts, dtype=float), codes)
+
+
+SCISSORS_MARKER = _make_scissors_marker()
 
 ARENA_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = ARENA_DIR.parent
@@ -662,15 +686,18 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             ax_zoom.plot([xk, xk], [0.0, ef], color=col, linewidth=0.95, alpha=0.52, zorder=2)
 
             if is_snp:
-                ax_zoom.scatter([xk], [ef], s=22, marker="o", c=[col], edgecolor=C_SLATE, linewidth=0.7, zorder=4)
+                ax_zoom.scatter([xk], [ef], s=32, marker="o", c=[BG_PANEL], edgecolor="none", zorder=3.8)
+                ax_zoom.scatter([xk], [ef], s=64, marker=SCISSORS_MARKER, facecolors="none", edgecolors=col, linewidths=1.15, zorder=4.2)
             else:
                 half_kb = elen / 2000.0
                 vis_hw = max(half_kb, 0.006 * z_span)
                 xl, xr = max(zoom_lo, xk - vis_hw), min(zoom_hi, xk + vis_hw)
-                ax_zoom.plot([xl, xr], [ef, ef], color=col, linewidth=2.8, solid_capstyle="butt", alpha=0.90, zorder=3)
+                ax_zoom.plot([xl, xr], [ef, ef], color=col, linewidth=2.6, solid_capstyle="butt", alpha=0.88, zorder=3)
                 ax_zoom.plot([xl, xl], [ef - cap_h, ef + cap_h], color=col, linewidth=1.15, alpha=0.92, zorder=3)
                 ax_zoom.plot([xr, xr], [ef - cap_h, ef + cap_h], color=col, linewidth=1.15, alpha=0.92, zorder=3)
-                ax_zoom.scatter([xk], [ef], s=14, marker="o", c=[col], edgecolor=C_SLATE, linewidth=0.6, zorder=4)
+                # Subtle white halo so the deletion bar never clutters the scissor blades
+                ax_zoom.scatter([xk], [ef], s=38, marker="o", c=[BG_PANEL], edgecolor="none", zorder=3.8)
+                ax_zoom.scatter([xk], [ef], s=76, marker=SCISSORS_MARKER, facecolors="none", edgecolors=col, linewidths=1.15, zorder=4.2)
 
         # Greedy non-overlapping callouts on top landmark alleles (max 4: strongest gains + losses)
         placed_pos: list[tuple[float, int]] = []  # (x_kb, sign)
@@ -711,9 +738,9 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         ax_zoom.set_title(f"d  Aim 3 · Zoom-In CRISPR Interval Map (n={len(wl_edits)} Alleles; |—| = true deletion span)", loc="left", pad=8, fontsize=9.1)
 
         leg_d = [
-            Line2D([0], [0], color=C_SAGE, linewidth=2.4, marker="o", markeredgecolor=C_SLATE, markeredgewidth=0.6, markersize=4.0, label="Pred: Tunable"),
-            Line2D([0], [0], color=C_CORAL, linewidth=2.4, marker="o", markeredgecolor=C_SLATE, markeredgewidth=0.6, markersize=4.0, label="Pred: Forbidden"),
-            Line2D([0], [0], color=C_BLUE, linewidth=2.4, marker="o", markeredgecolor=C_SLATE, markeredgewidth=0.6, markersize=4.0, label="Pred: Buffered"),
+            Line2D([0], [0], color=C_SAGE, linewidth=2.2, marker=SCISSORS_MARKER, markerfacecolor="none", markeredgecolor=C_SAGE, markeredgewidth=1.0, markersize=7.4, label="Pred: Tunable"),
+            Line2D([0], [0], color=C_CORAL, linewidth=2.2, marker=SCISSORS_MARKER, markerfacecolor="none", markeredgecolor=C_CORAL, markeredgewidth=1.0, markersize=7.4, label="Pred: Forbidden"),
+            Line2D([0], [0], color=C_BLUE, linewidth=2.2, marker=SCISSORS_MARKER, markerfacecolor="none", markeredgecolor=C_BLUE, markeredgewidth=1.0, markersize=7.4, label="Pred: Buffered"),
         ]
         ax_zoom.legend(handles=leg_d, loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=3, fontsize=6.9, frameon=False, columnspacing=0.9, handletextpad=0.35)
 
@@ -778,15 +805,17 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             et_short = "SNP" if is_snp else f"del {elen}bp"
 
             if is_snp:
-                ax_zoom.scatter([xk], [ly], s=24, marker="o", c=[col], edgecolor="#FFFFFF", linewidth=0.75, zorder=4)
+                ax_zoom.scatter([xk], [ly], s=32, marker="o", c=[BG_PANEL], edgecolor="none", zorder=3.8)
+                ax_zoom.scatter([xk], [ly], s=68 + 24 * pri, marker=SCISSORS_MARKER, facecolors="none", edgecolors=col, linewidths=1.15, zorder=4.2)
             else:
                 half_kb = elen / 2000.0
                 vis_hw = max(half_kb, 0.008 * z_span)
                 xl, xr = max(zoom_lo, xk - vis_hw), min(zoom_hi, xk + vis_hw)
-                ax_zoom.plot([xl, xr], [ly, ly], color=col, linewidth=2.4, solid_capstyle="butt", alpha=0.90, zorder=3)
+                ax_zoom.plot([xl, xr], [ly, ly], color=col, linewidth=2.4, solid_capstyle="butt", alpha=0.88, zorder=3)
                 ax_zoom.plot([xl, xl], [ly - 0.026, ly + 0.026], color=col, linewidth=1.15, zorder=3)
                 ax_zoom.plot([xr, xr], [ly - 0.026, ly + 0.026], color=col, linewidth=1.15, zorder=3)
-                ax_zoom.scatter([xk], [ly], s=14 + 16 * pri, marker="o", c=[col], edgecolor="#FFFFFF", linewidth=0.7, zorder=4)
+                ax_zoom.scatter([xk], [ly], s=38, marker="o", c=[BG_PANEL], edgecolor="none", zorder=3.8)
+                ax_zoom.scatter([xk], [ly], s=68 + 26 * pri, marker=SCISSORS_MARKER, facecolors="none", edgecolors=col, linewidths=1.15, zorder=4.2)
 
             # Greedy non-overlapping annotation above bracket (never crosses TSS x=0 dotted line!)
             if len(placed_lane) < 5 and all(not (pl == pz and abs(xk - px) < 0.21 * z_span) for pl, px in placed_lane):
@@ -824,7 +853,7 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         leg_b = [
             Patch(facecolor=C_BLUE, alpha=0.28, label="Zoomed Normal Switch"),
             Patch(facecolor=C_CORAL, alpha=0.28, label="Zoomed TE Switch"),
-            Line2D([0], [0], color=C_SAGE, linewidth=2.4, marker="o", markersize=5.5, label="Cut Site (size = priority)"),
+            Line2D([0], [0], color=C_SAGE, linewidth=2.2, marker=SCISSORS_MARKER, markerfacecolor="none", markeredgecolor=C_SAGE, markeredgewidth=1.0, markersize=7.4, label="Cut Site (|—| = span)"),
         ]
         ax_zoom.legend(handles=leg_b, loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=3, fontsize=6.9, frameon=False, columnspacing=0.9, handletextpad=0.35)
 
