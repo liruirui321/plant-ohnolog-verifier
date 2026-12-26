@@ -557,11 +557,12 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     has_wetlab = len(wl_edits) > 0
 
     if has_wetlab:
-        xs_wl = [_oriented_dist(e) / 1000.0 for e in wl_edits]
-        span_wl = max(2.0, max(xs_wl) - min(xs_wl))
-        pad_wl = max(0.45, 0.14 * span_wl)
-        zoom_lo = max(-15.0, min(-0.9, min(xs_wl) - pad_wl))
-        zoom_hi = min(15.0, max(0.8, max(xs_wl) + pad_wl))
+        lo_vals = [(_oriented_dist(e) - max(1, int(e.get("edit_len_bp", 1))) / 2.0) / 1000.0 for e in wl_edits]
+        hi_vals = [(_oriented_dist(e) + max(1, int(e.get("edit_len_bp", 1))) / 2.0) / 1000.0 for e in wl_edits]
+        span_wl = max(2.0, max(hi_vals) - min(lo_vals))
+        pad_wl = max(0.42, 0.12 * span_wl)
+        zoom_lo = max(-15.0, min(-0.9, min(lo_vals) - pad_wl))
+        zoom_hi = min(15.0, max(0.8, max(hi_vals) + pad_wl))
     else:
         near_xs = [_oriented_dist(e) / 1000.0 for e in edits if -5500 <= _oriented_dist(e) <= 4500]
         zoom_lo = max(-15.0, min(-3.6, min(near_xs, default=-3.2) - 0.55))
@@ -646,14 +647,30 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             ax_zoom.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.72, zorder=1)
             ax_zoom.text(-0.012 * z_span, band_y0 + band_h * 0.5, "TSS", fontsize=6.8, color=C_SLATE, fontweight="bold", va="center", ha="right")
 
-        # Plot every published wet-lab allele as diverging stem + diamond colored by Aim 3 prediction
+        # Plot every published wet-lab allele as true-scale deletion interval |===| + petite anchor dot
+        cap_h = 0.025 * y_rng
         for ed in wl_edits:
             xk = _oriented_dist(ed) / 1000.0
             ef = float(ed["wetlab_effect"])
+            elen = max(1, int(ed.get("edit_len_bp", 1)))
+            et_raw = str(ed.get("edit_type", "")).lower()
+            is_snp = ("sub" in et_raw) or elen <= 1
             pz = str(ed.get("pred_zone", "Buffered"))
             col = zone_color.get(pz, C_GRAY)
-            ax_zoom.plot([xk, xk], [0.0, ef], color=col, linewidth=1.65, alpha=0.80, zorder=3)
-            ax_zoom.scatter([xk], [ef], s=58, marker="D", c=[col], edgecolor=C_SLATE, linewidth=1.0, zorder=4)
+
+            # Hairline vertical stem connecting 0 baseline -> effect height
+            ax_zoom.plot([xk, xk], [0.0, ef], color=col, linewidth=0.95, alpha=0.52, zorder=2)
+
+            if is_snp:
+                ax_zoom.scatter([xk], [ef], s=22, marker="o", c=[col], edgecolor=C_SLATE, linewidth=0.7, zorder=4)
+            else:
+                half_kb = elen / 2000.0
+                vis_hw = max(half_kb, 0.006 * z_span)
+                xl, xr = max(zoom_lo, xk - vis_hw), min(zoom_hi, xk + vis_hw)
+                ax_zoom.plot([xl, xr], [ef, ef], color=col, linewidth=2.8, solid_capstyle="butt", alpha=0.90, zorder=3)
+                ax_zoom.plot([xl, xl], [ef - cap_h, ef + cap_h], color=col, linewidth=1.15, alpha=0.92, zorder=3)
+                ax_zoom.plot([xr, xr], [ef - cap_h, ef + cap_h], color=col, linewidth=1.15, alpha=0.92, zorder=3)
+                ax_zoom.scatter([xk], [ef], s=14, marker="o", c=[col], edgecolor=C_SLATE, linewidth=0.6, zorder=4)
 
         # Greedy non-overlapping callouts on top landmark alleles (max 4: strongest gains + losses)
         placed_pos: list[tuple[float, int]] = []  # (x_kb, sign)
@@ -664,32 +681,41 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
                 break
             xk = _oriented_dist(ed) / 1000.0
             ef = float(ed["wetlab_effect"])
+            elen = max(1, int(ed.get("edit_len_bp", 1)))
             sgn = 1 if ef >= 0 else -1
             if any(abs(xk - px) < 0.17 * z_span and sgn == ps for px, ps in placed_pos):
                 continue
             aname = str(ed.get("allele_name") or "Allele")
-            dy = 0.06 * y_rng * sgn
+            dy = 0.065 * y_rng * sgn
             va = "bottom" if sgn > 0 else "top"
+            tx = xk
             ha = "center"
-            if xk > zoom_hi - 0.12 * z_span:
+            if xk > zoom_hi - 0.14 * z_span:
                 ha = "right"
-            elif xk < zoom_lo + 0.12 * z_span:
+            elif xk < zoom_lo + 0.14 * z_span:
                 ha = "left"
-            ax_zoom.text(xk, ef + dy, f"{aname} ({ef:+.2f})", fontsize=7.0, fontweight="bold", color=INK, ha=ha, va=va, zorder=6)
+            elif -0.15 * z_span < xk < 0.0:
+                ha = "right"
+                tx = min(xk, -0.015 * z_span)
+            elif 0.0 <= xk < 0.15 * z_span:
+                ha = "left"
+                tx = max(xk, 0.015 * z_span)
+            lbl_s = f"{aname} ({ef:+.2f})" if elen <= 1 else f"{aname} ({ef:+.2f}, {elen}bp)"
+            ax_zoom.text(tx, ef + dy, lbl_s, fontsize=6.7, fontweight="bold", color=INK, ha=ha, va=va, zorder=6)
             placed_pos.append((xk, sgn))
             n_lbl += 1
 
         ax_zoom.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
         ax_zoom.set_ylabel("Wet-Lab Effect (↓ Loss | ↑ Gain)", fontsize=8.1)
         ax_zoom.set_xlabel(f"Zoomed Position Relative to TSS (kb)  [{zoom_lo:+.1f} to {zoom_hi:+.1f} kb]  —  ← Promoter | Gene Body →", fontsize=8.1)
-        ax_zoom.set_title(f"d  Aim 3 · Zoom-In CRISPR Phenotype Map (n={len(wl_edits)} Published Alleles, color = model verdict)", loc="left", pad=8, fontsize=9.2)
+        ax_zoom.set_title(f"d  Aim 3 · Zoom-In CRISPR Interval Map (n={len(wl_edits)} Alleles; |—| = true deletion span)", loc="left", pad=8, fontsize=9.1)
 
         leg_d = [
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_SAGE, markeredgecolor=C_SLATE, markeredgewidth=0.9, markersize=6.2, label="Pred: Tunable (edit)"),
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_CORAL, markeredgecolor=C_SLATE, markeredgewidth=0.9, markersize=6.2, label="Pred: Forbidden (avoid)"),
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_BLUE, markeredgecolor=C_SLATE, markeredgewidth=0.9, markersize=6.2, label="Pred: Buffered (weak)"),
+            Line2D([0], [0], color=C_SAGE, linewidth=2.4, marker="o", markeredgecolor=C_SLATE, markeredgewidth=0.6, markersize=4.0, label="Pred: Tunable"),
+            Line2D([0], [0], color=C_CORAL, linewidth=2.4, marker="o", markeredgecolor=C_SLATE, markeredgewidth=0.6, markersize=4.0, label="Pred: Forbidden"),
+            Line2D([0], [0], color=C_BLUE, linewidth=2.4, marker="o", markeredgecolor=C_SLATE, markeredgewidth=0.6, markersize=4.0, label="Pred: Buffered"),
         ]
-        ax_zoom.legend(handles=leg_d, loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=3, fontsize=6.9, frameon=False, columnspacing=0.9, handletextpad=0.32)
+        ax_zoom.legend(handles=leg_d, loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=3, fontsize=6.9, frameon=False, columnspacing=0.9, handletextpad=0.35)
 
     else:
         # Mode B: Magnified 3-Lane Surgical CRISPR Blueprint (for pure-prediction genes)
@@ -746,16 +772,21 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             ly = lane_y.get(pz, 0.420)
             col = zone_color.get(pz, C_GRAY)
             pri = float(ed.get("priority_score", 0.0))
-            elen = int(ed.get("edit_len_bp", 0))
-            et_raw = str(ed.get("edit_type", ""))
-            et_short = "SNP" if "sub" in et_raw else f"del {elen}bp"
-            hw_kb = max(0.045, min(0.18, (elen / 1000.0) * 1.6))
+            elen = max(1, int(ed.get("edit_len_bp", 1)))
+            et_raw = str(ed.get("edit_type", "")).lower()
+            is_snp = ("sub" in et_raw) or elen <= 1
+            et_short = "SNP" if is_snp else f"del {elen}bp"
 
-            # Horizontal cut bracket |===|
-            ax_zoom.plot([xk - hw_kb, xk + hw_kb], [ly, ly], color=col, linewidth=2.6, solid_capstyle="butt", alpha=0.90, zorder=3)
-            ax_zoom.plot([xk - hw_kb, xk - hw_kb], [ly - 0.032, ly + 0.032], color=col, linewidth=1.35, zorder=3)
-            ax_zoom.plot([xk + hw_kb, xk + hw_kb], [ly - 0.032, ly + 0.032], color=col, linewidth=1.35, zorder=3)
-            ax_zoom.scatter([xk], [ly], s=42 + 46 * pri, marker="o", c=[col], edgecolor="#FFFFFF", linewidth=0.9, zorder=4)
+            if is_snp:
+                ax_zoom.scatter([xk], [ly], s=24, marker="o", c=[col], edgecolor="#FFFFFF", linewidth=0.75, zorder=4)
+            else:
+                half_kb = elen / 2000.0
+                vis_hw = max(half_kb, 0.008 * z_span)
+                xl, xr = max(zoom_lo, xk - vis_hw), min(zoom_hi, xk + vis_hw)
+                ax_zoom.plot([xl, xr], [ly, ly], color=col, linewidth=2.4, solid_capstyle="butt", alpha=0.90, zorder=3)
+                ax_zoom.plot([xl, xl], [ly - 0.026, ly + 0.026], color=col, linewidth=1.15, zorder=3)
+                ax_zoom.plot([xr, xr], [ly - 0.026, ly + 0.026], color=col, linewidth=1.15, zorder=3)
+                ax_zoom.scatter([xk], [ly], s=14 + 16 * pri, marker="o", c=[col], edgecolor="#FFFFFF", linewidth=0.7, zorder=4)
 
             # Greedy non-overlapping annotation above bracket (never crosses TSS x=0 dotted line!)
             if len(placed_lane) < 5 and all(not (pl == pz and abs(xk - px) < 0.21 * z_span) for pl, px in placed_lane):
