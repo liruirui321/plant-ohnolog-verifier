@@ -29,7 +29,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import ConnectionPatch, Patch, Rectangle
 import numpy as np
 
 ARENA_DIR = Path(__file__).resolve().parent
@@ -162,33 +162,24 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     rec = _load_gene_detail(species, gene_key)
     _setup_rc()
 
-    fig = plt.figure(figsize=(12.2, 8.25), dpi=180)
-    gs_top = fig.add_gridspec(
+    fig = plt.figure(figsize=(12.2, 7.95), dpi=180)
+    gs = fig.add_gridspec(
         3,
         2,
-        height_ratios=[0.78, 1.24, 0.25],
+        height_ratios=[0.74, 1.22, 1.48],
         width_ratios=[1.08, 1.92],
-        hspace=0.40,
+        hspace=0.46,
         wspace=0.20,
         left=0.068,
         right=0.972,
-        top=0.858,
-        bottom=0.355,
-    )
-    gs_bot = fig.add_gridspec(
-        1,
-        1,
-        left=0.245,
-        right=0.972,
-        top=0.245,
-        bottom=0.072,
+        top=0.848,
+        bottom=0.082,
     )
 
-    ax_meta = fig.add_subplot(gs_top[0, 0])
-    mc_slot = gs_top[0, 1]
-    ax_cre = fig.add_subplot(gs_top[1, :])
-    ax_ribbon = fig.add_subplot(gs_top[2, :], sharex=ax_cre)
-    ax_top6 = fig.add_subplot(gs_bot[0, 0])
+    ax_meta = fig.add_subplot(gs[0, 0])
+    mc_slot = gs[0, 1]
+    ax_cre = fig.add_subplot(gs[1, :])
+    ax_zoom = fig.add_subplot(gs[2, :])
 
     # Header title (clean, no dirty slug noise)
     disp = str(rec.get("display_name") or gene_key)
@@ -517,8 +508,8 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     ax_cre.set_ylim(-0.33, 1.12)
     ax_cre.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax_cre.set_ylabel("Switch Score (0–1)")
-    ax_cre.tick_params(axis="x", labelbottom=False)
-    ax_cre.set_title("c  Aim 2 · Predicted Regulatory Switches (CREs)", loc="left", pad=8)
+    ax_cre.tick_params(axis="x", labelsize=7.5, colors=INK_MUTED, pad=2)
+    ax_cre.set_title("c  Aim 2 · 30 kb Predicted Regulatory Switches (shaded window zooms into d below)", loc="left", pad=8)
 
     # Track captions cleanly in left margin outside data bars
     ax_cre.text(-0.010, -0.102, "TE", fontsize=6.9, color="#8E6E33", va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
@@ -528,7 +519,7 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         Patch(facecolor=C_BLUE, alpha=0.72, label=f"Normal Switch ({len(non_te)})"),
         Patch(facecolor=C_CORAL, alpha=0.75, label=f"TE Switch ({len(te_cre)})"),
         Patch(facecolor=C_OCHRE, alpha=0.88, label=f"TE ({len(tes)})"),
-        Patch(facecolor=C_SLATE, alpha=0.95, label=f"Focal Gene"),
+        Patch(facecolor=C_SLATE, alpha=0.95, label="Focal Gene"),
     ]
     ax_cre.legend(
         handles=leg_cre,
@@ -542,56 +533,12 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     )
 
     # ================================================================
-    # ROW 3 (d): Aim 3 Aligned 30 kb Editability Heatmap Ribbon
+    # Helper: Oriented edits + Smart Auto-Zoom Window [zoom_lo, zoom_hi]
     # ================================================================
-    gazing = _orient_iv(rec.get("gazing") or [])
-    y_edit = _build_continuous_track(x_kb, gazing, key="score", sigma_kb=0.35)
-    cmap_rib = LinearSegmentedColormap.from_list(
-        "edit_ribbon_sage",
-        ["#F5F3ED", "#CBE0D4", "#70A389", "#285846"],
-    )
-    ax_ribbon.imshow(
-        y_edit[None, :],
-        aspect="auto",
-        extent=(-15.0, 15.0, 0.0, 1.0),
-        cmap=cmap_rib,
-        vmin=0.0,
-        vmax=max(0.75, float(np.max(y_edit))),
-        interpolation="bilinear",
-        zorder=1,
-    )
-    ax_ribbon.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.78, zorder=3)
-    ax_ribbon.set_xlim(-15.0, 15.0)
-    ax_ribbon.set_ylim(0.0, 1.0)
-    ax_ribbon.set_yticks([])
-    for sp_name in ("top", "right", "left"):
-        ax_ribbon.spines[sp_name].set_visible(False)
-    ax_ribbon.spines["bottom"].set_color(SPINE_COLOR)
-    ax_ribbon.set_xlabel("Position Relative to TSS (kb)  —  ← Upstream Promoter  |  Gene Body →", fontsize=8.1)
-    ax_ribbon.text(
-        -0.010,
-        0.5,
-        "Edit\nZone",
-        fontsize=6.9,
-        color=C_SAGE,
-        va="center",
-        ha="right",
-        fontweight="bold",
-        transform=ax_ribbon.get_yaxis_transform(),
-        clip_on=False,
-    )
-    ax_ribbon.set_title("d  Aim 3 · 30 kb Editability Track (darker green = higher CRISPR potential, pins = Top 6 below)", loc="left", pad=6, fontsize=9.0)
-
-    # Select Top 6 targets for Panel e (prefer real published wet-lab alleles if available!)
     zone_color = {
         "Forbidden": C_CORAL,
         "Tunable": C_SAGE,
         "Buffered": C_BLUE,
-    }
-    zone_label = {
-        "Forbidden": "Forbidden (avoid)",
-        "Tunable": "Tunable (edit)",
-        "Buffered": "Buffered (weak)",
     }
 
     def _fmt_pos_bp(d_bp: int) -> str:
@@ -606,131 +553,249 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         return raw_d
 
     edits = rec.get("edits") or []
-    wl_edits = [e for e in edits if e.get("source") == "wetlab_published"]
+    wl_edits = [e for e in edits if e.get("source") == "wetlab_published" and e.get("wetlab_effect") is not None]
     has_wetlab = len(wl_edits) > 0
+
     if has_wetlab:
-        # Sort highest priority first, pick top 6 distinct alleles
-        top6 = sorted(wl_edits, key=lambda x: -float(x.get("priority_score", 0.0)))[:6]
+        xs_wl = [_oriented_dist(e) / 1000.0 for e in wl_edits]
+        span_wl = max(2.0, max(xs_wl) - min(xs_wl))
+        pad_wl = max(0.45, 0.14 * span_wl)
+        zoom_lo = max(-15.0, min(-0.9, min(xs_wl) - pad_wl))
+        zoom_hi = min(15.0, max(0.8, max(xs_wl) + pad_wl))
     else:
-        top6 = sorted(edits, key=lambda x: -float(x.get("priority_score", 0.0)))[:6]
+        near_xs = [_oriented_dist(e) / 1000.0 for e in edits if -5500 <= _oriented_dist(e) <= 4500]
+        zoom_lo = max(-15.0, min(-3.6, min(near_xs, default=-3.2) - 0.55))
+        zoom_hi = min(15.0, max(1.1, max(near_xs, default=0.5) + 0.65))
+    z_span = max(1.0, zoom_hi - zoom_lo)
 
-    # Pin the Top 6 positions directly onto Ribbon d (links 30 kb track <-> Panel e!)
-    for ed in top6:
-        xk = _oriented_dist(ed) / 1000.0
-        if -14.8 <= xk <= 14.8:
-            col = zone_color.get(str(ed.get("pred_zone", "Buffered")), C_GRAY)
-            ax_ribbon.scatter(
-                [xk],
-                [0.86],
-                s=44,
-                marker="v",
-                c=[col],
-                edgecolor="#FFFFFF",
-                linewidth=0.65,
-                zorder=5,
-                clip_on=False,
-            )
+    # Highlight zoomed region on Panel c + draw delicate trapezoid zoom cone into Panel d
+    ax_cre.axvspan(zoom_lo, zoom_hi, color=C_SAGE, alpha=0.08, linewidth=0, zorder=0)
+    ax_cre.axvline(zoom_lo, color=C_SAGE, linewidth=0.85, linestyle=":", alpha=0.65, zorder=1)
+    ax_cre.axvline(zoom_hi, color=C_SAGE, linewidth=0.85, linestyle=":", alpha=0.65, zorder=1)
+
+    for (x_c, x_d_axes) in ((zoom_lo, 0.0), (zoom_hi, 1.0)):
+        con = ConnectionPatch(
+            xyA=(x_c, -0.33),
+            coordsA=ax_cre.transData,
+            xyB=(x_d_axes, 1.0),
+            coordsB=ax_zoom.transAxes,
+            color="#B5AFA2",
+            linewidth=0.9,
+            linestyle="--",
+            alpha=0.78,
+            zorder=1,
+        )
+        fig.add_artist(con)
+
+    # Build zoomed continuous curves for subtle context background
+    x_zoom = np.linspace(zoom_lo, zoom_hi, 600)
+    gazing = _orient_iv(rec.get("gazing") or [])
+    y_gz_z = _build_continuous_track(x_zoom, gazing, key="score", sigma_kb=0.22)
+    y_sw_nt_z = _build_continuous_track(x_zoom, non_te, key="score", sigma_kb=0.18)
+    y_sw_te_z = _build_continuous_track(x_zoom, te_cre, key="score", sigma_kb=0.18)
 
     # ================================================================
-    # ROW 4 (e): Top 6 CRISPR Targets / Published Wet-Lab Alleles
-    #            Crisp horizontal ranked lollipop chart (zero crowding!)
+    # ROW 3 (d): Zoom-In CRISPR Editing Blueprint
+    #   Mode A (has_wetlab): Diverging ↑Gain / ↓Loss Phenotype Map
+    #   Mode B (prediction): 3-Lane Surgical Safety Blueprint
     # ================================================================
-    ax_top6.set_facecolor(BG_PANEL)
+    ax_zoom.set_facecolor(BG_PANEL)
     for sp_name in ("top", "right"):
-        ax_top6.spines[sp_name].set_visible(False)
-    ax_top6.spines["left"].set_color(SPINE_COLOR)
-    ax_top6.spines["bottom"].set_color(SPINE_COLOR)
-    ax_top6.grid(axis="x", color=GRID_COLOR, linewidth=0.6, zorder=0)
-    ax_top6.set_axisbelow(True)
+        ax_zoom.spines[sp_name].set_visible(False)
+    ax_zoom.spines["left"].set_color(SPINE_COLOR)
+    ax_zoom.spines["bottom"].set_color(SPINE_COLOR)
+    ax_zoom.grid(axis="x", color=GRID_COLOR, linewidth=0.6, zorder=0)
+    ax_zoom.set_axisbelow(True)
+    ax_zoom.set_xlim(zoom_lo, zoom_hi)
 
-    if top6:
-        # Plot highest score at the TOP row
-        rows_plot = list(reversed(top6))
-        ys = np.arange(len(rows_plot))
-        ylabels: list[str] = []
-        for yi, ed in zip(ys, rows_plot):
+    if has_wetlab:
+        # Mode A: Real Published CRISPR Diverging Effect Map (↑ Gain / ↓ Loss)
+        effs = [float(e["wetlab_effect"]) for e in wl_edits]
+        ymin_raw = min(-0.28, min(effs) * 1.32)
+        ymax_raw = max(0.35, max(effs) * 1.30)
+        y_rng = ymax_raw - ymin_raw
+        # Put a sleek zoomed gene-structure strip across the very top band above data
+        band_y0 = ymax_raw + 0.08 * y_rng
+        band_h = 0.07 * y_rng
+        ax_zoom.set_ylim(ymin_raw, band_y0 + band_h * 1.65)
+
+        # Subtle editability wash behind data (scaled gently)
+        for gz in gazing:
+            gs_kb, ge_kb = max(zoom_lo, float(gz["s"]) / 1000.0), min(zoom_hi, float(gz["e"]) / 1000.0)
+            if ge_kb > gs_kb:
+                ax_zoom.axvspan(gs_kb, ge_kb, color=C_SAGE, alpha=0.07, linewidth=0, zorder=0)
+
+        # Zoomed Focal Gene exons in top strip
+        if anchor is not None:
+            f_s = max(zoom_lo, float(exons_raw[min(focal_idx)][0]) / 1000.0)
+            f_e = min(zoom_hi, float(exons_raw[max(focal_idx)][1]) / 1000.0)
+            if f_e > f_s:
+                ax_zoom.plot([f_s, f_e], [band_y0 + band_h * 0.5, band_y0 + band_h * 0.5], color=C_SLATE, linewidth=1.2, zorder=2)
+        for i, ex in enumerate(exons_raw):
+            s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
+            if e_kb < zoom_lo or s_kb > zoom_hi or i not in focal_idx:
+                continue
+            ax_zoom.add_patch(
+                Rectangle((max(zoom_lo, s_kb), band_y0), max(0.03, min(zoom_hi, e_kb) - max(zoom_lo, s_kb)), band_h, facecolor=C_SLATE, alpha=0.92, edgecolor="none", zorder=3)
+            )
+        ax_zoom.text(zoom_lo + 0.016 * z_span, band_y0 + band_h * 0.5, "Gene", fontsize=6.8, color=C_SLATE, fontweight="bold", va="center", ha="left")
+
+        # Baselines
+        ax_zoom.axhline(0.0, color="#6A736E", linewidth=0.95, zorder=2)
+        if zoom_lo < 0.0 < zoom_hi:
+            ax_zoom.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.72, zorder=1)
+            ax_zoom.text(-0.012 * z_span, band_y0 + band_h * 0.5, "TSS", fontsize=6.8, color=C_SLATE, fontweight="bold", va="center", ha="right")
+
+        # Plot every published wet-lab allele as diverging stem + diamond colored by Aim 3 prediction
+        for ed in wl_edits:
+            xk = _oriented_dist(ed) / 1000.0
+            ef = float(ed["wetlab_effect"])
+            pz = str(ed.get("pred_zone", "Buffered"))
+            col = zone_color.get(pz, C_GRAY)
+            ax_zoom.plot([xk, xk], [0.0, ef], color=col, linewidth=1.65, alpha=0.80, zorder=3)
+            ax_zoom.scatter([xk], [ef], s=58, marker="D", c=[col], edgecolor=C_SLATE, linewidth=1.0, zorder=4)
+
+        # Greedy non-overlapping callouts on top landmark alleles (max 4: strongest gains + losses)
+        placed_pos: list[tuple[float, int]] = []  # (x_kb, sign)
+        ranked_wl = sorted(wl_edits, key=lambda e: -abs(float(e["wetlab_effect"])))
+        n_lbl = 0
+        for ed in ranked_wl:
+            if n_lbl >= 4:
+                break
+            xk = _oriented_dist(ed) / 1000.0
+            ef = float(ed["wetlab_effect"])
+            sgn = 1 if ef >= 0 else -1
+            if any(abs(xk - px) < 0.17 * z_span and sgn == ps for px, ps in placed_pos):
+                continue
+            aname = str(ed.get("allele_name") or "Allele")
+            dy = 0.06 * y_rng * sgn
+            va = "bottom" if sgn > 0 else "top"
+            ha = "center"
+            if xk > zoom_hi - 0.12 * z_span:
+                ha = "right"
+            elif xk < zoom_lo + 0.12 * z_span:
+                ha = "left"
+            ax_zoom.text(xk, ef + dy, f"{aname} ({ef:+.2f})", fontsize=7.0, fontweight="bold", color=INK, ha=ha, va=va, zorder=6)
+            placed_pos.append((xk, sgn))
+            n_lbl += 1
+
+        ax_zoom.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
+        ax_zoom.set_ylabel("Wet-Lab Effect (↓ Loss | ↑ Gain)", fontsize=8.1)
+        ax_zoom.set_xlabel(f"Zoomed Position Relative to TSS (kb)  [{zoom_lo:+.1f} to {zoom_hi:+.1f} kb]  —  ← Promoter | Gene Body →", fontsize=8.1)
+        ax_zoom.set_title(f"d  Aim 3 · Zoom-In CRISPR Phenotype Map (n={len(wl_edits)} Published Alleles, color = model verdict)", loc="left", pad=8, fontsize=9.2)
+
+        leg_d = [
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_SAGE, markeredgecolor=C_SLATE, markeredgewidth=0.9, markersize=6.2, label="Pred: Tunable (edit)"),
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_CORAL, markeredgecolor=C_SLATE, markeredgewidth=0.9, markersize=6.2, label="Pred: Forbidden (avoid)"),
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=C_BLUE, markeredgecolor=C_SLATE, markeredgewidth=0.9, markersize=6.2, label="Pred: Buffered (weak)"),
+        ]
+        ax_zoom.legend(handles=leg_d, loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=3, fontsize=6.9, frameon=False, columnspacing=0.9, handletextpad=0.32)
+
+    else:
+        # Mode B: Magnified 3-Lane Surgical CRISPR Blueprint (for pure-prediction genes)
+        ax_zoom.set_ylim(0.0, 1.02)
+        # Soft alternating lane washes (borderless Morandi)
+        ax_zoom.axhspan(0.55, 0.80, color=C_SAGE, alpha=0.075, linewidth=0, zorder=0)
+        ax_zoom.axhspan(0.29, 0.55, color=C_BLUE, alpha=0.065, linewidth=0, zorder=0)
+        ax_zoom.axhspan(0.03, 0.29, color=C_CORAL, alpha=0.065, linewidth=0, zorder=0)
+
+        # Gentle zoomed regulatory switch silhouette behind lanes (connects c peaks directly to cut sites!)
+        if np.max(y_sw_nt_z) > 0:
+            ax_zoom.fill_between(x_zoom, 0.03, 0.03 + 0.72 * np.clip(y_sw_nt_z, 0, 1), color=C_BLUE, alpha=0.11, linewidth=0, zorder=0)
+        if np.max(y_sw_te_z) > 0:
+            ax_zoom.fill_between(x_zoom, 0.03, 0.03 + 0.72 * np.clip(y_sw_te_z, 0, 1), color=C_CORAL, alpha=0.11, linewidth=0, zorder=0)
+
+        # Zoomed Focal Gene exons along top header strip
+        band_y0, band_h = 0.87, 0.075
+        if anchor is not None:
+            f_s = max(zoom_lo, float(exons_raw[min(focal_idx)][0]) / 1000.0)
+            f_e = min(zoom_hi, float(exons_raw[max(focal_idx)][1]) / 1000.0)
+            if f_e > f_s:
+                ax_zoom.plot([f_s, f_e], [band_y0 + band_h * 0.5, band_y0 + band_h * 0.5], color=C_SLATE, linewidth=1.2, zorder=2)
+        for i, ex in enumerate(exons_raw):
+            s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
+            if e_kb < zoom_lo or s_kb > zoom_hi:
+                continue
+            is_foc = i in focal_idx
+            ax_zoom.add_patch(
+                Rectangle(
+                    (max(zoom_lo, s_kb), band_y0),
+                    max(0.035, min(zoom_hi, e_kb) - max(zoom_lo, s_kb)),
+                    band_h,
+                    facecolor=C_SLATE if is_foc else "#9AA6AC",
+                    alpha=0.92 if is_foc else 0.55,
+                    edgecolor="none",
+                    zorder=3,
+                )
+            )
+        if zoom_lo < 0.0 < zoom_hi:
+            ax_zoom.axvline(0.0, color=C_SLATE, linewidth=0.95, linestyle=":", alpha=0.72, zorder=1)
+            ax_zoom.text(-0.012 * z_span, band_y0 + band_h * 0.5, "TSS", fontsize=6.9, color=C_SLATE, fontweight="bold", va="center", ha="right")
+        ax_zoom.text(-0.012, band_y0 + band_h * 0.5, "Gene", fontsize=6.8, color=C_SLATE, fontweight="bold", va="center", ha="right", transform=ax_zoom.get_yaxis_transform(), clip_on=False)
+
+        lane_y = {"Tunable": 0.675, "Buffered": 0.420, "Forbidden": 0.160}
+        in_zoom_edits = [e for e in edits if zoom_lo <= _oriented_dist(e) / 1000.0 <= zoom_hi]
+        in_zoom_edits.sort(key=lambda e: -float(e.get("priority_score", 0.0)))
+
+        # Draw crisp deletion cut-brackets (|===|) + priority-sized markers on each lane
+        placed_lane: list[tuple[str, float]] = []
+        for ed in in_zoom_edits:
             d_bp = _oriented_dist(ed)
-            pos_s = _fmt_pos_bp(d_bp)
+            xk = d_bp / 1000.0
+            pz = str(ed.get("pred_zone", "Buffered"))
+            ly = lane_y.get(pz, 0.420)
+            col = zone_color.get(pz, C_GRAY)
+            pri = float(ed.get("priority_score", 0.0))
             elen = int(ed.get("edit_len_bp", 0))
             et_raw = str(ed.get("edit_type", ""))
             et_short = "SNP" if "sub" in et_raw else f"del {elen}bp"
-            pri = float(ed.get("priority_score", 0.0))
-            pz = str(ed.get("pred_zone", "Buffered"))
-            col = zone_color.get(pz, C_GRAY)
+            hw_kb = max(0.045, min(0.18, (elen / 1000.0) * 1.6))
 
-            if has_wetlab:
-                aname = str(ed.get("allele_name") or ed.get("region_type") or "Allele")
-                if len(aname) > 14:
-                    aname = aname[:13] + "."
-                ylabels.append(f"{aname}  ({pos_s}, {et_short})")
-                wz = str(ed.get("wetlab_zone") or "?")
-                we = ed.get("wetlab_effect")
-                eff_txt = f" ({we:+.2f})" if we is not None else ""
-                note_txt = f"{pri:.2f}  ·  Pred: {pz}  |  Lab: {wz}{eff_txt}"
-            else:
-                src = str(ed.get("source") or "")
-                reg = str(ed.get("region_type") or "").replace("_", " ").title()
-                if src == "aim2_peak":
-                    reg = "Switch Peak"
-                elif not reg:
-                    reg = "Promoter" if d_bp < 0 else "Gene Body"
-                ylabels.append(f"{reg}  ({pos_s}, {et_short})")
-                note_txt = f"{pri:.2f}  ·  {zone_label.get(pz, pz)}"
+            # Horizontal cut bracket |===|
+            ax_zoom.plot([xk - hw_kb, xk + hw_kb], [ly, ly], color=col, linewidth=2.6, solid_capstyle="butt", alpha=0.90, zorder=3)
+            ax_zoom.plot([xk - hw_kb, xk - hw_kb], [ly - 0.032, ly + 0.032], color=col, linewidth=1.35, zorder=3)
+            ax_zoom.plot([xk + hw_kb, xk + hw_kb], [ly - 0.032, ly + 0.032], color=col, linewidth=1.35, zorder=3)
+            ax_zoom.scatter([xk], [ly], s=42 + 46 * pri, marker="o", c=[col], edgecolor="#FFFFFF", linewidth=0.9, zorder=4)
 
-            ax_top6.plot([0.0, pri], [yi, yi], color=col, linewidth=2.3, alpha=0.82, zorder=3)
-            ax_top6.scatter(
-                [pri],
-                [yi],
-                s=68 if has_wetlab else 58,
-                marker="D" if has_wetlab else "o",
-                c=[col],
-                edgecolor=C_SLATE if has_wetlab else "#FFFFFF",
-                linewidth=1.05 if has_wetlab else 0.7,
-                zorder=4,
-            )
-            ax_top6.text(
-                pri + 0.025,
-                yi,
-                note_txt,
-                va="center",
-                ha="left",
-                fontsize=7.3,
-                color=INK,
-                zorder=5,
-            )
+            # Greedy non-overlapping annotation above bracket (never crosses TSS x=0 dotted line!)
+            if len(placed_lane) < 5 and all(not (pl == pz and abs(xk - px) < 0.21 * z_span) for pl, px in placed_lane):
+                tx = xk
+                ha = "center"
+                if xk > zoom_hi - 0.12 * z_span:
+                    ha = "right"
+                elif xk < zoom_lo + 0.12 * z_span:
+                    ha = "left"
+                elif -0.14 * z_span < xk < 0.0:
+                    ha = "right"
+                    tx = min(xk, -0.014 * z_span)
+                elif 0.0 <= xk < 0.14 * z_span:
+                    ha = "left"
+                    tx = max(xk, 0.014 * z_span)
+                ax_zoom.text(
+                    tx,
+                    ly + 0.056,
+                    f"{_fmt_pos_bp(d_bp)} · {et_short}",
+                    fontsize=6.9,
+                    fontweight="bold",
+                    color=INK,
+                    ha=ha,
+                    va="bottom",
+                    zorder=5,
+                )
+                placed_lane.append((pz, xk))
 
-        ax_top6.set_yticks(ys)
-        ax_top6.set_yticklabels(ylabels, fontsize=7.6, color=INK, fontweight="bold")
-        ax_top6.set_ylim(-0.6, len(rows_plot) - 0.35)
-        ax_top6.set_xlim(0.0, 1.38 if has_wetlab else 1.18)
-        ax_top6.set_xticks([0.0, 0.25, 0.5, 0.75, 1.0])
-        ax_top6.set_xlabel("Predicted Editing Priority (0–1)", fontsize=8.1)
-    else:
-        ax_top6.set_yticks([])
-        ax_top6.text(0.5, 0.5, "No CRISPR candidates evaluated for this locus", ha="center", va="center", color=INK_MUTED, transform=ax_top6.transAxes)
+        ax_zoom.set_yticks([0.160, 0.420, 0.675])
+        ax_zoom.set_yticklabels(["Forbidden\n(avoid)", "Buffered\n(weak)", "Tunable\n(edit)"], fontsize=7.6, color=INK, fontweight="bold")
+        ax_zoom.tick_params(axis="y", length=0, pad=6)
+        ax_zoom.set_xlabel(f"Zoomed Position Relative to TSS (kb)  [{zoom_lo:+.1f} to {zoom_hi:+.1f} kb]  —  ← Promoter | Gene Body →", fontsize=8.1)
+        ax_zoom.set_title("d  Aim 3 · Zoom-In CRISPR Surgery Blueprint (magnified from c; |—| = cut window)", loc="left", pad=8, fontsize=9.2)
 
-    panel_e_title = (
-        f"e  Aim 3 · Top Published CRISPR Alleles (n={len(wl_edits)})"
-        if has_wetlab
-        else "e  Aim 3 · Top 6 Recommended CRISPR Targets"
-    )
-    ax_top6.set_title(panel_e_title, loc="left", pad=8, fontsize=9.0)
-
-    leg_e = [
-        Line2D([0], [0], marker="D" if has_wetlab else "o", color="none", markerfacecolor=C_SAGE, markeredgecolor=C_SLATE if has_wetlab else "#FFFFFF", markeredgewidth=0.9, markersize=6.4, label="Tunable (edit)"),
-        Line2D([0], [0], marker="D" if has_wetlab else "o", color="none", markerfacecolor=C_CORAL, markeredgecolor=C_SLATE if has_wetlab else "#FFFFFF", markeredgewidth=0.9, markersize=6.4, label="Forbidden (avoid)"),
-        Line2D([0], [0], marker="D" if has_wetlab else "o", color="none", markerfacecolor=C_BLUE, markeredgecolor=C_SLATE if has_wetlab else "#FFFFFF", markeredgewidth=0.9, markersize=6.4, label="Buffered (weak)"),
-    ]
-    ax_top6.legend(
-        handles=leg_e,
-        loc="lower right",
-        bbox_to_anchor=(1.0, 1.015),
-        ncol=3,
-        fontsize=6.9,
-        frameon=False,
-        columnspacing=0.9,
-        handletextpad=0.32,
-    )
+        leg_b = [
+            Patch(facecolor=C_BLUE, alpha=0.28, label="Zoomed Normal Switch"),
+            Patch(facecolor=C_CORAL, alpha=0.28, label="Zoomed TE Switch"),
+            Line2D([0], [0], color=C_SAGE, linewidth=2.4, marker="o", markersize=5.5, label="Cut Site (size = priority)"),
+        ]
+        ax_zoom.legend(handles=leg_b, loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=3, fontsize=6.9, frameon=False, columnspacing=0.9, handletextpad=0.35)
 
     layout_res = audit_matplotlib_layout(fig) if run_qa else None
 
