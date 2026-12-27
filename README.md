@@ -63,7 +63,7 @@ Hardened through 8 rounds of external platform review (`v1 → v8`) and literatu
 
 ---
 
-## 3. Clean 3-Part Repository Layout
+## 4. Clean 3-Part Repository Layout
 
 ```text
 .
@@ -98,7 +98,7 @@ Hardened through 8 rounds of external platform review (`v1 → v8`) and literatu
 
 ---
 
-## 4. Verified S4 Summary Figures (`L1–L3 5/5 PASS · L4 9.37/10 ACCEPT`)
+## 5. Verified S4 Summary Figures (`L1–L3 5/5 PASS · L4 9.37/10 ACCEPT`)
 
 ![Fig 1 Aim 1](figures/fig1_aim1.png)
 ![Fig 2 Aim 2](figures/fig2_aim2.png)
@@ -108,7 +108,7 @@ Hardened through 8 rounds of external platform review (`v1 → v8`) and literatu
 
 ---
 
-## 5. Quickstart
+## 6. Quickstart
 
 ```bash
 pip install -r requirements.txt
