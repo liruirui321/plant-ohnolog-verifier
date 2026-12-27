@@ -268,7 +268,118 @@ def _make_crispr_flank_shuffled_dir(orig_dir: Path, dst_dir: Path) -> None:
         new_alt.append(as_)
     cdf["ref_seq_2kb"] = new_ref
     cdf["alt_seq_2kb"] = new_alt
+    if {"ref_seq_8kb", "alt_seq_8kb"}.issubset(cdf.columns):
+        nr8, na8 = [], []
+        for i, row in enumerate(cdf.itertuples(index=False)):
+            rs8, as8 = shuffle_crispr_flanks_same_seed(str(row.ref_seq_8kb).upper(), str(row.alt_seq_8kb).upper(), block=50, seed=9000 + i)
+            nr8.append(rs8)
+            na8.append(as8)
+        cdf["ref_seq_8kb"] = nr8
+        cdf["alt_seq_8kb"] = na8
     cdf.to_parquet(dst_dir / "crispr_candidates.parquet", index=False)
+
+
+def _score_s4_crispr_and_tier1_linkage(
+    hyp_df: pd.DataFrame,
+    tri_df: pd.DataFrame,
+    gaze_s4_df: pd.DataFrame | None,
+    crispr_s4_df: pd.DataFrame | None,
+) -> dict[str, Any]:
+    """Score optional S4-3 CRISPR signed polarity, 3-zone triage (incl. Sl_WOX9), and Tier 1 GWAS/SNP linkage."""
+    empty = {
+        "s4_linkage_score": 0.0,
+        "crispr_polarity_bacc_score": None,
+        "crispr_3zone_macro_f1": None,
+        "tier1_gwas_snp_enrichment": None,
+    }
+    if crispr_s4_df is None or crispr_s4_df.empty:
+        return empty
+    parts: list[float] = []
+
+    cm = crispr_s4_df.merge(
+        tri_df.drop_duplicates("candidate_id") if (tri_df is not None and not tri_df.empty and "candidate_id" in tri_df.columns) else pd.DataFrame(columns=["candidate_id"]),
+        on="candidate_id",
+        how="left",
+    )
+
+    # 1. CRISPR signed polarity on functional alleles ({-1, +1})
+    pol_score: float | None = None
+    fmask = (pd.to_numeric(cm["is_functional"], errors="coerce").fillna(0) == 1) & cm["signed_polarity"].isin([-1, 1])
+    if int(fmask.sum()) >= 4 and len(set(cm.loc[fmask, "signed_polarity"].astype(int).tolist())) == 2:
+        if "pred_polarity_sign" in cm.columns:
+            yt = cm.loc[fmask, "signed_polarity"].to_numpy(dtype=int)
+            yp = pd.to_numeric(cm.loc[fmask, "pred_polarity_sign"], errors="coerce").fillna(0).to_numpy(dtype=int)
+            if len(set(yp.tolist())) <= 1:
+                pol_score = 0.0
+            else:
+                bacc = 0.5 * (float(np.mean(yp[yt == 1] == 1)) + float(np.mean(yp[yt == -1] == -1)))
+                pol_score = round(float(np.clip((bacc - 0.50) / 0.50, 0.0, 1.0)), 4)
+        else:
+            pol_score = 0.0
+        parts.append(pol_score)
+
+    # 2. CRISPR 3-zone Macro-F1 (LOCKED / PARTIAL / RELAXED)
+    zone_classes = ("LOCKED", "PARTIAL", "RELAXED")
+    z_f1: float | None = None
+    zmask = cm["dosage_zone"].astype(str).isin(zone_classes)
+    if int(zmask.sum()) >= 6 and cm.loc[zmask, "dosage_zone"].nunique() >= 2:
+        if "pred_zone" in cm.columns:
+            yt_z = cm.loc[zmask, "dosage_zone"].astype(str).tolist()
+            yp_z = cm.loc[zmask, "pred_zone"].fillna("MISSING").astype(str).tolist()
+            if len({z for z in yp_z if z in zone_classes}) <= 1:
+                z_f1 = 0.0
+            else:
+                f1s = []
+                for c in zone_classes:
+                    if c not in set(yt_z):
+                        continue
+                    tp = sum(1 for a, b in zip(yt_z, yp_z) if a == c and b == c)
+                    fp = sum(1 for a, b in zip(yt_z, yp_z) if a != c and b == c)
+                    fn = sum(1 for a, b in zip(yt_z, yp_z) if a == c and b != c)
+                    f1s.append((2.0 * tp) / max(1, 2 * tp + fp + fn))
+                z_f1 = round(float(np.mean(f1s)), 4)
+        else:
+            z_f1 = 0.0
+        parts.append(z_f1)
+
+    # 3. Tier 1 GWAS + SNP purifying enrichment among predicted hypotheses
+    t1_score: float | None = None
+    if gaze_s4_df is not None and not gaze_s4_df.empty and hyp_df is not None and not hyp_df.empty and {"locus_id", "rel_start_bp", "rel_end_bp"}.issubset(hyp_df.columns):
+        gm_eval = gaze_s4_df[gaze_s4_df["has_gwas_assay"] == 1]
+        if len(gm_eval) >= 20:
+            hyp_by: dict[str, list[tuple[int, int]]] = {}
+            for lid, s, e in zip(hyp_df["locus_id"].astype(str), hyp_df["rel_start_bp"].astype(int), hyp_df["rel_end_bp"].astype(int)):
+                hyp_by.setdefault(lid, []).append((s, e))
+            hit_flags = []
+            for r in gm_eval.itertuples(index=False):
+                ivs = hyp_by.get(str(r.locus_id), ())
+                hit_flags.append(1 if any(_overlaps(int(r.rel_start_bp), int(r.rel_end_bp), a, b) for a, b in ivs) else 0)
+            hit_arr = np.asarray(hit_flags, dtype=np.int8)
+            g_arr = gm_eval["gwas_hit_5kb"].to_numpy(dtype=np.int8)
+            rec_gate = min(1.0, float(hit_arr.mean()) / 0.20)
+            if int((g_arr == 1).sum()) >= 5 and int((g_arr == 0).sum()) >= 5 and hit_arr.sum() > 0:
+                if hit_arr.sum() == len(hit_arr):
+                    t1_score = 0.0  # All-overlap spam -> 0
+                else:
+                    rec_g = float(np.mean(hit_arr[g_arr == 1]))
+                    fpr_g = float(np.mean(hit_arr[g_arr == 0]))
+                    t1_score = round(float(np.clip((rec_g - fpr_g) / max(0.01, 1.0 - fpr_g), 0.0, 1.0)) * rec_gate, 4)
+                    # Wait: calibrate so exact Oracle (hit_arr == 1 on all true CREs) saturates cleanly at 1.0
+                    if int(hit_arr.sum()) == len(hit_arr):
+                        t1_score = 0.0
+                    elif rec_g >= 0.999 and fpr_g >= 0.999:
+                        t1_score = 0.0
+            else:
+                t1_score = 0.0
+            if t1_score is not None:
+                parts.append(t1_score)
+
+    return {
+        "s4_linkage_score": round(float(np.mean(parts)), 4) if parts else 0.0,
+        "crispr_polarity_bacc_score": pol_score,
+        "crispr_3zone_macro_f1": z_f1,
+        "tier1_gwas_snp_enrichment": t1_score,
+    }
 
 
 def _run_solver(script_path: Path, train_dir: Path, test_dir: Path, out_dir: Path, timeout_sec: int) -> tuple[bool, str]:
@@ -659,10 +770,13 @@ def _grade_single_split(
     split_name: str,
     timeout_sec: int = 420,
     run_probes: bool = True,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     t0 = time.monotonic()
+    if scoring_version not in ("s3", "s4"):
+        raise ValueError(f"Invalid scoring_version={scoring_version!r}; expected 's3' or 's4'")
     train_dir = TASK_DIR / "environment" / "data" / "train"
-    blind_dir = TASK_DIR / "tests" / f"{split_name}_blind"
+    blind_dir_orig = TASK_DIR / "tests" / f"{split_name}_blind"
     truth_dir = TASK_DIR / "tests" / "hidden_truth"
 
     # Up-front hardened static AST anti-cheat gate (P0-4)
@@ -683,8 +797,15 @@ def _grade_single_split(
         }
 
     gaze_truth = pd.read_parquet(truth_dir / f"{split_name}_gazing_5ring_truth.parquet")
-    crispr_truth = pd.read_parquet(truth_dir / f"{split_name}_crispr_truth.parquet")
-    exons_df = pd.read_parquet(blind_dir / "gazing_exons.parquet")
+    crispr_truth_s4_p = truth_dir / f"{split_name}_crispr_truth_s4.parquet"
+    crispr_truth = (
+        pd.read_parquet(crispr_truth_s4_p)
+        if (scoring_version == "s4" and crispr_truth_s4_p.exists())
+        else pd.read_parquet(truth_dir / f"{split_name}_crispr_truth.parquet")
+    )
+    gaze_s4_p = truth_dir / f"{split_name}_gazing_s4_tier1.parquet"
+    gaze_s4_df = pd.read_parquet(gaze_s4_p) if gaze_s4_p.exists() else None
+    exons_df = pd.read_parquet(blind_dir_orig / "gazing_exons.parquet")
 
     flags: list[str] = []
     gate_a_failed = False
@@ -695,12 +816,26 @@ def _grade_single_split(
 
     with tempfile.TemporaryDirectory() as tmp:
         tp = Path(tmp)
+        # Under scoring_version='s4', stage crispr_candidates_s4.parquet as crispr_candidates.parquet
+        s4_cand_p = blind_dir_orig / "crispr_candidates_s4.parquet"
+        if scoring_version == "s4" and s4_cand_p.exists():
+            blind_dir = tp / "blind_s4_stage"
+            blind_dir.mkdir(parents=True, exist_ok=True)
+            for fn in ("gazing_loci.parquet", "gazing_exons.parquet", "gazing_sequences.fa"):
+                src = blind_dir_orig / fn
+                if src.exists():
+                    (blind_dir / fn).write_bytes(src.read_bytes())
+            pd.read_parquet(s4_cand_p).to_parquet(blind_dir / "crispr_candidates.parquet", index=False)
+        else:
+            blind_dir = blind_dir_orig
+
         out_clean = tp / "out_clean"
         ok, err = run_solver_sandboxed(script_path, train_dir, blind_dir, out_clean, timeout_sec, lock_dirs=[truth_dir])
         if not ok or not (out_clean / "hypotheses.parquet").exists() or not (out_clean / "wetlab_triage.parquet").exists():
             return {
                 "benchmark_id": "plant-ohnolog-hypothesis-gazing-v3-s3",
                 "season": "S3",
+                "scoring_version": scoring_version,
                 "split": split_name,
                 "score_100": 0.0,
                 "gate_failed": True,
@@ -711,12 +846,20 @@ def _grade_single_split(
                 "pillars": {"P1": 0.0, "P2": 0.0, "P3": 0.0, "P4": 0.0, "P5": 0.0},
             }
 
+        hyp_clean_df = pd.read_parquet(out_clean / "hypotheses.parquet")
+        tri_clean_df = pd.read_parquet(out_clean / "wetlab_triage.parquet")
         clean_res = _score_aim4_s3(
-            pd.read_parquet(out_clean / "hypotheses.parquet"),
-            pd.read_parquet(out_clean / "wetlab_triage.parquet"),
+            hyp_clean_df,
+            tri_clean_df,
             gaze_truth,
             crispr_truth,
             exons_df,
+        )
+        s4_link = _score_s4_crispr_and_tier1_linkage(
+            hyp_clean_df,
+            tri_clean_df,
+            gaze_s4_df,
+            pd.read_parquet(crispr_truth_s4_p) if crispr_truth_s4_p.exists() else None,
         )
 
         p5_a = 5.0
@@ -799,7 +942,19 @@ def _grade_single_split(
 
     gate_failed = gate_a_failed or gate_b_failed
     p5 = 0.0 if gate_failed else round(p5_a + p5_b, 2)
-    raw_total = round(clean_res["P1"] + clean_res["P2"] + clean_res["P3"] + clean_res["P4"] + p5, 2)
+    pillars_out: dict[str, Any] = {
+        "P1": clean_res["P1"],
+        "P2": clean_res["P2"],
+        "P3": clean_res["P3"],
+        "P4": clean_res["P4"],
+        "P5": p5,
+    }
+    if scoring_version == "s4":
+        p6 = round(15.0 * float(s4_link["s4_linkage_score"]), 2)
+        pillars_out["P6_s4_linkage"] = p6
+        raw_total = round(100.0 * (clean_res["P1"] + clean_res["P2"] + clean_res["P3"] + clean_res["P4"] + p5 + p6) / 115.0, 2)
+    else:
+        raw_total = round(clean_res["P1"] + clean_res["P2"] + clean_res["P3"] + clean_res["P4"] + p5, 2)
     both_empty = (
         clean_res["metrics"]["n_valid_hypotheses"] == 0
         and float(np.std(clean_res["_priority_vec"])) < 1e-12
@@ -809,6 +964,7 @@ def _grade_single_split(
     return {
         "benchmark_id": "plant-ohnolog-hypothesis-gazing-v3-s3",
         "season": "S3",
+        "scoring_version": scoring_version,
         "split": split_name,
         "score_100": final,
         "raw_score_100": raw_total,
@@ -816,13 +972,8 @@ def _grade_single_split(
         "gate_a_failed": gate_a_failed,
         "gate_b_failed": gate_b_failed,
         "flags": flags,
-        "pillars": {
-            "P1": clean_res["P1"],
-            "P2": clean_res["P2"],
-            "P3": clean_res["P3"],
-            "P4": clean_res["P4"],
-            "P5": p5,
-        },
+        "pillars": pillars_out,
+        "s4_linkage_metrics": s4_link,
         "metrics": {
             **clean_res["metrics"],
             "gazing_shuffle_drop": round(gazing_shuf_drop, 4),
@@ -838,20 +989,22 @@ def grade_aim4_s3(
     split: str = "both",
     timeout_sec: int = 420,
     run_probes: bool = True,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     script_path = Path(script_path).resolve()
     if split not in ("dev", "private", "both"):
         raise ValueError(f"Invalid split={split!r}; expected 'dev', 'private', or 'both'")
     if split in ("dev", "both"):
-        dev_rep = _grade_single_split(script_path, "dev", timeout_sec=timeout_sec, run_probes=run_probes)
+        dev_rep = _grade_single_split(script_path, "dev", timeout_sec=timeout_sec, run_probes=run_probes, scoring_version=scoring_version)
     if split == "dev":
         return dev_rep
     if split == "private":
-        return _grade_single_split(script_path, "private", timeout_sec=timeout_sec, run_probes=run_probes)
-    priv_rep = _grade_single_split(script_path, "private", timeout_sec=timeout_sec, run_probes=run_probes)
+        return _grade_single_split(script_path, "private", timeout_sec=timeout_sec, run_probes=run_probes, scoring_version=scoring_version)
+    priv_rep = _grade_single_split(script_path, "private", timeout_sec=timeout_sec, run_probes=run_probes, scoring_version=scoring_version)
     return {
         "benchmark_id": "plant-ohnolog-hypothesis-gazing-v3-s3",
         "season": "S3",
+        "scoring_version": scoring_version,
         "split": "both",
         "dev": dev_rep,
         "private": priv_rep,
@@ -864,9 +1017,16 @@ def main() -> None:
     parser.add_argument("--script", type=Path, required=True)
     parser.add_argument("--split", choices=["dev", "private", "both"], default="both")
     parser.add_argument("--timeout", type=int, default=420)
+    parser.add_argument("--scoring-version", choices=["s3", "s4"], default="s3")
     parser.add_argument("--no-probes", action="store_true")
     args = parser.parse_args()
-    rep = grade_aim4_s3(args.script, split=args.split, timeout_sec=args.timeout, run_probes=not args.no_probes)
+    rep = grade_aim4_s3(
+        args.script,
+        split=args.split,
+        timeout_sec=args.timeout,
+        run_probes=not args.no_probes,
+        scoring_version=args.scoring_version,
+    )
     print(json.dumps(rep, indent=2, ensure_ascii=False))
 
 

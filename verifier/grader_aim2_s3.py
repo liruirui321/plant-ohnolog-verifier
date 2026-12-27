@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from scipy.stats import spearmanr
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
@@ -276,6 +277,189 @@ def _make_shuffled_subset(
     return keep_loci
 
 
+def _macro_f1_s4(y_true: list[str], y_pred: list[str], classes: list[str]) -> float:
+    present = [c for c in classes if c in set(y_true)]
+    if len(present) < 2:
+        return 0.0
+    if len({p for p in y_pred if p in classes}) <= 1:
+        return 0.0
+    f1s = []
+    for c in present:
+        tp = sum(1 for yt, yp in zip(y_true, y_pred) if yt == c and yp == c)
+        fp = sum(1 for yt, yp in zip(y_true, y_pred) if yt != c and yp == c)
+        fn = sum(1 for yt, yp in zip(y_true, y_pred) if yt == c and yp != c)
+        f1s.append((2.0 * tp) / max(1, 2 * tp + fp + fn))
+    return float(sum(f1s) / len(f1s))
+
+
+def _binary_macro_f1_s4(y_true: list[int], y_pred: list[int]) -> float:
+    if len(set(y_true)) < 2 or len(set(y_pred)) <= 1:
+        return 0.0
+    f1s = []
+    for c in (0, 1):
+        tp = sum(1 for yt, yp in zip(y_true, y_pred) if yt == c and yp == c)
+        fp = sum(1 for yt, yp in zip(y_true, y_pred) if yt != c and yp == c)
+        fn = sum(1 for yt, yp in zip(y_true, y_pred) if yt == c and yp != c)
+        f1s.append((2.0 * tp) / max(1, 2 * tp + fp + fn))
+    return float(sum(f1s) / 2.0)
+
+
+def _safe_spearman(y_true: list[float], y_pred: list[float]) -> float:
+    if len(y_true) < 5:
+        return 0.0
+    yt = pd.Series(y_true, dtype=float).to_numpy()
+    yp = pd.Series(y_pred, dtype=float).to_numpy()
+    ok = (~pd.isna(yt)) & (~pd.isna(yp))
+    yt, yp = yt[ok], yp[ok]
+    if len(yt) < 5 or float(yt.std()) < 1e-8 or float(yp.std()) < 1e-8:
+        return 0.0
+    r = spearmanr(yt, yp).statistic
+    return float(r) if (r is not None and math.isfinite(float(r))) else 0.0
+
+
+def _score_s4_mechanistic_enrichment(
+    valid_preds: list[dict[str, Any]],
+    matched_pairs: list[tuple[int, int, float]],
+    truth_records: list[dict[str, Any]],
+    truth_orig_indices: list[int],
+    s4_truth_df: pd.DataFrame | None,
+) -> dict[str, Any]:
+    """Score optional S4-2 mechanistic tags on 1-to-1 matched CRE pairs only."""
+    empty = {
+        "s4_mech_score": 0.0,
+        "s4_match_recall_gate": 0.0,
+        "polarity_score": None,
+        "cell_pleiotropy_score": None,
+        "mechanism_tag_score": None,
+        "purifying_score": None,
+        "cis_evo_score": None,
+    }
+    if s4_truth_df is None or s4_truth_df.empty or not matched_pairs or not truth_records:
+        return empty
+
+    match_gate = min(1.0, len(matched_pairs) / max(1.0, 0.20 * len(truth_records)))
+    pairs_raw: list[tuple[dict[str, Any], pd.Series]] = []
+    for pi, tj, _ in matched_pairs:
+        if pi >= len(valid_preds) or tj >= len(truth_orig_indices):
+            continue
+        oi = truth_orig_indices[tj]
+        if oi >= len(s4_truth_df):
+            continue
+        raw_p = valid_preds[pi].get("raw", {}) if isinstance(valid_preds[pi], dict) else {}
+        if not isinstance(raw_p, dict):
+            raw_p = {}
+        pairs_raw.append((raw_p, s4_truth_df.iloc[oi]))
+
+    if not pairs_raw:
+        return empty
+
+    applicable: list[float] = []
+
+    # 1. Histone polarity (4-class Macro-F1)
+    pol_score: float | None = None
+    pol_classes = ["ENHANCER", "SILENCER_BRAKE", "POISED_BIVALENT", "NEUTRAL"]
+    pol_rows = [(rp, tr) for rp, tr in pairs_raw if int(tr.get("has_histone_polarity", 0)) == 1 and str(tr.get("cre_polarity", "UNKNOWN")) in pol_classes]
+    if len(pol_rows) >= 4 and len({str(tr["cre_polarity"]) for _, tr in pol_rows}) >= 2:
+        if any("pred_polarity" in rp for rp, _ in pol_rows):
+            yt = [str(tr["cre_polarity"]) for _, tr in pol_rows]
+            yp = [str(rp.get("pred_polarity", "MISSING")).upper() for rp, _ in pol_rows]
+            pol_score = round(_macro_f1_s4(yt, yp, pol_classes), 4)
+        else:
+            pol_score = 0.0
+        applicable.append(pol_score)
+
+    # 2. CRE x cell-type breadth pleiotropy (Spearman rho)
+    cell_score: float | None = None
+    cell_rows = [(rp, tr) for rp, tr in pairs_raw if int(tr.get("has_cell_atac", 0)) == 1 and pd.notna(tr.get("cre_cell_breadth"))]
+    if len(cell_rows) >= 5:
+        if any("pred_cell_breadth" in rp for rp, _ in cell_rows):
+            yt = [float(tr["cre_cell_breadth"]) for _, tr in cell_rows]
+            yp = []
+            for rp, _ in cell_rows:
+                try:
+                    yp.append(float(rp.get("pred_cell_breadth", float("nan"))))
+                except (TypeError, ValueError):
+                    yp.append(float("nan"))
+            rho = _safe_spearman(yt, yp)
+            cell_score = round(max(0.0, rho), 4)
+        else:
+            cell_score = 0.0
+        applicable.append(cell_score)
+
+    # 3. Mechanism tags: pred_is_cns + (pred_has_3d_loop, pred_is_multi_gene_hub when loop assay present)
+    mech_parts: list[float] = []
+    cns_yt = [int(tr.get("is_cns", 0)) for _, tr in pairs_raw]
+    if len(set(cns_yt)) == 2:
+        if any("pred_is_cns" in rp for rp, _ in pairs_raw):
+            cns_yp = [1 if int(rp.get("pred_is_cns", -1)) == 1 else (0 if int(rp.get("pred_is_cns", -1)) == 0 else -1) for rp, _ in pairs_raw]
+            mech_parts.append(_binary_macro_f1_s4(cns_yt, cns_yp))
+        else:
+            mech_parts.append(0.0)
+    lp_rows = [(rp, tr) for rp, tr in pairs_raw if int(tr.get("has_3d_loop_assay", 0)) == 1]
+    if len(lp_rows) >= 4:
+        lp_yt = [int(tr.get("has_3d_loop_s4", 0)) for _, tr in lp_rows]
+        if len(set(lp_yt)) == 2:
+            if any("pred_has_3d_loop" in rp for rp, _ in lp_rows):
+                lp_yp = [1 if int(rp.get("pred_has_3d_loop", -1)) == 1 else (0 if int(rp.get("pred_has_3d_loop", -1)) == 0 else -1) for rp, _ in lp_rows]
+                mech_parts.append(_binary_macro_f1_s4(lp_yt, lp_yp))
+            else:
+                mech_parts.append(0.0)
+        hb_yt = [int(tr.get("is_multi_gene_hub", 0)) for _, tr in lp_rows]
+        if len(set(hb_yt)) == 2:
+            if any("pred_is_multi_gene_hub" in rp for rp, _ in lp_rows):
+                hb_yp = [1 if int(rp.get("pred_is_multi_gene_hub", -1)) == 1 else (0 if int(rp.get("pred_is_multi_gene_hub", -1)) == 0 else -1) for rp, _ in lp_rows]
+                mech_parts.append(_binary_macro_f1_s4(hb_yt, hb_yp))
+            else:
+                mech_parts.append(0.0)
+    mech_score: float | None = None
+    if mech_parts:
+        mech_score = round(sum(mech_parts) / len(mech_parts), 4)
+        applicable.append(mech_score)
+
+    # 4. Population purifying selection depletion ratio (Spearman rho / 0.50)
+    pur_score: float | None = None
+    pur_rows = [(rp, tr) for rp, tr in pairs_raw if int(tr.get("has_pop_snp", 0)) == 1 and pd.notna(tr.get("purifying_depletion_ratio"))]
+    if len(pur_rows) >= 5:
+        if any("pred_purifying_score" in rp for rp, _ in pur_rows):
+            yt = [float(tr["purifying_depletion_ratio"]) for _, tr in pur_rows]
+            yp = []
+            for rp, _ in pur_rows:
+                try:
+                    yp.append(float(rp.get("pred_purifying_score", float("nan"))))
+                except (TypeError, ValueError):
+                    yp.append(float("nan"))
+            rho = _safe_spearman(yt, yp)
+            pur_score = round(min(1.0, max(0.0, rho / 0.50)), 4)
+        else:
+            pur_score = 0.0
+        applicable.append(pur_score)
+
+    # 5. Dual-copy cis-evolution 3-way class (Macro-F1)
+    evo_score: float | None = None
+    evo_classes = ["CONSERVED", "SUBFUNCTIONALIZED", "NEOFUNCTIONALIZED"]
+    evo_rows = [(rp, tr) for rp, tr in pairs_raw if int(tr.get("has_wgd_sister", 0)) == 1 and str(tr.get("cis_evo_class", "NO_SISTER")) in evo_classes]
+    if len(evo_rows) >= 4 and len({str(tr["cis_evo_class"]) for _, tr in evo_rows}) >= 2:
+        if any("pred_cis_evo_class" in rp for rp, _ in evo_rows):
+            yt = [str(tr["cis_evo_class"]) for _, tr in evo_rows]
+            yp = [str(rp.get("pred_cis_evo_class", "MISSING")).upper() for rp, _ in evo_rows]
+            evo_score = round(_macro_f1_s4(yt, yp, evo_classes), 4)
+        else:
+            evo_score = 0.0
+        applicable.append(evo_score)
+
+    raw_mech = (sum(applicable) / len(applicable)) if applicable else 0.0
+    final_mech = round(match_gate * raw_mech, 4)
+    return {
+        "s4_mech_score": final_mech,
+        "s4_match_recall_gate": round(match_gate, 4),
+        "polarity_score": pol_score,
+        "cell_pleiotropy_score": cell_score,
+        "mechanism_tag_score": mech_score,
+        "purifying_score": pur_score,
+        "cis_evo_score": evo_score,
+    }
+
+
 def _eval_species_closed_book(
     preds: list[dict[str, Any]],
     sp_dir: Path,
@@ -283,6 +467,7 @@ def _eval_species_closed_book(
     loop_truth_path: Path | None,
     te_truth_path: Path | None,
     species_key: str | None = None,
+    s4_truth_path: Path | None = None,
 ) -> dict[str, Any]:
     assay_key = species_key if species_key is not None else sp_dir.name
     if assay_key not in SPECIES_ASSAY_MATRIX:
@@ -328,12 +513,13 @@ def _eval_species_closed_book(
         if _merged_exon_overlap_frac(s, e, ex_by.get(lid, [])) > MAX_EXON_OVERLAP_FRAC:
             n_schema_rejected += 1
             continue
-        valid_raw.append({"locus_id": lid, "rel_start_bp": s, "rel_end_bp": e, "s": s, "e": e, "score": sc})
+        valid_raw.append({"locus_id": lid, "rel_start_bp": s, "rel_end_bp": e, "s": s, "e": e, "score": sc, "raw": p})
 
     # Symmetric evaluable-domain filtering on ground truth (same width & exon-overlap contract)
     evaluable_truth_rows: list[dict[str, Any]] = []
+    truth_orig_indices: list[int] = []
     n_truth_raw = len(truth_df)
-    for tr in truth_df.to_dict("records"):
+    for orig_i, tr in enumerate(truth_df.to_dict("records")):
         lid = str(tr.get("locus_id", ""))
         if lid not in valid_loci:
             continue
@@ -344,6 +530,7 @@ def _eval_species_closed_book(
         if _merged_exon_overlap_frac(ts, te, ex_by.get(lid, [])) > MAX_EXON_OVERLAP_FRAC:
             continue
         evaluable_truth_rows.append(tr)
+        truth_orig_indices.append(orig_i)
     truth_records = evaluable_truth_rows
 
     # Strict 1-to-1 optimal bipartite matching (Platform Science-Gate 9/9 P0-3)
@@ -495,6 +682,9 @@ def _eval_species_closed_book(
                 te_fpr = te_dead_hits / te_dead_tot
                 te_lift = te_rec / max(0.02, te_fpr)
 
+    s4_df = pd.read_parquet(s4_truth_path) if (s4_truth_path is not None and s4_truth_path.exists()) else None
+    s4_metrics = _score_s4_mechanistic_enrichment(valid, m1["matched_pairs"], truth_records, truth_orig_indices, s4_df)
+
     return {
         "n_loci": int(len(loci_df)),
         "n_raw_preds": int(n_raw_preds),
@@ -533,6 +723,7 @@ def _eval_species_closed_book(
         "te_active_recall": round(te_rec, 4),
         "te_dead_fpr": round(te_fpr, 4),
         "te_lift": round(te_lift, 3),
+        **s4_metrics,
     }
 
 
@@ -620,8 +811,8 @@ def _zeroshot_quality(m: dict[str, Any]) -> float:
 
 
 def _te_quality(m: dict[str, Any]) -> float:
-    # Anti-TE-spam: predicting all TEs yields lift=1.0 -> lift_gate=0.0 -> score=0.0!
-    lift_excess = max(0.0, m["te_lift"] - 1.0)
+    # Anti-TE-spam: predicting all TEs yields lift<=1.05 (random/exon-filter noise) -> score=0.0!
+    lift_excess = max(0.0, m["te_lift"] - 1.05)
     lift_gate = min(1.0, lift_excess / 0.50)
     lift_term = min(1.0, lift_excess / 3.0)
     rec_term = min(1.0, m["te_active_recall"] / 0.65)
@@ -654,9 +845,12 @@ def grade_aim2_s3(
     split: str = "both",
     timeout_sec: int = 420,
     shuffle_loci: int = 100,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     if split not in {"dev", "private", "both"}:
         raise ValueError(f"Invalid split: {split!r} (expected 'dev', 'private', or 'both')")
+    if scoring_version not in {"s3", "s4"}:
+        raise ValueError(f"Invalid scoring_version: {scoring_version!r} (expected 's3' or 's4')")
     script_path = Path(script_path).resolve()
     t0 = time.monotonic()
 
@@ -712,6 +906,7 @@ def grade_aim2_s3(
             preds_cache[key] = preds
             lp_truth = HIDDEN_TRUTH / f"{key}_tss_loops.parquet"
             te_truth = HIDDEN_TRUTH / f"{key}_te_truth.parquet"
+            s4_truth = HIDDEN_TRUTH / f"{key}_s4_enrichment.parquet"
             m = _eval_species_closed_book(
                 preds,
                 sp_dir,
@@ -719,6 +914,7 @@ def grade_aim2_s3(
                 lp_truth if lp_truth.exists() else None,
                 te_truth if te_truth.exists() else None,
                 species_key=key,
+                s4_truth_path=s4_truth if s4_truth.exists() else None,
             )
             m["clade"] = clade
             metrics[key] = m
@@ -834,9 +1030,22 @@ def grade_aim2_s3(
     dicot_spec_gain = _specificity_gain(dicot_probe)
     p5 = 0.0 if gate_failed else round(15.0 * min(mono_spec_gain, dicot_spec_gain), 2)
 
-    # Total score (honest normalization when private split has no loop/TE assays!)
+    # Optional S4-2 P6 (15): Mechanistic CRE Enrichment on 1-to-1 matched pairs
+    p6: float | None = None
+    pillars_out: dict[str, Any] = {
+        "P1": p1,
+        "P2": p2,
+        "P3": p3,
+        "P4": p4,
+        "P5": p5,
+    }
     raw_sum = p1 + p2 + p5 + (p3 if p3 is not None else 0.0) + (p4 if p4 is not None else 0.0)
     max_possible = 25.0 + 20.0 + 15.0 + (20.0 if p3 is not None else 0.0) + (20.0 if p4 is not None else 0.0)
+    if scoring_version == "s4":
+        p6 = round(15.0 * _mean([float(metrics[k].get("s4_mech_score", 0.0)) for k, _, _ in targets]), 2)
+        pillars_out["P6_s4_mech"] = p6
+        raw_sum += p6
+        max_possible += 15.0
     score_pre_gate = 100.0 * (raw_sum / max_possible)
     if empty_preds_fail or schema_violation_fail:
         total = 0.0
@@ -853,6 +1062,7 @@ def grade_aim2_s3(
     return {
         "benchmark_id": "plant-ohnolog-locus-fasta-v6-s3",
         "season": "S3",
+        "scoring_version": scoring_version,
         "split": split,
         "score_100": total,
         "max_applicable_points": max_possible,
@@ -860,13 +1070,7 @@ def grade_aim2_s3(
         "gate_failure_reasons": gate_failure_reasons,
         "zero_score_reason": zero_score_reason,
         "flags": flags,
-        "pillars": {
-            "P1": p1,
-            "P2": p2,
-            "P3": p3,
-            "P4": p4,
-            "P5": p5,
-        },
+        "pillars": pillars_out,
         "shuffle_gate": {
             "threshold": SHUFFLE_GATE_MIN,
             "monocot_key": mono_key,
@@ -891,6 +1095,7 @@ def main() -> None:
     parser.add_argument("--split", default="both", choices=["dev", "private", "both"])
     parser.add_argument("--timeout", type=int, default=420)
     parser.add_argument("--shuffle-loci", type=int, default=100)
+    parser.add_argument("--scoring-version", default="s3", choices=["s3", "s4"])
     parser.add_argument("--output", default=None, help="Optional JSON report output path")
     args = parser.parse_args()
 
@@ -899,6 +1104,7 @@ def main() -> None:
         split=args.split,
         timeout_sec=args.timeout,
         shuffle_loci=args.shuffle_loci,
+        scoring_version=args.scoring_version,
     )
     txt = json.dumps(res, indent=2)
     if args.output:

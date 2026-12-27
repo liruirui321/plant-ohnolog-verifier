@@ -29,7 +29,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import ConnectionPatch, Patch, Rectangle
+from matplotlib.patches import ConnectionPatch, Patch, PathPatch, Rectangle
 from matplotlib.path import Path as MplPath
 import numpy as np
 
@@ -489,24 +489,34 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         )
 
     exons_raw = sorted(_orient_pairs(rec.get("exons") or []), key=lambda x: (float(x[0]), float(x[1])))
-    # Identify focal gene exon chain starting near TSS = 0 kb (contiguous gaps <= 4.0 kb)
+    focal_len_bp = rec.get("focal_gene_len_bp")
     focal_idx: set[int] = set()
     anchor = None
-    for i, ex in enumerate(exons_raw):
-        s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
-        if s_kb <= 0.6 and e_kb >= -0.25:
-            anchor = i
-            break
-    if anchor is not None:
-        focal_idx.add(anchor)
-        prev_e = float(exons_raw[anchor][1]) / 1000.0
-        for i in range(anchor + 1, len(exons_raw)):
-            cs, ce = float(exons_raw[i][0]) / 1000.0, float(exons_raw[i][1]) / 1000.0
-            if cs - prev_e <= 4.0:
+    if focal_len_bp:
+        f_lim_kb = float(focal_len_bp) / 1000.0 + 0.15
+        for i, ex in enumerate(exons_raw):
+            s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
+            if s_kb >= -0.35 and e_kb <= f_lim_kb:
                 focal_idx.add(i)
-                prev_e = max(prev_e, ce)
-            else:
+        if focal_idx:
+            anchor = min(focal_idx)
+    if not focal_idx:
+        for i, ex in enumerate(exons_raw):
+            s_kb, e_kb = float(ex[0]) / 1000.0, float(ex[1]) / 1000.0
+            if s_kb <= 0.6 and e_kb >= -0.25:
+                anchor = i
                 break
+        if anchor is not None:
+            focal_idx.add(anchor)
+            prev_e = float(exons_raw[anchor][1]) / 1000.0
+            for i in range(anchor + 1, len(exons_raw)):
+                cs, ce = float(exons_raw[i][0]) / 1000.0, float(exons_raw[i][1]) / 1000.0
+                if cs - prev_e <= 2.5:
+                    focal_idx.add(i)
+                    prev_e = max(prev_e, ce)
+                else:
+                    break
+    if focal_idx:
         f_start = max(-15.0, float(exons_raw[min(focal_idx)][0]) / 1000.0)
         f_end = min(15.0, float(exons_raw[max(focal_idx)][1]) / 1000.0)
         ax_cre.plot([f_start, f_end], [-0.230, -0.230], color=C_SLATE, linewidth=1.1, zorder=2)
@@ -528,12 +538,76 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             )
         )
 
+    # Optional S4 Mechanistic Overlays on Panel c: WGD sister contour, 3D loops, polarity/breadth tags
+    sis_cres_raw = rec.get("sister_cres") or []
+    has_sis_curve = False
+    if sis_cres_raw:
+        y_sis = _build_continuous_track(x_kb, sis_cres_raw, key="score", sigma_kb=0.25)
+        if float(np.max(y_sis)) >= 0.08:
+            ax_cre.plot(x_kb, y_sis, color=C_SAGE, linewidth=1.05, linestyle="--", alpha=0.68, zorder=4.2)
+            has_sis_curve = True
+
+    loops_raw = rec.get("loops_3d") or []
+    drawn_loops = 0
+    for lp in loops_raw:
+        if len(lp) < 2:
+            continue
+        a1_kb, a2_kb = float(lp[0]) / 1000.0, float(lp[1]) / 1000.0
+        if a2_kb < -14.8 or a1_kb > 14.8 or abs(a2_kb - a1_kb) < 0.3:
+            continue
+        a1_c, a2_c = max(-14.9, a1_kb), min(14.9, a2_kb)
+        mid_lp = 0.5 * (a1_c + a2_c)
+        base_y = 0.08
+        arch_h = min(1.10, 0.84 + 0.014 * min(16.0, abs(a2_c - a1_c)))
+        bp = MplPath(
+            [(a1_c, base_y), (mid_lp, arch_h), (a2_c, base_y)],
+            [MplPath.MOVETO, MplPath.CURVE3, MplPath.CURVE3],
+        )
+        ax_cre.add_patch(PathPatch(bp, facecolor="none", edgecolor=C_PLUM, lw=1.05, alpha=0.52, zorder=3.8))
+        drawn_loops += 1
+
+    # Compact transparent badges for top <=2 predicted CREs with real polarity or cell-type breadth
+    placed_cre_x: list[float] = []
+    n_cre_lbl = 0
+    for cr in sorted(cres, key=lambda c: -float(c.get("score", 0.0))):
+        if n_cre_lbl >= 2:
+            break
+        pol_lbl = cr.get("polarity")
+        br_val = cr.get("cell_breadth")
+        if not pol_lbl and br_val is None:
+            continue
+        mid_kb = 0.5 * (float(cr["s"]) + float(cr["e"])) / 1000.0
+        sc_v = float(cr.get("score", 0.0))
+        if sc_v < 0.35 or mid_kb < -13.0 or mid_kb > 12.2 or abs(mid_kb) < 1.35:
+            continue
+        if any(abs(mid_kb - px) < 4.2 for px in placed_cre_x):
+            continue
+        parts_b: list[str] = []
+        if pol_lbl:
+            parts_b.append(str(pol_lbl))
+        if br_val is not None:
+            parts_b.append(f"{float(br_val) * 100:.0f}% ct")
+        if parts_b:
+            ty = min(1.02 if drawn_loops else 1.00, sc_v + 0.045)
+            ax_cre.text(
+                mid_kb,
+                ty,
+                " · ".join(parts_b),
+                fontsize=6.3,
+                color=INK_MUTED,
+                ha="center",
+                va="bottom",
+                zorder=5.5,
+            )
+            placed_cre_x.append(mid_kb)
+            n_cre_lbl += 1
+
     ax_cre.set_xlim(-15.0, 15.0)
-    ax_cre.set_ylim(-0.33, 1.12)
+    ax_cre.set_ylim(-0.33, 1.18 if drawn_loops else 1.12)
     ax_cre.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax_cre.set_ylabel("Switch Score (0–1)")
     ax_cre.tick_params(axis="x", labelsize=7.5, colors=INK_MUTED, pad=2)
-    ax_cre.set_title("c  Aim 2 · 30 kb Predicted Regulatory Switches (shaded window zooms into d below)", loc="left", pad=8)
+    ax_cre.set_title("c  Aim 2 · 30 kb Regulatory Switches", loc="left", pad=8)
 
     # Track captions cleanly in left margin outside data bars
     ax_cre.text(-0.010, -0.102, "TE", fontsize=6.9, color="#8E6E33", va="center", ha="right", fontweight="bold", transform=ax_cre.get_yaxis_transform(), clip_on=False)
@@ -545,15 +619,20 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
         Patch(facecolor=C_OCHRE, alpha=0.88, label=f"TE ({len(tes)})"),
         Patch(facecolor=C_SLATE, alpha=0.95, label="Focal Gene"),
     ]
+    if has_sis_curve:
+        s_sym = str(rec.get("sister_symbol") or "Sister").split("(")[0].strip()[:12]
+        leg_cre.append(Line2D([0], [0], color=C_SAGE, lw=1.15, linestyle="--", alpha=0.8, label=f"Sister ({s_sym})"))
+    if drawn_loops:
+        leg_cre.append(Line2D([0], [0], color=C_PLUM, lw=1.2, alpha=0.75, label=f"3D Loop ({drawn_loops})"))
     ax_cre.legend(
         handles=leg_cre,
-        loc="upper right",
-        ncol=4,
-        fontsize=7.2,
-        facecolor=BG_PANEL,
-        edgecolor="none",
-        framealpha=0.88,
-        columnspacing=0.95,
+        loc="lower right",
+        bbox_to_anchor=(1.0, 1.02),
+        ncol=len(leg_cre),
+        fontsize=6.6 if len(leg_cre) > 4 else 6.9,
+        frameon=False,
+        columnspacing=0.78,
+        handletextpad=0.32,
     )
 
     # ================================================================
@@ -636,12 +715,15 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
     if has_wetlab:
         # Mode A: Real Published CRISPR Diverging Effect Map (↑ Gain / ↓ Loss)
         effs = [float(e["wetlab_effect"]) for e in wl_edits]
-        ymin_raw = min(-0.28, min(effs) * 1.32)
-        ymax_raw = max(0.35, max(effs) * 1.30)
+        e_lo = min(0.0, min(effs))
+        e_hi = max(0.0, max(effs))
+        e_span = max(0.45, e_hi - e_lo)
+        ymin_raw = e_lo - 0.24 * e_span
+        ymax_raw = e_hi + 0.20 * e_span
         y_rng = ymax_raw - ymin_raw
         # Put a sleek zoomed gene-structure strip across the very top band above data
-        band_y0 = ymax_raw + 0.08 * y_rng
-        band_h = 0.07 * y_rng
+        band_y0 = ymax_raw + 0.06 * y_rng
+        band_h = 0.065 * y_rng
         ax_zoom.set_ylim(ymin_raw, band_y0 + band_h * 1.65)
 
         # Subtle editability wash behind data (scaled gently)
@@ -732,10 +814,22 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
             placed_pos.append((xk, sgn))
             n_lbl += 1
 
+        # Compute honest Aim 3A signed-direction concordance across functional alleles
+        dir_ok = 0
+        dir_tot = 0
+        for ed in wl_edits:
+            ef_v = float(ed["wetlab_effect"])
+            pd_s = ed.get("pred_direction")
+            if abs(ef_v) > 0.0 and pd_s in ("up", "down"):
+                dir_tot += 1
+                if (ef_v > 0 and pd_s == "up") or (ef_v < 0 and pd_s == "down"):
+                    dir_ok += 1
+        dir_note = f" · 3A dir {dir_ok}/{dir_tot}" if dir_tot >= 3 else ""
+
         ax_zoom.grid(axis="y", color=GRID_COLOR, linewidth=0.55, zorder=0)
         ax_zoom.set_ylabel("Wet-Lab Effect (↓ Loss | ↑ Gain)", fontsize=8.1)
         ax_zoom.set_xlabel(f"Zoomed Position Relative to TSS (kb)  [{zoom_lo:+.1f} to {zoom_hi:+.1f} kb]  —  ← Promoter | Gene Body →", fontsize=8.1)
-        ax_zoom.set_title(f"d  Aim 3 · Zoom-In CRISPR Interval Map (n={len(wl_edits)} Alleles; |—| = true deletion span)", loc="left", pad=8, fontsize=9.1)
+        ax_zoom.set_title(f"d  Aim 3 · Zoom-In CRISPR Interval Map (n={len(wl_edits)} Alleles; |—| = span{dir_note})", loc="left", pad=8, fontsize=9.0)
 
         leg_d = [
             Line2D([0], [0], color=C_SAGE, linewidth=2.2, marker=SCISSORS_MARKER, markerfacecolor="none", markeredgecolor=C_SAGE, markeredgewidth=0.85, markersize=5.6, label="Pred: Tunable"),
@@ -831,10 +925,11 @@ def render_gene_figure(species: str, gene_key: str, force: bool = False, run_qa:
                 elif 0.0 <= xk < 0.14 * z_span:
                     ha = "left"
                     tx = max(xk, 0.014 * z_span)
+                dir_arrow = " ↑" if ed.get("pred_direction") == "up" else (" ↓" if ed.get("pred_direction") == "down" else "")
                 ax_zoom.text(
                     tx,
                     ly + 0.056,
-                    f"{_fmt_pos_bp(d_bp)} · {et_short}",
+                    f"{_fmt_pos_bp(d_bp)} · {et_short}{dir_arrow}",
                     fontsize=6.9,
                     fontweight="bold",
                     color=INK,

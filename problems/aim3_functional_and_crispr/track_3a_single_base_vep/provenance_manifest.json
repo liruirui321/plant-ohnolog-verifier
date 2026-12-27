@@ -64,7 +64,7 @@
     "maize_caqtl": {
       "source_study": "Marand et al. Science 2025 (GSE273478, 172-inbred >700k-nuclei scATAC cis-caQTL, chr8-chr10)",
       "reference_genome": "Zm-B73-REFERENCE-NAM-5.0",
-      "te_annotation_source": "/Volumes/PortableSSD/plant-ohnolog-data/zea_mays/te/Zm-B73-REFERENCE-NAM-5.0.TE.gff3.gz",
+      "te_annotation_source": "$PLANT_OHNOLOG_DATA_DIR/zea_mays/te/Zm-B73-REFERENCE-NAM-5.0.TE.gff3.gz",
       "te_annotation_md5": "7898ef5fc280bf2e3f35d5a2d97a3ee2",
       "te_boundary_bp": 100,
       "total_variants": 6108,
@@ -318,7 +318,7 @@
     "mpra_host_disclosure": "Nicotiana benthamiana leaf transient STARR-seq (dicot host); dev=AB80 (pea), private=rbcS-E9 (pea) + Cab-1 (wheat)",
     "grader_clade_reporting": "verifier/grader_aim3_s3.py emits clade_disaggregated_summary (monocot_mean_auroc, dicot_mean_auroc, mpra_host_disclosure, rice_in_cns_nonzero_count); P1-P5 scoring weights and hard gates unchanged.",
     "rice_cns_fix": {
-      "source": "/Volumes/PortableSSD/rice_wgd_pilot/raw/conservatoryV10.Osativa.gff.zip",
+      "source": "$RICE_WGD_PILOT_DIR/conservatoryV10.Osativa.gff.zip",
       "total_cns_records": 82130,
       "chrom_normalization": "Chr1..Chr12 -> 1..12; species=(\\d+) parsed from GFF9 for real cns_species_count",
       "before_to_after_in_cns_hits": {
@@ -388,6 +388,102 @@
         "min_dist_to_blind_bp_rice": 10003,
         "ref_base_match_rate": 1.0,
         "alt_base_match_rate": 1.0
+      }
+    }
+  },
+  "s4_aim3_alignment": {
+    "timestamp_utc": "2026-12-27T18:18:13.145999+00:00",
+    "maize_cncb_gwas_note": "CNCB maize GWAS is B73_RefGenV4 only (0 NAM-5.0 rows); honestly marked has_gwas_assay=0 on NAM-5.0.",
+    "stats": {
+      "train_public": {
+        "n_variants": 25490,
+        "n_real_8kb": 25490,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 25490,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "dev/maize": {
+        "n_variants": 3010,
+        "n_real_8kb": 3010,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 3010,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "dev/mpra": {
+        "n_variants": 772,
+        "n_real_8kb": 0,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 0,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "dev/eqtl_combined": {
+        "n_variants": 1524,
+        "n_real_8kb": 1524,
+        "gwas_assay_rows": 1524,
+        "gwas_hits_5kb": 382,
+        "pop_snp_rows": 1524,
+        "loop_assay_rows": 1524,
+        "single_target_safe_count": 624
+      },
+      "private/maize": {
+        "n_variants": 3098,
+        "n_real_8kb": 3098,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 3098,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "private/mpra": {
+        "n_variants": 1268,
+        "n_real_8kb": 0,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 0,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "private/eqtl_combined": {
+        "n_variants": 1534,
+        "n_real_8kb": 1534,
+        "gwas_assay_rows": 1534,
+        "gwas_hits_5kb": 327,
+        "pop_snp_rows": 1534,
+        "loop_assay_rows": 1534,
+        "single_target_safe_count": 618
+      },
+      "both/maize": {
+        "n_variants": 6108,
+        "n_real_8kb": 6108,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 6108,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "both/mpra": {
+        "n_variants": 2040,
+        "n_real_8kb": 0,
+        "gwas_assay_rows": 0,
+        "gwas_hits_5kb": 0,
+        "pop_snp_rows": 0,
+        "loop_assay_rows": 0,
+        "single_target_safe_count": 0
+      },
+      "both/eqtl_combined": {
+        "n_variants": 3058,
+        "n_real_8kb": 3058,
+        "gwas_assay_rows": 3058,
+        "gwas_hits_5kb": 709,
+        "pop_snp_rows": 3058,
+        "loop_assay_rows": 3058,
+        "single_target_safe_count": 1242
       }
     }
   }

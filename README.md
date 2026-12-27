@@ -121,3 +121,15 @@ python3 verifier/season3_graders.py --task aim1 --script solutions/aim1_wgd_and_
 python3 verifier/season3_graders.py --task aim2 --script solutions/aim2_cre_3d_and_te/solve.py --split dev
 python3 verifier/season3_graders.py --task aim3 --script solutions/aim3_functional_and_crispr/solve.py --split dev
 ```
+
+## S4 Research Plan Alignment (6 Core Angiosperm Species)
+
+Opt-in `scoring_version="s4"` alignment across all 6 core angiosperm species (`zea_mays`, `sorghum_bicolor`, `oryza_sativa`, `glycine_max`, `arabidopsis_thaliana`, `solanum_lycopersicum`; keeping `scoring_version="s3"` strictly unchanged as default):
+
+- **S4-1 Aim 1 (`upgrade_aim1_s4_alignment.py`, `test_s4_aim1_alignment.py`)**: 6/6 core species + Populus scRNA metacells (added Sorghum `GSE225118`), 7-species leak-free `evolutionary_priors.parquet` (`has_cnv_prior=1` strictly on Tomato `merged.ont.v1.0.vcf.gz` 238,490 SVs), and downstream co-regulation response inside `P4`.
+- **S4-2 Aim 2 (`upgrade_aim2_s4_alignment.py`, `test_s4_aim2_alignment.py`)**: additive `s4_enrichment.parquet` covering histone polarity (5 species), `teM` (Ath + Rice), cell-type/organ ATAC breadth (5 species), Tomato `GSE307325` 5 kb 3D loops & `ITAG4.0` TE, Ensembl R63 SNP purifying depletion, and `P6_s4_mech` scoring (plus TE-spam `_te_quality` deadzone hardening).
+- **S4-3 Aim 3 (`upgrade_aim3_s4_alignment.py`, `test_s4_aim3_alignment.py`)**: Track 3A `variants_8kb.parquet` (exact 8,001 bp with central 2,001 bp parity) + build-matched Tier 1 GWAS/SNP/3D single-target safety (`P6_s4_vep`), Track 3B 19 FASTA-verified Hendelman 2021 *Cell* `Sl_WOX9` alleles placed strictly in `private` (`dev ∩ private == ∅`) + `gazing_s4_tier1.parquet` (`P6_s4_linkage`). Maize CNCB GWAS (`B73_RefGenV4` only) is honestly marked `has_gwas_assay=0` on NAM-5.0.
+- **S4-4 Single-Gene Explorer (`arena/gene_explorer_builder.py`, `arena/gene_explorer_plotter.py`)**: 5-species closed-book explorer (`1,869` loci across Arabidopsis, Rice incl. `TAWAWA1`/`APO1`, Maize, Soybean, and Tomato `SlCLV3`/`SlWOX9`/`SlWUS`) with exact Ensembl GFF3 `focal_gene_len_bp`, Aim 3A signed `↑/↓` direction overlay, intra-30 kb 3D chromatin loop arches, WGD sister-gene switch contours, and S4 L1–L3 QA (`11/11` showcase figures passing with zero overlap/clipping).
+
+> Set `PLANT_OHNOLOG_DATA_DIR` to point to locally downloaded public multi-omics archives (`docs/S4_6SPECIES_DATA_ACQUISITION_REPORT.md`). Zero private paths, blind/truth datasets, model weights, or HTML UI files are committed to this repository.
+

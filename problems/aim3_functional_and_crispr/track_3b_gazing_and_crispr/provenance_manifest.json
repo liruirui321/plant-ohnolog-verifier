@@ -901,5 +901,30 @@
       }
     },
     "ring5_scoring": "macro-clade average (0.5 * monocot + 0.5 * dicot) in verifier/grader_aim4_s3.py"
+  },
+  "s4_aim3_alignment": {
+    "timestamp_utc": "2026-12-27T18:18:13.148334+00:00",
+    "slwox9_citation": "Hendelman et al. 2021 Cell 184(7):1724-1739.e16 (DOI: 10.1016/j.cell.2021.02.001)",
+    "stats": {
+      "slwox9_added_to_private": 19,
+      "crispr_dev_s4_rows": 194,
+      "crispr_dev_s4_loci": 18,
+      "crispr_private_s4_rows": 109,
+      "crispr_private_s4_loci": 12,
+      "gazing_dev_s4": {
+        "rows": 5629,
+        "gwas_assay_rows": 3243,
+        "gwas_hits_5kb": 979,
+        "pop_snp_rows": 3038,
+        "mean_purifying": 8.771
+      },
+      "gazing_private_s4": {
+        "rows": 5891,
+        "gwas_assay_rows": 3263,
+        "gwas_hits_5kb": 886,
+        "pop_snp_rows": 3458,
+        "mean_purifying": 8.3075
+      }
+    }
   }
 }

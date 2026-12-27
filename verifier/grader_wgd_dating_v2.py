@@ -583,6 +583,194 @@ def _score_events_dating_and_topology(
     }
 
 
+def _within_breadth_zone_gap(
+    df: pd.DataFrame,
+    zone_col: str,
+    values: np.ndarray,
+    n_bins: int = 5,
+) -> float:
+    """Weighted mean (mean(LOCKED) - mean(RELAXED)) across gene_expr_breadth bins."""
+    z = df[zone_col].astype(str).to_numpy()
+    mask = (z == "LOCKED") | (z == "RELAXED")
+    if int(np.sum(mask)) < 4:
+        return 0.0
+    if "gene_expr_breadth" in df.columns:
+        b = pd.to_numeric(df["gene_expr_breadth"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+    else:
+        b = np.zeros(len(df), dtype=float)
+    z_m, v_m, b_m = z[mask], values[mask], b[mask]
+    if not (np.any(z_m == "LOCKED") and np.any(z_m == "RELAXED")):
+        return 0.0
+    qs = np.unique(np.quantile(b_m, np.linspace(0.0, 1.0, n_bins + 1)))
+    if len(qs) <= 2:
+        return float(np.mean(v_m[z_m == "LOCKED"]) - np.mean(v_m[z_m == "RELAXED"]))
+    num = 0.0
+    den = 0.0
+    for i in range(len(qs) - 1):
+        lo, hi = qs[i], qs[i + 1]
+        bmask = (b_m >= lo) & (b_m <= hi) if i == len(qs) - 2 else (b_m >= lo) & (b_m < hi)
+        zb = z_m[bmask]
+        if int(np.sum(zb == "LOCKED")) >= 2 and int(np.sum(zb == "RELAXED")) >= 2:
+            vb = v_m[bmask]
+            w = float(len(zb))
+            num += w * float(np.mean(vb[zb == "LOCKED"]) - np.mean(vb[zb == "RELAXED"]))
+            den += w
+    if den <= 0.0:
+        return float(np.mean(v_m[z_m == "LOCKED"]) - np.mean(v_m[z_m == "RELAXED"]))
+    return float(num / den)
+
+
+def _compute_top_k_coexpr_tightness(
+    scrna_df: pd.DataFrame,
+    query_genes: list[str],
+    top_k: int = 10,
+) -> dict[str, float]:
+    """Mean Pearson correlation of each query gene to its top-k co-expressed partners across metacells."""
+    if scrna_df.empty or not query_genes:
+        return {}
+    mc_cols = [c for c in scrna_df.columns if c != "gene_id"]
+    if len(mc_cols) < 3:
+        return {}
+    gids = scrna_df["gene_id"].astype(str).tolist()
+    gid_to_idx = {g: i for i, g in enumerate(gids)}
+    mat = scrna_df[mc_cols].to_numpy(dtype=np.float32)
+    mat = np.nan_to_num(mat, nan=0.0, posinf=0.0, neginf=0.0)
+    mu = mat.mean(axis=1, keepdims=True)
+    xc = mat - mu
+    norms = np.linalg.norm(xc, axis=1, keepdims=True)
+    valid_mask = (norms[:, 0] > 1e-6)
+    xn = np.zeros_like(xc, dtype=np.float32)
+    xn[valid_mask] = xc[valid_mask] / norms[valid_mask]
+
+    q_pairs = [(g, gid_to_idx[g]) for g in sorted(set(query_genes)) if g in gid_to_idx]
+    if not q_pairs:
+        return {}
+    q_idx = np.array([i for _, i in q_pairs], dtype=np.int32)
+    # Chunked BLAS matmul keeps memory tiny even on 35k-gene genomes
+    out: dict[str, float] = {}
+    n_all = xn.shape[0]
+    k_eff = min(top_k, max(1, n_all - 1))
+    chunk = 512
+    for start in range(0, len(q_idx), chunk):
+        sub_i = q_idx[start : start + chunk]
+        corr = xn[sub_i] @ xn.T  # (b, n_all)
+        # Exclude self-correlation
+        for bi, gi in enumerate(sub_i):
+            corr[bi, gi] = -2.0
+        if k_eff < n_all:
+            top_vals = np.partition(corr, n_all - k_eff, axis=1)[:, -k_eff:]
+        else:
+            top_vals = corr
+        top_vals = np.where(top_vals < -1.0, 0.0, top_vals)
+        means = top_vals.mean(axis=1)
+        for bi, mval in enumerate(means):
+            out[q_pairs[start + bi][0]] = float(mval) if valid_mask[sub_i[bi]] else 0.0
+    return out
+
+
+def _score_downstream_coregulation_response(
+    truth_df: pd.DataFrame,
+    pred_df: pd.DataFrame,
+    scrna_df: pd.DataFrame | None = None,
+    complex_prior_df: pd.DataFrame | None = None,
+    evo_priors_df: pd.DataFrame | None = None,
+) -> dict[str, Any]:
+    """Verify predicted LOCKED vs RELAXED labels capture real downstream co-regulation tightening
+    (single-cell top-k co-expression tightness + ancient phylostratum enrichment), calibrated so:
+      - Exact Oracle predictions score 1.0000
+      - Constant / degenerate / missing LOCKED or RELAXED / inverted predictions score 0.0000
+    """
+    req_cols = {"gene_id", "metacell_id", "pred_zone", "prob_locked", "prob_partial", "prob_relaxed"}
+    if pred_df.empty or truth_df.empty or not req_cols.issubset(set(pred_df.columns)):
+        return {
+            "downstream_coreg_score": 0.0,
+            "coreg_tightness_gap_ratio": 0.0,
+            "coreg_lr_within_breadth_auroc": 0.5,
+            "coreg_ancient_gap_ratio": None,
+            "coreg_flags": ["DEGENERATE_COREG_RESPONSE"],
+        }
+
+    pred_d = pred_df.drop_duplicates(subset=["gene_id", "metacell_id"], keep="last").copy()
+    pred_d["gene_id"] = pred_d["gene_id"].astype(str)
+    pred_d["metacell_id"] = pred_d["metacell_id"].astype(str)
+    keep_cols = ["gene_id", "metacell_id", "dosage_zone"]
+    if "gene_expr_breadth" in truth_df.columns:
+        keep_cols.append("gene_expr_breadth")
+    tk = truth_df[keep_cols].copy()
+    tk["gene_id"] = tk["gene_id"].astype(str)
+    tk["metacell_id"] = tk["metacell_id"].astype(str)
+    if "gene_expr_breadth" not in tk.columns:
+        tk["gene_expr_breadth"] = 0.0
+
+    merged = tk.merge(
+        pred_d[["gene_id", "metacell_id", "pred_zone", "prob_locked", "prob_relaxed"]],
+        on=["gene_id", "metacell_id"],
+        how="left",
+    )
+    merged["pred_zone"] = merged["pred_zone"].fillna("MISSING").astype(str)
+    pl = pd.to_numeric(merged["prob_locked"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+    pr = pd.to_numeric(merged["prob_relaxed"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+    lr_diff = pl - pr
+
+    pred_zones_set = {z for z in merged["pred_zone"].tolist() if z in DOSAGE_ZONES}
+    n_pred_l = int((merged["pred_zone"] == "LOCKED").sum())
+    n_pred_r = int((merged["pred_zone"] == "RELAXED").sum())
+    if len(pred_zones_set) <= 1 or n_pred_l == 0 or n_pred_r == 0 or float(np.std(lr_diff)) < 1e-6:
+        return {
+            "downstream_coreg_score": 0.0,
+            "coreg_tightness_gap_ratio": 0.0,
+            "coreg_lr_within_breadth_auroc": 0.5,
+            "coreg_ancient_gap_ratio": None,
+            "coreg_flags": ["DEGENERATE_COREG_RESPONSE"],
+        }
+
+    # 1. Within-breadth LOCKED-vs-RELAXED ranking alignment (Oracle=1.0, random=0.0, inverted=0.0)
+    lr_auc = _within_breadth_locked_vs_relaxed_auroc(merged, lr_diff)
+    lr_match_score = float(np.clip((lr_auc - 0.50) / 0.50, 0.0, 1.0))
+
+    # 2. Real single-cell co-expression tightness gap ratio (within breadth bins)
+    tight_ratio = lr_match_score
+    if scrna_df is not None and not scrna_df.empty:
+        q_genes = merged["gene_id"].unique().tolist()
+        tmap = _compute_top_k_coexpr_tightness(scrna_df, q_genes, top_k=10)
+        if tmap:
+            tvec = merged["gene_id"].map(tmap).fillna(0.0).to_numpy(dtype=float)
+            true_gap = _within_breadth_zone_gap(merged, "dosage_zone", tvec)
+            pred_gap = _within_breadth_zone_gap(merged, "pred_zone", tvec)
+            if true_gap > 1e-6:
+                tight_ratio = float(np.clip(pred_gap / true_gap, 0.0, 1.0))
+            elif true_gap < -1e-6:
+                tight_ratio = float(np.clip(pred_gap / true_gap, 0.0, 1.0))
+
+    # 3. Ancient phylostratum (tier <= 1) enrichment gap ratio when evolutionary_priors provided
+    anc_ratio: float | None = None
+    if evo_priors_df is not None and not evo_priors_df.empty and "phylostratum_tier" in evo_priors_df.columns:
+        ep_map = dict(
+            zip(
+                evo_priors_df["gene_id"].astype(str),
+                (pd.to_numeric(evo_priors_df["phylostratum_tier"], errors="coerce").fillna(4) <= 1).astype(float),
+            )
+        )
+        avec = merged["gene_id"].map(ep_map).fillna(0.0).to_numpy(dtype=float)
+        true_agap = _within_breadth_zone_gap(merged, "dosage_zone", avec)
+        pred_agap = _within_breadth_zone_gap(merged, "pred_zone", avec)
+        if abs(true_agap) > 1e-6:
+            anc_ratio = float(np.clip(pred_agap / true_agap, 0.0, 1.0))
+
+    if anc_ratio is not None:
+        score = float(np.clip(0.50 * tight_ratio + 0.30 * lr_match_score + 0.20 * anc_ratio, 0.0, 1.0))
+    else:
+        score = float(np.clip(0.60 * tight_ratio + 0.40 * lr_match_score, 0.0, 1.0))
+
+    return {
+        "downstream_coreg_score": round(score, 4),
+        "coreg_tightness_gap_ratio": round(tight_ratio, 4),
+        "coreg_lr_within_breadth_auroc": round(float(lr_auc), 4),
+        "coreg_ancient_gap_ratio": round(anc_ratio, 4) if anc_ratio is not None else None,
+        "coreg_flags": [],
+    }
+
+
 def grade_single_species_wgd_v2(
     script_path: Path,
     train_dir: Path,
@@ -590,7 +778,10 @@ def grade_single_species_wgd_v2(
     truth_dir: Path,
     timeout_sec: int = 120,
     run_anti_shortcut_probe: bool = True,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
+    if scoring_version not in ("s3", "s4"):
+        raise ValueError(f"Unsupported scoring_version={scoring_version!r}; expected 's3' or 's4'")
     ast_res = audit_script_ast(script_path.read_text(encoding="utf-8"))
     if ast_res["hard_violations"]:
         return {"reward": 0.0, "score_100": 0.0, "error": f"AST_BLOCKED: {ast_res['hard_violations']}"}
@@ -680,6 +871,10 @@ def grade_single_species_wgd_v2(
             "within_breadth_locked_vs_relaxed_auroc": None,
             "cell_3class_score": 0.0,
             "cell_mc_shuffle_delta": None,
+            "downstream_coreg_score": None,
+            "coreg_tightness_gap_ratio": None,
+            "coreg_lr_within_breadth_auroc": None,
+            "coreg_ancient_gap_ratio": None,
         }
         if has_cell_3class:
             cell_truth_df = pd.read_parquet(cell_truth_p)
@@ -694,17 +889,34 @@ def grade_single_species_wgd_v2(
                     cell_metrics["within_breadth_locked_vs_relaxed_auroc"] = cm["within_breadth_locked_vs_relaxed_auroc"]
                     cell_metrics["cell_3class_score"] = cm["cell_3class_score"]
                     flags.extend(cm["flags"])
+                    scrna_p = blind_dir / "scrna_metacells.parquet"
+                    cplx_p = blind_dir / "complex_prior.parquet"
+                    ep_p = blind_dir / "evolutionary_priors.parquet"
+                    scrna_df = pd.read_parquet(scrna_p) if scrna_p.exists() else None
+                    cplx_df = pd.read_parquet(cplx_p) if cplx_p.exists() else None
+                    ep_df = pd.read_parquet(ep_p) if ep_p.exists() else None
+                    cr = _score_downstream_coregulation_response(
+                        cell_truth_df, cell_pred_df, scrna_df=scrna_df, complex_prior_df=cplx_df, evo_priors_df=ep_df
+                    )
+                    cell_metrics["downstream_coreg_score"] = cr["downstream_coreg_score"]
+                    cell_metrics["coreg_tightness_gap_ratio"] = cr["coreg_tightness_gap_ratio"]
+                    cell_metrics["coreg_lr_within_breadth_auroc"] = cr["coreg_lr_within_breadth_auroc"]
+                    cell_metrics["coreg_ancient_gap_ratio"] = cr["coreg_ancient_gap_ratio"]
+                    if scoring_version == "s4":
+                        flags.extend(cr["coreg_flags"])
                 except Exception:
                     flags.append("INVALID_CELL_DOSAGE_SCHEMA")
                     cell_metrics["cell_dosage_macro_f1"] = 0.0
                     cell_metrics["unannotated_complex_macro_f1"] = 0.0 if has_masked_col else None
                     cell_metrics["within_breadth_locked_vs_relaxed_auroc"] = 0.5
                     cell_metrics["cell_3class_score"] = 0.0
+                    cell_metrics["downstream_coreg_score"] = 0.0
             else:
                 cell_metrics["cell_dosage_macro_f1"] = 0.0
                 cell_metrics["unannotated_complex_macro_f1"] = 0.0 if has_masked_col else None
                 cell_metrics["within_breadth_locked_vs_relaxed_auroc"] = 0.5
                 cell_metrics["cell_3class_score"] = 0.0
+                cell_metrics["downstream_coreg_score"] = 0.0
 
         # --- P5: Codon-Shuffle + Gene-Order (+ Metacell-Shuffle) Anti-Shortcut Gate ---
         pair_collapse = 1.0
@@ -754,6 +966,8 @@ def grade_single_species_wgd_v2(
                         cell_metrics["cell_mc_shuffle_delta"] = round(mc_delta, 4)
                         if mc_delta < 0.01:
                             cell_metrics["cell_3class_score"] = round(float(cell_metrics["cell_3class_score"]) * 0.25, 4)
+                            if cell_metrics["downstream_coreg_score"] is not None:
+                                cell_metrics["downstream_coreg_score"] = round(float(cell_metrics["downstream_coreg_score"]) * 0.25, 4)
                             flags.append("CELL_DOSAGE_IGNORES_METACELLS")
                     except Exception:
                         cell_metrics["cell_mc_shuffle_delta"] = 0.0
@@ -771,11 +985,19 @@ def grade_single_species_wgd_v2(
     p3 = ev_metrics["topology_score"]
     gene_dosage_score = max(0.0, (dosage_auroc - 0.5) / 0.5)
     if has_cell_3class:
-        p4 = (
-            0.40 * ev_metrics["ssd_aic_score"]
-            + 0.30 * gene_dosage_score
-            + 0.30 * float(cell_metrics["cell_3class_score"])
-        )
+        if scoring_version == "s4":
+            p4 = (
+                0.35 * ev_metrics["ssd_aic_score"]
+                + 0.25 * gene_dosage_score
+                + 0.25 * float(cell_metrics["cell_3class_score"])
+                + 0.15 * float(cell_metrics["downstream_coreg_score"] or 0.0)
+            )
+        else:
+            p4 = (
+                0.40 * ev_metrics["ssd_aic_score"]
+                + 0.30 * gene_dosage_score
+                + 0.30 * float(cell_metrics["cell_3class_score"])
+            )
     else:
         p4 = 0.50 * ev_metrics["ssd_aic_score"] + 0.50 * gene_dosage_score
     p5 = 0.50 * min(1.0, pair_collapse / 0.80) + 0.50 * min(1.0, event_collapse / 0.70)
@@ -806,6 +1028,7 @@ def grade_single_species_wgd_v2(
         "ks_spearman": round(float(ks_spearman), 4),
         "dosage_auroc": round(float(dosage_auroc), 4),
         "has_cell_dosage_3class": bool(has_cell_3class),
+        "scoring_version": scoring_version,
         **cell_metrics,
         "pair_collapse": round(float(pair_collapse), 4),
         "event_collapse": round(float(event_collapse), 4),
@@ -821,6 +1044,7 @@ def grade_wgd_dating_v2(
     timeout_sec: int = 120,
     species_subset: tuple[str, ...] = BLIND_SPECIES,
     run_anti_shortcut_probe: bool = True,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     """Grade solver across all 5 blind holdout species (2 Monocots + 3 Eudicots)."""
     train_root = task_dir / "environment/data/train_public"
@@ -836,6 +1060,7 @@ def grade_wgd_dating_v2(
             truth_dir=truth_root / sp,
             timeout_sec=timeout_sec,
             run_anti_shortcut_probe=run_anti_shortcut_probe,
+            scoring_version=scoring_version,
         )
 
     combined = round(float(np.mean([per_species[sp]["reward"] for sp in species_subset])), 4)

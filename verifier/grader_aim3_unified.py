@@ -48,6 +48,7 @@ def combine_track_reports(
     rep_3a: dict[str, Any],
     rep_3b: dict[str, Any],
     split: str = "dev",
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     """Pure function combining Track 3A + Track 3B reports into the exact 100-pt Unified Aim 3 report."""
     p3a = rep_3a.get("pillars") or {}
@@ -59,7 +60,19 @@ def combine_track_reports(
     p4 = round(25.0 * _extract_p(p3b, "P4") / 35.0, 2)
     p5 = round(7.5 * (_extract_p(p3a, "P5") / 15.0) + 7.5 * (_extract_p(p3b, "P5") / 10.0), 2)
 
-    score_100 = round(p1 + p2 + p3 + p4 + p5, 2)
+    pillars_out: dict[str, float] = {
+        "P1": p1,
+        "P2": p2,
+        "P3": p3,
+        "P4": p4,
+        "P5": p5,
+    }
+    if scoring_version == "s4":
+        p6 = round(7.5 * (_extract_p(p3a, "P6") / 15.0) + 7.5 * (_extract_p(p3b, "P6") / 15.0), 2)
+        pillars_out["P6_s4"] = p6
+        score_100 = round(100.0 * (p1 + p2 + p3 + p4 + p5 + p6) / 115.0, 2)
+    else:
+        score_100 = round(p1 + p2 + p3 + p4 + p5, 2)
     gate_3a = bool(rep_3a.get("gate_failed", False))
     gate_3b = bool(rep_3b.get("gate_failed", False))
     gate_failed = gate_3a or gate_3b
@@ -78,6 +91,7 @@ def combine_track_reports(
     return {
         "benchmark_id": "plant-functional-vep-and-crispr-s3-unified",
         "season": "S3",
+        "scoring_version": scoring_version,
         "split": split,
         "task_id": "aim3",
         "score_100": score_100,
@@ -87,13 +101,7 @@ def combine_track_reports(
         "gate_failed_3a": gate_3a,
         "gate_failed_3b": gate_3b,
         "flags": flags,
-        "pillars": {
-            "P1": p1,
-            "P2": p2,
-            "P3": p3,
-            "P4": p4,
-            "P5": p5,
-        },
+        "pillars": pillars_out,
         "elapsed_sec": elapsed,
         "track_3a": rep_3a,
         "track_3b": rep_3b,
@@ -106,6 +114,7 @@ def grade_aim3_unified_s3(
     timeout_sec: int = 420,
     run_anti_shortcut_probes: bool = True,
     script_3b: Path | str | None = None,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     """Run both Track 3A (VEP) and Track 3B (Gazing + CRISPR) and return the unified Aim 3 report."""
     sp_a = Path(script_path)
@@ -116,20 +125,23 @@ def grade_aim3_unified_s3(
         split=split,
         timeout_sec=timeout_sec,
         run_anti_shortcut_probes=run_anti_shortcut_probes,
+        scoring_version=scoring_version,
     )
     rep_3b = _raw_track_3b(
         sp_b,
         split=split,
         timeout_sec=timeout_sec,
         run_probes=run_anti_shortcut_probes,
+        scoring_version=scoring_version,
     )
 
     if split == "both" and isinstance(rep_3a.get("dev"), dict) and isinstance(rep_3b.get("dev"), dict):
-        dev_u = combine_track_reports(rep_3a["dev"], rep_3b["dev"], split="dev")
-        priv_u = combine_track_reports(rep_3a["private"], rep_3b["private"], split="private")
+        dev_u = combine_track_reports(rep_3a["dev"], rep_3b["dev"], split="dev", scoring_version=scoring_version)
+        priv_u = combine_track_reports(rep_3a["private"], rep_3b["private"], split="private", scoring_version=scoring_version)
         return {
             "benchmark_id": "plant-functional-vep-and-crispr-s3-unified",
             "season": "S3",
+            "scoring_version": scoring_version,
             "split": "both",
             "task_id": "aim3",
             "dev": dev_u,
@@ -143,7 +155,7 @@ def grade_aim3_unified_s3(
             "generalization_gap": round(dev_u["score_100"] - priv_u["score_100"], 2),
         }
 
-    return combine_track_reports(rep_3a, rep_3b, split=split)
+    return combine_track_reports(rep_3a, rep_3b, split=split, scoring_version=scoring_version)
 
 
 def main() -> None:
@@ -153,6 +165,7 @@ def main() -> None:
     parser.add_argument("--split", choices=["dev", "private", "both"], default="dev")
     parser.add_argument("--timeout", type=int, default=420, help="Per-call timeout (seconds)")
     parser.add_argument("--no-probes", action="store_true", help="Skip anti-shortcut probes (debug only)")
+    parser.add_argument("--scoring-version", choices=["s3", "s4"], default="s3")
     parser.add_argument("--out", type=Path, default=None, help="Optional path to write JSON report")
     args = parser.parse_args()
 
@@ -162,6 +175,7 @@ def main() -> None:
         timeout_sec=args.timeout,
         run_anti_shortcut_probes=not args.no_probes,
         script_3b=args.script_3b,
+        scoring_version=args.scoring_version,
     )
     text = json.dumps(rep, indent=2, ensure_ascii=False)
     if args.out is not None:

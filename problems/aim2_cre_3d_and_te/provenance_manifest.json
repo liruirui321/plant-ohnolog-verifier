@@ -306,7 +306,7 @@
     }
   ],
   "motif_libraries": {
-    "legacy_file": "jaspar_plants_core_pfms.jaspar (JASPAR 2024 CORE plants NR, 784 valid PFMs, 74.54% Arabidopsis \u2014 retained for backward compatibility)",
+    "legacy_file": "jaspar_plants_core_pfms.jaspar (JASPAR 2024 CORE plants NR, 784 valid PFMs, 74.54% Arabidopsis — retained for backward compatibility)",
     "debiased_files": [
       "pan_angiosperm_pfms.jaspar (320 direct-experimental PFMs: 23.44% Arabidopsis, 36.56% monocot, 37.81% other dicot)",
       "pan_angiosperm_archetypes.jaspar (108 non-redundant TF-family clusters, max_pairwise_sim=0.7998)",
@@ -624,6 +624,420 @@
         "strict_active_rate": 0.2542,
         "strict_active_non_cns": 2711,
         "strict_dead_non_cns": 7955
+      }
+    }
+  },
+  "s4_aim2_alignment": {
+    "timestamp_utc": "2026-12-27T17:09:03.073381+00:00",
+    "description": "Additive S4-2 Aim 2 Research Plan full alignment across 6 core species (+ Populus): histone polarity & DNA meth (teM), CRE x cell-type breadth & Aim 1 host dosage bridge, 3D loops & multi-gene hubs (incl. Tomato GSE307325), Tomato ITAG4.0 TE, Ensembl R63 population SNP purifying selection, and 3-way dual-copy cis-evolution class.",
+    "closed_book_blind_untouched": true,
+    "legacy_truth_untouched": true,
+    "assay_matrix": {
+      "blind": {
+        "monocot_dev_A": {
+          "species": "oryza_sativa",
+          "n_cres": 1285,
+          "n_mapped_loci": 500,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 686,
+            "SILENCER_BRAKE": 249,
+            "ENHANCER": 239,
+            "POISED_BIVALENT": 111
+          },
+          "has_dna_meth": true,
+          "tem_positive_count": 444,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "BROAD": 1021,
+            "SPECIFIC": 264
+          },
+          "host_dosage_counts": {
+            "RELAXED": 454,
+            "PARTIAL": 441,
+            "NON_WGD": 205,
+            "UNKNOWN": 160,
+            "LOCKED": 25
+          },
+          "has_3d_loop_assay": true,
+          "n_3d_loop_cres": 188,
+          "n_multi_gene_hubs": 89,
+          "has_te_assay": true,
+          "n_te_cres": 182,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 5.1365,
+          "n_with_wgd_sister": 1118,
+          "cis_evo_counts": {
+            "CONSERVED": 528,
+            "SUBFUNCTIONALIZED": 496,
+            "NO_SISTER": 167,
+            "NEOFUNCTIONALIZED": 94
+          }
+        },
+        "monocot_dev_B": {
+          "species": "zea_mays",
+          "n_cres": 3361,
+          "n_mapped_loci": 500,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "ENHANCER": 1624,
+            "NEUTRAL": 1502,
+            "POISED_BIVALENT": 184,
+            "SILENCER_BRAKE": 51
+          },
+          "has_dna_meth": false,
+          "tem_positive_count": null,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "SPECIFIC": 2889,
+            "BROAD": 472
+          },
+          "host_dosage_counts": {
+            "NON_WGD": 1904,
+            "PARTIAL": 596,
+            "RELAXED": 442,
+            "UNKNOWN": 393,
+            "LOCKED": 26
+          },
+          "has_3d_loop_assay": false,
+          "n_3d_loop_cres": null,
+          "n_multi_gene_hubs": null,
+          "has_te_assay": true,
+          "n_te_cres": 1427,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 5.7126,
+          "n_with_wgd_sister": 1452,
+          "cis_evo_counts": {
+            "NO_SISTER": 1909,
+            "SUBFUNCTIONALIZED": 1234,
+            "NEOFUNCTIONALIZED": 116,
+            "CONSERVED": 102
+          }
+        },
+        "dicot_dev_A": {
+          "species": "arabidopsis_thaliana",
+          "n_cres": 2851,
+          "n_mapped_loci": 400,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 1356,
+            "ENHANCER": 696,
+            "SILENCER_BRAKE": 639,
+            "POISED_BIVALENT": 160
+          },
+          "has_dna_meth": true,
+          "tem_positive_count": 240,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "BROAD": 2159,
+            "SPECIFIC": 665,
+            "INTERMEDIATE": 27
+          },
+          "host_dosage_counts": {
+            "PARTIAL": 870,
+            "RELAXED": 766,
+            "NON_WGD": 661,
+            "UNKNOWN": 359,
+            "LOCKED": 195
+          },
+          "has_3d_loop_assay": true,
+          "n_3d_loop_cres": 575,
+          "n_multi_gene_hubs": 501,
+          "has_te_assay": true,
+          "n_te_cres": 295,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 3.9334,
+          "n_with_wgd_sister": 2221,
+          "cis_evo_counts": {
+            "CONSERVED": 1472,
+            "SUBFUNCTIONALIZED": 680,
+            "NO_SISTER": 630,
+            "NEOFUNCTIONALIZED": 69
+          }
+        },
+        "sorghum_bicolor": {
+          "species": "sorghum_bicolor",
+          "n_cres": 801,
+          "n_mapped_loci": 300,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 448,
+            "ENHANCER": 188,
+            "SILENCER_BRAKE": 142,
+            "POISED_BIVALENT": 23
+          },
+          "has_dna_meth": false,
+          "tem_positive_count": null,
+          "has_cell_atac": false,
+          "specificity_counts": {
+            "UNKNOWN": 801
+          },
+          "host_dosage_counts": {
+            "NON_WGD": 652,
+            "PARTIAL": 64,
+            "UNKNOWN": 48,
+            "RELAXED": 35,
+            "LOCKED": 2
+          },
+          "has_3d_loop_assay": false,
+          "n_3d_loop_cres": null,
+          "n_multi_gene_hubs": null,
+          "has_te_assay": false,
+          "n_te_cres": null,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 8.5495,
+          "n_with_wgd_sister": 151,
+          "cis_evo_counts": {
+            "NO_SISTER": 650,
+            "CONSERVED": 68,
+            "SUBFUNCTIONALIZED": 63,
+            "NEOFUNCTIONALIZED": 20
+          }
+        },
+        "solanum_lycopersicum": {
+          "species": "solanum_lycopersicum",
+          "n_cres": 2635,
+          "n_mapped_loci": 300,
+          "has_histone_polarity": false,
+          "polarity_counts": {
+            "UNKNOWN": 2635
+          },
+          "has_dna_meth": false,
+          "tem_positive_count": null,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "BROAD": 1099,
+            "SPECIFIC": 1025,
+            "INTERMEDIATE": 511
+          },
+          "host_dosage_counts": {
+            "NON_WGD": 1687,
+            "UNKNOWN": 523,
+            "RELAXED": 257,
+            "PARTIAL": 168
+          },
+          "has_3d_loop_assay": true,
+          "n_3d_loop_cres": 713,
+          "n_multi_gene_hubs": 165,
+          "has_te_assay": true,
+          "n_te_cres": 585,
+          "has_pop_snp": false,
+          "has_daf": false,
+          "mean_purifying_depletion": null,
+          "n_with_wgd_sister": 490,
+          "cis_evo_counts": {
+            "NO_SISTER": 2145,
+            "CONSERVED": 282,
+            "SUBFUNCTIONALIZED": 161,
+            "NEOFUNCTIONALIZED": 47
+          }
+        },
+        "populus_trichocarpa": {
+          "species": "populus_trichocarpa",
+          "n_cres": 550,
+          "n_mapped_loci": 300,
+          "has_histone_polarity": false,
+          "polarity_counts": {
+            "UNKNOWN": 550
+          },
+          "has_dna_meth": false,
+          "tem_positive_count": null,
+          "has_cell_atac": false,
+          "specificity_counts": {
+            "UNKNOWN": 550
+          },
+          "host_dosage_counts": {
+            "UNKNOWN": 550
+          },
+          "has_3d_loop_assay": false,
+          "n_3d_loop_cres": null,
+          "n_multi_gene_hubs": null,
+          "has_te_assay": false,
+          "n_te_cres": null,
+          "has_pop_snp": false,
+          "has_daf": false,
+          "mean_purifying_depletion": null,
+          "n_with_wgd_sister": 415,
+          "cis_evo_counts": {
+            "CONSERVED": 328,
+            "NO_SISTER": 135,
+            "SUBFUNCTIONALIZED": 50,
+            "NEOFUNCTIONALIZED": 37
+          }
+        }
+      },
+      "train": {
+        "arabidopsis_thaliana": {
+          "species": "arabidopsis_thaliana",
+          "n_cres": 3513,
+          "n_mapped_loci": 500,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 1634,
+            "ENHANCER": 894,
+            "SILENCER_BRAKE": 825,
+            "POISED_BIVALENT": 160
+          },
+          "has_dna_meth": true,
+          "tem_positive_count": 322,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "BROAD": 2693,
+            "SPECIFIC": 785,
+            "INTERMEDIATE": 35
+          },
+          "host_dosage_counts": {
+            "PARTIAL": 1088,
+            "RELAXED": 978,
+            "NON_WGD": 829,
+            "UNKNOWN": 471,
+            "LOCKED": 147
+          },
+          "has_3d_loop_assay": true,
+          "n_3d_loop_cres": 653,
+          "n_multi_gene_hubs": 580,
+          "has_te_assay": true,
+          "n_te_cres": 373,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 4.4024,
+          "n_with_wgd_sister": 2730,
+          "cis_evo_counts": {
+            "CONSERVED": 1852,
+            "NO_SISTER": 783,
+            "SUBFUNCTIONALIZED": 774,
+            "NEOFUNCTIONALIZED": 104
+          }
+        },
+        "oryza_sativa": {
+          "species": "oryza_sativa",
+          "n_cres": 1972,
+          "n_mapped_loci": 597,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 1041,
+            "SILENCER_BRAKE": 390,
+            "ENHANCER": 386,
+            "POISED_BIVALENT": 155
+          },
+          "has_dna_meth": true,
+          "tem_positive_count": 691,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "INTERMEDIATE": 1055,
+            "SPECIFIC": 640,
+            "BROAD": 277
+          },
+          "host_dosage_counts": {
+            "RELAXED": 663,
+            "PARTIAL": 654,
+            "NON_WGD": 423,
+            "UNKNOWN": 204,
+            "LOCKED": 28
+          },
+          "has_3d_loop_assay": true,
+          "n_3d_loop_cres": 405,
+          "n_multi_gene_hubs": 211,
+          "has_te_assay": true,
+          "n_te_cres": 530,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 3.1149,
+          "n_with_wgd_sister": 1605,
+          "cis_evo_counts": {
+            "SUBFUNCTIONALIZED": 1000,
+            "CONSERVED": 443,
+            "NO_SISTER": 367,
+            "NEOFUNCTIONALIZED": 162
+          }
+        },
+        "glycine_max": {
+          "species": "glycine_max",
+          "n_cres": 2886,
+          "n_mapped_loci": 173,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 1697,
+            "ENHANCER": 571,
+            "SILENCER_BRAKE": 465,
+            "POISED_BIVALENT": 153
+          },
+          "has_dna_meth": false,
+          "tem_positive_count": null,
+          "has_cell_atac": true,
+          "specificity_counts": {
+            "SPECIFIC": 1441,
+            "BROAD": 1035,
+            "UNKNOWN": 392,
+            "INTERMEDIATE": 18
+          },
+          "host_dosage_counts": {
+            "UNKNOWN": 1785,
+            "PARTIAL": 674,
+            "RELAXED": 287,
+            "NON_WGD": 96,
+            "LOCKED": 44
+          },
+          "has_3d_loop_assay": false,
+          "n_3d_loop_cres": null,
+          "n_multi_gene_hubs": null,
+          "has_te_assay": false,
+          "n_te_cres": null,
+          "has_pop_snp": false,
+          "has_daf": false,
+          "mean_purifying_depletion": null,
+          "n_with_wgd_sister": 2325,
+          "cis_evo_counts": {
+            "SUBFUNCTIONALIZED": 1323,
+            "CONSERVED": 964,
+            "NO_SISTER": 561,
+            "NEOFUNCTIONALIZED": 38
+          }
+        },
+        "sorghum_bicolor": {
+          "species": "sorghum_bicolor",
+          "n_cres": 2121,
+          "n_mapped_loci": 197,
+          "has_histone_polarity": true,
+          "polarity_counts": {
+            "NEUTRAL": 1105,
+            "ENHANCER": 528,
+            "SILENCER_BRAKE": 417,
+            "POISED_BIVALENT": 71
+          },
+          "has_dna_meth": false,
+          "tem_positive_count": null,
+          "has_cell_atac": false,
+          "specificity_counts": {
+            "UNKNOWN": 2121
+          },
+          "host_dosage_counts": {
+            "NON_WGD": 1511,
+            "PARTIAL": 267,
+            "RELAXED": 200,
+            "UNKNOWN": 105,
+            "LOCKED": 38
+          },
+          "has_3d_loop_assay": false,
+          "n_3d_loop_cres": null,
+          "n_multi_gene_hubs": null,
+          "has_te_assay": false,
+          "n_te_cres": null,
+          "has_pop_snp": true,
+          "has_daf": false,
+          "mean_purifying_depletion": 6.53,
+          "n_with_wgd_sister": 588,
+          "cis_evo_counts": {
+            "NO_SISTER": 1533,
+            "SUBFUNCTIONALIZED": 264,
+            "CONSERVED": 240,
+            "NEOFUNCTIONALIZED": 84
+          }
+        }
       }
     }
   }

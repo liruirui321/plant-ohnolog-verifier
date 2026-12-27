@@ -36,3 +36,12 @@ All `variants.parquet` files share the EXACT same 19 columns (no species-only te
   - **Rice untouched**: `train=1,400` (`+700/-700`), `dev=644` (`+328/-316`, `in_cns=4`), `private=588` (`+288/-300`, `in_cns=3`), `both=1,232` (`+616/-616`, `in_cns=7`), all `100.0% cre4` and `100.0% |dist_to_peak_bp| <= 250`.
 - **Zero-Leak Overlap Audit**: `0` `variant_id` overlap, `0` `target_gene_id` overlap, `0` coordinate overlap, and `0` SNPs within `10,000 bp` across `train` / `dev` / `private` (Arabidopsis min cross-split dist `10,011 bp` train↔dev, `10,031 bp` train↔private; Rice min dist `10,003 bp`). `100.0%` FASTA Ref/Alt center match across all splits. Exact 12-way `ref>alt` mutation-sign balance preserved in every Arabidopsis split (allele GC-change AUROC = `0.5000`).
 - **Smoothed P5 Flanking-Shuffle Collapse Ramp**: In `verifier/grader_aim3_s3.py`, `flank_shuffle_collapse` smoothly ramps across `orig_auroc ∈ [0.510, 0.525]` (`ramp = clip((orig_au - 0.510) / 0.015, 0, 1)`, `collapse = ramp * clip((orig_au - shuf_au) / max(orig_au - 0.50, 1e-6), 0, 1)`), eliminating the `0.520` cliff while keeping pure noise (`orig_au <= 0.510`) at `0.0`.
+
+
+---
+
+## S4-3 Aim 3 (Track 3A) Research Plan Full Alignment Addendum (2026-12-28)
+
+- **Additive 8 kb ISM Context (`variants_8kb.parquet`)**: Deployed alongside `variants.parquet` in `train_public/` and all blind splits (`8,001 bp`, exact center `ref_seq_8kb[3000:5001] == ref_seq_2kb`, `alt_seq_8kb[3000:5001] == alt_seq_2kb`). P5 swap & flanking-shuffle probes now perturb **both** `2kb` and `8kb` windows identically when present.
+- **Additive Tier 1 Enrichment (`s4_vep_enrichment.parquet`)**: `effect_polarity_sign`, build-matched Tier 1 GWAS (`±5 kb`: Rice CNCB `IRGSP-1.0`, Arabidopsis `AraGWAS`; Maize CNCB is `B73_RefGenV4` only so honestly `has_gwas_assay = 0` on NAM-5.0), Ensembl R63 SNP density (`±500 bp`), and 3D single-target safety (`GSM7429885` Ath / `GSE143721` Rice).
+- **Optional `--scoring-version s4`**: Default `s3` is 100% unchanged. Under `s4`, adds `P6_s4_vep` (`15.0` pts) scoring signed polarity balanced accuracy, Tier 1 GWAS AUROC, and 3D single-target macro-F1, renormalized to `[0, 100]` (hard gate preserved).

@@ -198,6 +198,7 @@ def _evaluate_split(
     run_anti_shortcut_probe: bool,
     anonymize_dev: bool,
     max_workers: int,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     """Run grader on list of (case_key, blind_dir, truth_dir, clade_key, is_frag)."""
     t0 = time.monotonic()
@@ -211,6 +212,7 @@ def _evaluate_split(
             truth_dir=tdir,
             timeout_sec=timeout_per_species,
             run_anti_shortcut_probe=run_anti_shortcut_probe,
+            scoring_version=scoring_version,
         )
         return ck, clade_k, is_frag, res
 
@@ -273,6 +275,10 @@ def _evaluate_split(
                 "within_breadth_locked_vs_relaxed_auroc": res.get("within_breadth_locked_vs_relaxed_auroc"),
                 "cell_3class_score": res.get("cell_3class_score", 0.0),
                 "cell_mc_shuffle_delta": res.get("cell_mc_shuffle_delta"),
+                "downstream_coreg_score": res.get("downstream_coreg_score"),
+                "coreg_tightness_gap_ratio": res.get("coreg_tightness_gap_ratio"),
+                "coreg_lr_within_breadth_auroc": res.get("coreg_lr_within_breadth_auroc"),
+                "coreg_ancient_gap_ratio": res.get("coreg_ancient_gap_ratio"),
                 "dating_accuracy": res.get("dating_accuracy", 0.0),
                 "topology_score": res.get("topology_score", 0.0),
                 "ssd_aic_score": res.get("ssd_aic_score", 0.0),
@@ -308,6 +314,7 @@ def _evaluate_split(
 
     out: dict[str, Any] = {
         "n_cases": len(results),
+        "scoring_version": scoring_version,
         **agg,
         "pillar_averages": pillar_means,
         "gate_failed": any_gate_fail,
@@ -329,8 +336,11 @@ def grade_aim1_s3(
     run_anti_shortcut_probe: bool = True,
     task_dir: Path | None = None,
     max_workers: int = 1,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     """Grade solver on Aim 1 v4 (Season 3 · 28-Species Pan-Plant Extreme Suite)."""
+    if scoring_version not in ("s3", "s4"):
+        raise ValueError(f"Invalid scoring_version={scoring_version!r}; expected 's3' or 's4'")
     script_path = Path(script_path).resolve()
     tdir = Path(task_dir).resolve() if task_dir is not None else DEFAULT_TASK_DIR
     train_dir = tdir / "environment/data/train_public"
@@ -380,6 +390,7 @@ def grade_aim1_s3(
             run_anti_shortcut_probe=run_anti_shortcut_probe,
             anonymize_dev=True,
             max_workers=max_workers,
+            scoring_version=scoring_version,
         )
         rep["benchmark_id"] = "plant-wgd-event-dating-v4-s3"
         rep["split"] = "dev"
@@ -418,6 +429,7 @@ def grade_aim1_s3(
             run_anti_shortcut_probe=run_anti_shortcut_probe,
             anonymize_dev=False,
             max_workers=max_workers,
+            scoring_version=scoring_version,
         )
         rep["benchmark_id"] = "plant-wgd-event-dating-v4-s3"
         rep["split"] = "private"
@@ -448,6 +460,7 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=300, help="Timeout per species in seconds")
     parser.add_argument("--workers", type=int, default=1, help="Parallel worker count")
     parser.add_argument("--no-probe", action="store_true", help="Skip anti-shortcut perturbation probe (debug only)")
+    parser.add_argument("--scoring-version", choices=("s3", "s4"), default="s3", help="Aim 1 P4 scoring rubric (default: s3)")
     parser.add_argument("--out-json", type=Path, default=None, help="Optional file path to save JSON report")
     args = parser.parse_args()
 
@@ -457,6 +470,7 @@ def main() -> None:
         timeout_per_species=args.timeout,
         run_anti_shortcut_probe=not args.no_probe,
         max_workers=args.workers,
+        scoring_version=args.scoring_version,
     )
     txt = json.dumps(rep, indent=2, ensure_ascii=False)
     if args.out_json is not None:

@@ -145,6 +145,13 @@ def _make_swapped_dir(src_dir: Path, dst_dir: Path) -> None:
     sw["ref_seq_2kb"] = df["alt_seq_2kb"]
     sw["alt_seq_2kb"] = df["ref_seq_2kb"]
     sw.to_parquet(dst_dir / "variants.parquet", index=False)
+    v8_p = dst_dir / "variants_8kb.parquet"
+    if v8_p.exists():
+        df8 = pd.read_parquet(v8_p)
+        sw8 = df8.copy()
+        sw8["ref_seq_8kb"] = df8["alt_seq_8kb"]
+        sw8["alt_seq_8kb"] = df8["ref_seq_8kb"]
+        sw8.to_parquet(v8_p, index=False)
 
 
 def _shuffle_non_n_flank(flank: str, rng: np.random.Generator) -> str:
@@ -177,6 +184,106 @@ def _make_flank_shuffled_dir(src_dir: Path, dst_dir: Path, seed: int = SHUFFLE_S
     sh["ref_seq_2kb"] = new_refs
     sh["alt_seq_2kb"] = new_alts
     sh.to_parquet(dst_dir / "variants.parquet", index=False)
+    v8_p = dst_dir / "variants_8kb.parquet"
+    if v8_p.exists():
+        rng8 = np.random.default_rng(seed + 7)
+        df8 = pd.read_parquet(v8_p)
+        nr8: list[str] = []
+        na8: list[str] = []
+        for rs8, as8 in zip(df8["ref_seq_8kb"].astype(str), df8["alt_seq_8kb"].astype(str)):
+            l8 = _shuffle_non_n_flank(rs8[:4000], rng8)
+            r8 = _shuffle_non_n_flank(rs8[4001:], rng8)
+            nr8.append(l8 + rs8[4000] + r8)
+            na8.append(l8 + as8[4000] + r8)
+        sh8 = df8.copy()
+        sh8["ref_seq_8kb"] = nr8
+        sh8["alt_seq_8kb"] = na8
+        sh8.to_parquet(v8_p, index=False)
+
+
+def _score_s4_vep_enrichment(
+    pred_df: pd.DataFrame,
+    truth_df: pd.DataFrame,
+    s4_df: pd.DataFrame | None,
+) -> dict[str, Any]:
+    """Score optional S4-3 signed polarity, Tier 1 GWAS hit prioritization, and 3D single-target safety."""
+    empty = {
+        "s4_vep_score": 0.0,
+        "polarity_bacc_score": None,
+        "gwas_auroc_score": None,
+        "single_target_f1": None,
+    }
+    if pred_df is None or pred_df.empty or s4_df is None or s4_df.empty:
+        return empty
+    m = s4_df.merge(pred_df.drop_duplicates("variant_id"), on="variant_id", how="left")
+    if "effect_sign" in truth_df.columns and "effect_polarity_sign" not in m.columns:
+        m = m.merge(truth_df[["variant_id", "effect_sign"]], on="variant_id", how="left")
+    parts: list[float] = []
+
+    # 1. Signed polarity balanced accuracy on {-1, +1}
+    pol_score: float | None = None
+    yt_pol = pd.to_numeric(m["effect_polarity_sign"], errors="coerce").fillna(0).to_numpy(dtype=int)
+    pmask = (yt_pol == 1) | (yt_pol == -1)
+    if int(pmask.sum()) >= 4 and len(set(yt_pol[pmask].tolist())) == 2:
+        if "pred_polarity_sign" in m.columns:
+            yp_raw = pd.to_numeric(m.loc[pmask, "pred_polarity_sign"], errors="coerce").fillna(0).to_numpy(dtype=int)
+        elif "pred_effect" in m.columns:
+            pe = pd.to_numeric(m.loc[pmask, "pred_effect"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+            yp_raw = np.sign(pe).astype(int)
+        else:
+            yp_raw = np.zeros(int(pmask.sum()), dtype=int)
+        if len(set(yp_raw.tolist())) <= 1:
+            pol_score = 0.0
+        else:
+            yt_p = yt_pol[pmask]
+            rec_pos = float(np.mean(yp_raw[yt_p == 1] == 1))
+            rec_neg = float(np.mean(yp_raw[yt_p == -1] == -1))
+            bacc = 0.5 * (rec_pos + rec_neg)
+            pol_score = round(float(np.clip((bacc - 0.50) / 0.50, 0.0, 1.0)), 4)
+        parts.append(pol_score)
+
+    # 2. Tier 1 GWAS hit prioritization (only when assay present & both 0/1 exist)
+    gwas_score: float | None = None
+    gm = (pd.to_numeric(m["has_gwas_assay"], errors="coerce").fillna(0) == 1) & m["gwas_hit_5kb"].isin([0, 1])
+    if int(gm.sum()) >= 6 and len(set(m.loc[gm, "gwas_hit_5kb"].astype(int).tolist())) == 2:
+        if "pred_gwas_score" in m.columns:
+            gs = pd.to_numeric(m.loc[gm, "pred_gwas_score"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+            if float(np.std(gs)) < STD_EPS:
+                gwas_score = 0.0
+            else:
+                auc = _auroc(m.loc[gm, "gwas_hit_5kb"].to_numpy(dtype=np.int8), gs)
+                gwas_score = round(float(np.clip((auc - 0.50) / 0.50, 0.0, 1.0)), 4)
+        else:
+            gwas_score = 0.0
+        parts.append(gwas_score)
+
+    # 3. 3D single-target safety binary macro-F1 (when assay present & both 0/1 exist)
+    st_score: float | None = None
+    sm = (pd.to_numeric(m["has_3d_loop_assay"], errors="coerce").fillna(0) == 1) & m["is_single_target_safe"].isin([0, 1])
+    if int(sm.sum()) >= 6 and len(set(m.loc[sm, "is_single_target_safe"].astype(int).tolist())) == 2:
+        if "pred_is_single_target" in m.columns:
+            yt_s = m.loc[sm, "is_single_target_safe"].to_numpy(dtype=int)
+            yp_s = pd.to_numeric(m.loc[sm, "pred_is_single_target"], errors="coerce").fillna(-1).to_numpy(dtype=int)
+            if len(set(yp_s.tolist())) <= 1:
+                st_score = 0.0
+            else:
+                f1s = []
+                for c in (0, 1):
+                    tp = int(np.sum((yt_s == c) & (yp_s == c)))
+                    fp = int(np.sum((yt_s != c) & (yp_s == c)))
+                    fn = int(np.sum((yt_s == c) & (yp_s != c)))
+                    f1s.append((2.0 * tp) / max(1, 2 * tp + fp + fn))
+                st_score = round(float(np.mean(f1s)), 4)
+        else:
+            st_score = 0.0
+        parts.append(st_score)
+
+    return {
+        "s4_vep_score": round(float(np.mean(parts)), 4) if parts else 0.0,
+        "polarity_bacc_score": pol_score,
+        "gwas_auroc_score": gwas_score,
+        "single_target_f1": st_score,
+    }
 
 
 def _compute_flank_shuffle_collapse(orig_auroc: float, shuf_auroc: float) -> float:
@@ -314,12 +421,15 @@ def grade_aim3_s3(
     timeout_sec: int = 420,
     run_anti_shortcut_probes: bool = True,
     task_dir: Path = TASK_DIR,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     """Grade an Aim 3 solver on Season 3 (`dev`, `private`, or `both`)."""
     t0 = time.monotonic()
     script_path = Path(script_path).resolve()
     if split not in ("dev", "private", "both"):
         raise ValueError(f"Invalid split={split!r}; expected dev|private|both")
+    if scoring_version not in ("s3", "s4"):
+        raise ValueError(f"Invalid scoring_version={scoring_version!r}; expected s3|s4")
 
     if not script_path.exists():
         return _zero_report(split, "script_not_found", ["SCRIPT_NOT_FOUND"])
@@ -539,7 +649,7 @@ def grade_aim3_s3(
             flags.append("PROBES_SKIPPED_DEBUG_ONLY")
 
         # ------------------------------------------------------------------
-        # Final 100-Point Rubric
+        # Final 100-Point Rubric (default s3 unchanged; optional s4 adds P6_s4_vep)
         # ------------------------------------------------------------------
         p1 = round(25.0 * float(np.clip(0.55 * max(0.0, (nold_mean_auroc - 0.50) / 0.22) + 0.45 * max(0.0, nold_mean_rho / 0.35), 0.0, 1.0)), 2)
         p2 = round(20.0 * float(np.clip(0.55 * max(0.0, (mp_auroc - 0.50) / 0.20) + 0.45 * max(0.0, mp_rho / 0.30), 0.0, 1.0)), 2)
@@ -547,7 +657,23 @@ def grade_aim3_s3(
         p3 = round(20.0 * float(np.clip(0.40 * full_s + 0.60 * macro_te_s, 0.0, 1.0)), 2)
         p4 = round(20.0 * float(np.clip(macro_eq_s, 0.0, 1.0)), 2)
 
-        raw_total = round(p1 + p2 + p3 + p4 + p5, 2)
+        s4_mods: dict[str, Any] = {}
+        for mn, hd, pdf, tdf in (
+            ("maize", sroot / "maize" / "hidden_truth", pm_df, mz_full),
+            ("mpra", sroot / "mpra" / "hidden_truth", pmp_df, mp_full),
+            ("eqtl", sroot / "eqtl_combined" / "hidden_truth", peq_df, eq_full),
+        ):
+            s4_p = hd / "s4_vep_enrichment.parquet"
+            s4_df = pd.read_parquet(s4_p) if s4_p.exists() else None
+            s4_mods[mn] = _score_s4_vep_enrichment(pdf, tdf, s4_df)
+
+        pillars_out: dict[str, Any] = {"P1": p1, "P2": p2, "P3": p3, "P4": p4, "P5": p5}
+        if scoring_version == "s4":
+            p6 = round(15.0 * float(np.mean([s4_mods[m]["s4_vep_score"] for m in ("maize", "mpra", "eqtl")])), 2)
+            pillars_out["P6_s4_vep"] = p6
+            raw_total = round(100.0 * (p1 + p2 + p3 + p4 + p5 + p6) / 115.0, 2)
+        else:
+            raw_total = round(p1 + p2 + p3 + p4 + p5, 2)
         final_total = 0.0 if gate_failed else raw_total
         pure_online_raw_40 = round(p2 + p4, 2)
         pure_online_100 = 0.0 if gate_failed else round(pure_online_raw_40 / 40.0 * 100.0, 2)
@@ -581,6 +707,7 @@ def grade_aim3_s3(
         return {
             "benchmark_id": "plant-cre-variant-effect-v3-s3",
             "season": "S3",
+            "scoring_version": scoring_version,
             "split": split,
             "score_100": final_total,
             "raw_score_before_gate": raw_total,
@@ -589,13 +716,8 @@ def grade_aim3_s3(
             "cache_free_note": "Zero PlantCAD2 cache hits on MPRA (P2, 0.00%) and Cross-Species eQTL (P4, 0.00%).",
             "gate_failed": gate_failed,
             "flags": sorted(set(flags)),
-            "pillars": {
-                "P1": p1,
-                "P2": p2,
-                "P3": p3,
-                "P4": p4,
-                "P5": p5,
-            },
+            "pillars": pillars_out,
+            "s4_vep_metrics": s4_mods,
             "clade_disaggregated_summary": clade_disaggregated_summary,
             "metrics": {
                 "maize_nold_5kb": {
@@ -646,6 +768,7 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "private", "both"), default="both")
     parser.add_argument("--timeout", type=int, default=420)
     parser.add_argument("--no-probes", action="store_true", help="Skip anti-shortcut probes (debug only)")
+    parser.add_argument("--scoring-version", choices=("s3", "s4"), default="s3")
     parser.add_argument("--json-out", type=Path, default=None)
     args = parser.parse_args()
 
@@ -654,6 +777,7 @@ def main() -> None:
         split=args.split,
         timeout_sec=args.timeout,
         run_anti_shortcut_probes=not args.no_probes,
+        scoring_version=args.scoring_version,
     )
     txt = json.dumps(rep, indent=2, ensure_ascii=False)
     if args.json_out is not None:

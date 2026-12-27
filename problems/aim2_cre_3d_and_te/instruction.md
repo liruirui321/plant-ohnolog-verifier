@@ -80,3 +80,19 @@ All 4/4 training species now include non-empty `ohnolog_sister_map.parquet` + `3
   - `monocot_dev_A` (Rice): `67.8%` → **`11.0%`** (`1,477` active / `11,930` silent)
   - `dicot_dev_A` (Arabidopsis): `50.0%` → **`25.8%`** (`285` active / `894` silent)
   - `monocot_dev_B` (Maize): `30.9%` → **`25.4%`** (`2,711` active / `7,955` silent)
+
+
+---
+
+## S4-2 Aim 2 Research Plan Full Alignment Addendum (2026-12-28)
+
+- **100% Closed-Book Blind Inputs Preserved**: zero modifications to `dev_blind/` or `private_blind/` files, and zero changes to legacy `*_truth.parquet`, `*_tss_loops.parquet`, or `*_te_truth.parquet`.
+- **Additive Training & Evaluation Enrichment (`train_cre_s4_enrichment.parquet` & `hidden_truth/<key>_s4_enrichment.parquet`)**:
+  1. **CRE Polarity & DNA Methylation (`teM`)**: `ENHANCER` / `SILENCER_BRAKE` / `POISED_BIVALENT` / `NEUTRAL` across **5 histone-covered species** (Arabidopsis, Rice, Maize narrowPeaks, Sorghum `GSM3674689/91`, Soybean `GSM3674641/43`); `is_tem_methylated` (`CG/CHG/CHH`) on Arabidopsis & Rice; honestly `UNKNOWN`/`-1`/`NaN` for Tomato (build-mismatched SL5.0 BigWig excluded) and Populus.
+  2. **`CRE × Cell-Type` Pleiotropy & Host Aim 1 Dosage Bridge**: real cell-type/organ accessibility breadth (`GSE155304` Ath sNucATAC, Rice multi-ATAC, `GSE273478` Maize 34-ct scATAC, `GSE270392` Soybean 6-organ scATAC, Tomato leaf + meristem ATAC) + `host_gene_locked_frac` / `host_dosage_zone` bridged from Aim 1.
+  3. **Explicit Structural Mechanisms**: `is_cns`, `has_3d_loop_s4`, `is_multi_gene_hub` (including **Tomato `GSE307325` 5 kb FitHiC loops**), and `has_te_s4` / `te_class_s4` (including **Tomato `ITAG4.0` RepeatModeler**).
+  4. **Population Purifying Selection**: real Ensembl R63 SNP density & `purifying_depletion_ratio` across **4 VCF species** (Arabidopsis, Rice, Maize, Sorghum); `has_daf = 0` honestly where site VCFs lack allele frequencies.
+  5. **Dual-Copy Cis-Evolution 3-Way Class**: `CONSERVED` / `SUBFUNCTIONALIZED` / `NEOFUNCTIONALIZED` (from exact 9-mer conservation against oriented WGD sister 30 kb windows + cell-type specificity).
+- **Optional Per-Prediction S4 Output Fields & `--scoring-version s4`**:
+  - Optional fields inside `predictions.json`: `pred_polarity`, `pred_cell_breadth`, `pred_is_cns`, `pred_has_3d_loop`, `pred_is_multi_gene_hub`, `pred_purifying_score`, `pred_cis_evo_class`.
+  - Default `--scoring-version s3` is 100% unchanged. Under `--scoring-version s4`, adds `P6_s4_mech` (`15.0` pts) evaluated **solely on 1-to-1 matched CRE pairs** (scaled by `match_recall_gate = min(1, n_matched / (0.20 * n_truth))`) and renormalizes to `[0, 100]` before applying the dual P5 hard gate (`×0.25`). Exact S4 Oracle scores `100.00 / 100`.

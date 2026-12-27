@@ -149,6 +149,7 @@ def grade_aim3_unified_s3(
     timeout_sec: int = 420,
     run_anti_shortcut_probes: bool = True,
     script_3b: Path | str | None = None,
+    scoring_version: str = "s3",
 ) -> dict[str, Any]:
     rep = _raw_aim3_unified_s3(
         Path(script_path),
@@ -156,6 +157,7 @@ def grade_aim3_unified_s3(
         timeout_sec=timeout_sec,
         run_anti_shortcut_probes=run_anti_shortcut_probes,
         script_3b=script_3b,
+        scoring_version=scoring_version,
     )
     return _normalize_split_result("aim3", rep, split)
 
@@ -172,6 +174,7 @@ def main() -> None:
     parser.add_argument("--script-3b", type=Path, default=None, help="Optional separate Track 3B script for --task aim3")
     parser.add_argument("--split", choices=["dev", "private", "both"], default="dev")
     parser.add_argument("--timeout", type=int, default=0, help="Optional per-task/species timeout override (seconds)")
+    parser.add_argument("--scoring-version", choices=["s3", "s4"], default="s3", help="Scoring rubric version (default: s3)")
     parser.add_argument("--harbor-out-dir", type=Path, default=None, help="Optional Harbor output dir for pure reward.txt + detailed_report.json + diagnostics.json")
     args = parser.parse_args()
 
@@ -180,7 +183,7 @@ def main() -> None:
     elif args.task == "aim2":
         rep = grade_aim2_s3(args.script, split=args.split, timeout_sec=args.timeout or 420)
     elif args.task == "aim3":
-        rep = grade_aim3_unified_s3(args.script, split=args.split, timeout_sec=args.timeout or 420, script_3b=args.script_3b)
+        rep = grade_aim3_unified_s3(args.script, split=args.split, timeout_sec=args.timeout or 420, script_3b=args.script_3b, scoring_version=args.scoring_version)
     elif args.task in ("aim3a", "aim3_vep"):
         rep = grade_aim3_s3(args.script, split=args.split, timeout_sec=args.timeout or 420)
     else:

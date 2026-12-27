@@ -1023,7 +1023,17 @@
           "placement": "SHARED_WGD",
           "is_primary": true
         }
-      ]
+      ],
+      "has_cell_dosage_3class": true,
+      "cell_dosage_eval_rows": 30000,
+      "cell_dosage_eval_counts": {
+        "LOCKED": 7256,
+        "PARTIAL": 12273,
+        "RELAXED": 10471
+      },
+      "s3_v9_masked_clusters": 82,
+      "s3_v9_kept_clusters": 82,
+      "s3_v9_masked_truth_rows": 6506
     },
     "theobroma_cacao": {
       "split": "private_blind",
@@ -1527,7 +1537,7 @@
         },
         "orig_complex_prior_sha256": "335b644d9120d060f22eebcc975573e27714db9ce0fd6c53903fb7cbdbe728ad",
         "masked_complex_prior_sha256": "ba64e979affd0692e4a0b633c69fff3f3af6da1d9532b01fbcc0811472eefdb0",
-        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/zea_mays_complex_prior_unmasked.parquet"
+        "backup_path": "$PLANT_OHNOLOG_DATA_DIR/cache/s3_v9_unmasked_backup/zea_mays_complex_prior_unmasked.parquet"
       },
       "glycine_max": {
         "seed": 202612,
@@ -1591,7 +1601,7 @@
         },
         "orig_complex_prior_sha256": "80d95987cbdd7a1206470099a56795a04246460d926f367fae07436d21be88bc",
         "masked_complex_prior_sha256": "87050123b206902b2e6cebd062aa71272cf900c40480c95f90f8819787c28812",
-        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/glycine_max_complex_prior_unmasked.parquet"
+        "backup_path": "$PLANT_OHNOLOG_DATA_DIR/cache/s3_v9_unmasked_backup/glycine_max_complex_prior_unmasked.parquet"
       },
       "solanum_lycopersicum": {
         "seed": 202612,
@@ -1655,7 +1665,7 @@
         },
         "orig_complex_prior_sha256": "e4637816ca8f0ef37d3cb7d853226c7514880c550c881164f365ef582b1e8e31",
         "masked_complex_prior_sha256": "04b0c4daa6194141cea21a0b79c4db4d4aee89812abdf824fc80c6a252397a74",
-        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/solanum_lycopersicum_complex_prior_unmasked.parquet"
+        "backup_path": "$PLANT_OHNOLOG_DATA_DIR/cache/s3_v9_unmasked_backup/solanum_lycopersicum_complex_prior_unmasked.parquet"
       },
       "populus_trichocarpa": {
         "seed": 202612,
@@ -1719,7 +1729,7 @@
         },
         "orig_complex_prior_sha256": "bcd977f14d319f87e6c898b0ac725d66511ae60298971da51827e88785d7c81e",
         "masked_complex_prior_sha256": "3427e583b31a78ee75f8804ae07cdfeb9f3cc45b3a2ad2f952a4fc5bf45eaed6",
-        "backup_path": "/Volumes/PortableSSD/plant-ohnolog-data/cache/s3_v9_unmasked_backup/populus_trichocarpa_complex_prior_unmasked.parquet"
+        "backup_path": "$PLANT_OHNOLOG_DATA_DIR/cache/s3_v9_unmasked_backup/populus_trichocarpa_complex_prior_unmasked.parquet"
       }
     }
   },
@@ -2316,5 +2326,183 @@
         "elapsed_sec": 100.23
       }
     ]
+  },
+  "s4_aim1_alignment": {
+    "sorghum_part_a": {
+      "scrna_source": "GSE225118 (Guillotin et al. 2023 Nature; 13,299 Sorghum cells, 19 clusters -> 50 MC log2(1+CPM))",
+      "n_genes_mapped_total": 22498,
+      "n_genes_direct_sorbi": 12021,
+      "n_genes_zm_rbh": 10477,
+      "scrna_gene_overlap_pct": 66.59,
+      "active_frac_gt_0p5": 0.6736,
+      "cells_per_metacell_range": [
+        15,
+        679
+      ],
+      "raw_total_rows": 141990,
+      "raw_class_counts": {
+        "LOCKED": 7256,
+        "PARTIAL": 72706,
+        "RELAXED": 62028
+      },
+      "eval_total_rows": 30000,
+      "eval_class_counts": {
+        "LOCKED": 7256,
+        "PARTIAL": 12273,
+        "RELAXED": 10471
+      },
+      "orig_clusters": 164,
+      "masked_clusters": 82,
+      "kept_clusters": 82,
+      "masked_cluster_frac": 0.5,
+      "orig_edges": 215052,
+      "kept_edges": 23176,
+      "truth_masked_rows": 6506,
+      "truth_masked_class_counts": {
+        "LOCKED": 5238,
+        "PARTIAL": 1268,
+        "RELAXED": 0
+      },
+      "naive_before_mask": {
+        "pure_cplx_macro_f1": 0.5197,
+        "pure_cplx_per_class_f1": {
+          "LOCKED": 0.8917,
+          "PARTIAL": 0.0,
+          "RELAXED": 0.6675
+        },
+        "cplx_plus_sister_macro_f1": 0.9092,
+        "cplx_plus_sister_per_class_f1": {
+          "LOCKED": 0.8917,
+          "PARTIAL": 0.8365,
+          "RELAXED": 0.9994
+        }
+      },
+      "naive_after_mask": {
+        "pure_cplx_macro_f1": 0.1408,
+        "pure_cplx_per_class_f1": {
+          "LOCKED": 0.0199,
+          "PARTIAL": 0.0,
+          "RELAXED": 0.4024
+        },
+        "cplx_plus_sister_macro_f1": 0.4691,
+        "cplx_plus_sister_per_class_f1": {
+          "LOCKED": 0.0199,
+          "PARTIAL": 0.6521,
+          "RELAXED": 0.7353
+        }
+      },
+      "backup_path": "$PLANT_OHNOLOG_DATA_DIR/cache/s3_v9_unmasked_backup/sorghum_bicolor_complex_prior_unmasked.parquet"
+    },
+    "timestamp_utc": "2026-12-27T16:41:45.164634+00:00",
+    "train_public_existing_files_untouched": true,
+    "core_6_species_scrna_complete": true,
+    "rice_sv_vcf_honestly_excluded": "oryza_sativa_structural_variations.vcf.gz holds only 1,276 Gramene genetic_marker rows, not CNVs",
+    "evolutionary_priors": {
+      "arabidopsis_thaliana": {
+        "split": "train",
+        "n_genes": 27113,
+        "phylostratum_counts": {
+          "0": 19008,
+          "1": 2640,
+          "2": 260,
+          "3": 1171,
+          "4": 4034
+        },
+        "has_cnv_prior": 0,
+        "n_cnv_desert": null,
+        "n_cnv_nonzero": null,
+        "bytes": 345872
+      },
+      "oryza_sativa": {
+        "split": "train",
+        "n_genes": 35268,
+        "phylostratum_counts": {
+          "0": 19513,
+          "1": 3018,
+          "2": 812,
+          "3": 3708,
+          "4": 8217
+        },
+        "has_cnv_prior": 0,
+        "n_cnv_desert": null,
+        "n_cnv_nonzero": null,
+        "bytes": 449583
+      },
+      "zea_mays": {
+        "split": "dev",
+        "n_genes": 39035,
+        "phylostratum_counts": {
+          "0": 25706,
+          "1": 3421,
+          "2": 763,
+          "3": 5002,
+          "4": 4143
+        },
+        "has_cnv_prior": 0,
+        "n_cnv_desert": null,
+        "n_cnv_nonzero": null,
+        "bytes": 496159
+      },
+      "sorghum_bicolor": {
+        "split": "dev",
+        "n_genes": 33788,
+        "phylostratum_counts": {
+          "0": 20334,
+          "1": 2758,
+          "2": 710,
+          "3": 4107,
+          "4": 5879
+        },
+        "has_cnv_prior": 0,
+        "n_cnv_desert": null,
+        "n_cnv_nonzero": null,
+        "bytes": 430882
+      },
+      "glycine_max": {
+        "split": "dev",
+        "n_genes": 55349,
+        "phylostratum_counts": {
+          "0": 39363,
+          "1": 6128,
+          "2": 596,
+          "3": 2337,
+          "4": 6925
+        },
+        "has_cnv_prior": 0,
+        "n_cnv_desert": null,
+        "n_cnv_nonzero": null,
+        "bytes": 695199
+      },
+      "solanum_lycopersicum": {
+        "split": "dev",
+        "n_genes": 33010,
+        "phylostratum_counts": {
+          "0": 20610,
+          "1": 3921,
+          "2": 334,
+          "3": 1778,
+          "4": 6367
+        },
+        "has_cnv_prior": 1,
+        "n_cnv_desert": 10825,
+        "n_cnv_nonzero": 22185,
+        "bytes": 450855
+      },
+      "populus_trichocarpa": {
+        "split": "dev",
+        "n_genes": 34237,
+        "phylostratum_counts": {
+          "0": 25666,
+          "1": 3733,
+          "2": 299,
+          "3": 1560,
+          "4": 2979
+        },
+        "has_cnv_prior": 0,
+        "n_cnv_desert": null,
+        "n_cnv_nonzero": null,
+        "bytes": 434860
+      }
+    }
   }
 }
