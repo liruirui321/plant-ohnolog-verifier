@@ -382,7 +382,7 @@ def create_submission_record(
     if task_id not in TASKS:
         raise ValueError(f"Unknown task_id: {task_id}. Must be one of {list(TASKS.keys())}")
     season_clean = (season or CURRENT_SEASON).strip().upper()
-    if season_clean not in ("S1", "S2", "S3"):
+    if season_clean not in ("S1", "S2", "S3", "S4"):
         season_clean = CURRENT_SEASON
     agent_clean = (agent_name or "local-agent").strip()[:48] or "local-agent"
     model_clean = (model_name or "").strip()[:64] or "unspecified"
@@ -467,7 +467,7 @@ def execute_submission(sub_id: str) -> dict[str, Any]:
     env["PYTHONPATH"] = f"{PROJECT_ROOT}:{env.get('PYTHONPATH', '')}".rstrip(":")
     env["HARBOR_LOG_DIR"] = str(log_dir)
 
-    if season == "S3":
+    if season in ("S3", "S4"):
         cmd = [
             sys.executable,
             str(PROJECT_ROOT / "verifier" / "season3_graders.py"),
@@ -478,6 +478,8 @@ def execute_submission(sub_id: str) -> dict[str, Any]:
             "--split",
             "dev",
         ]
+        if season == "S4":
+            cmd.extend(["--scoring-version", "s4"])
         timeout_total = {"aim1": 4200, "aim2": 2400, "aim3": 4200}.get(task_id, 2400)
     elif season == "S2":
         cmd = [

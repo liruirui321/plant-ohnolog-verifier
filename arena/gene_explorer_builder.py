@@ -74,6 +74,7 @@ REF_FASTAS = {
     "zea_mays": SSD_DATA / "zea_mays/reference/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.dna.toplevel.fa.gz",
     "glycine_max": SSD_DATA / "glycine_max/reference/Glycine_max.Glycine_max_v2.1.dna.toplevel.fa.gz",
     "solanum_lycopersicum": SSD_DATA / "solanum_lycopersicum/reference/Solanum_lycopersicum.SL3.0.dna.toplevel.fa.gz",
+    "sorghum_bicolor": SSD_DATA / "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.dna.toplevel.fa.gz",
 }
 
 REF_GFFS = {
@@ -82,6 +83,7 @@ REF_GFFS = {
     "zea_mays": SSD_DATA / "zea_mays/reference/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.63.gff3.gz",
     "glycine_max": SSD_DATA / "glycine_max/reference/Glycine_max.Glycine_max_v2.1.63.gff3.gz",
     "solanum_lycopersicum": SSD_DATA / "solanum_lycopersicum/reference/Solanum_lycopersicum.SL3.0.62.chr.gff3.gz",
+    "sorghum_bicolor": SSD_DATA / "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.63.gff3.gz",
 }
 
 TE_GFFS = {
@@ -213,6 +215,19 @@ SPECIES_CONFIG: dict[str, dict[str, Any]] = {
         "star_coords_path": None,
         "s4_enrichment_path": None,
         "is_star_prefix": "AGRO_SL_",
+    },
+    "sorghum_bicolor": {
+        "zh_name": "高粱",
+        "latin_name": "Sorghum bicolor",
+        "clade": "monocot",
+        "aim1_src": AIM1_DEV_BLIND / "sorghum_bicolor",
+        "aim1_strip": False,
+        "aim1_reuse": None,
+        "aim2_public_src": AIM2_TRAIN_DIR / "sorghum_bicolor",
+        "aim2_star_src": None,
+        "star_coords_path": None,
+        "s4_enrichment_path": AIM2_TRAIN_DIR / "sorghum_bicolor/train_cre_s4_enrichment.parquet",
+        "is_star_prefix": "",
     },
 }
 
@@ -1741,6 +1756,19 @@ def main() -> int:
             "genes": all_catalog,
         }
         cat_path.write_text(json.dumps(cat_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # Final catalog write so subset runs never drop trailing untouched species
+    sp_counts_f: dict[str, int] = {}
+    for r in all_catalog:
+        sp_counts_f[r["species"]] = sp_counts_f.get(r["species"], 0) + 1
+    cat_payload_f = {
+        "built_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "species_meta": {k: {"zh_name": v["zh_name"], "latin_name": v["latin_name"]} for k, v in SPECIES_CONFIG.items()},
+        "species_counts": sp_counts_f,
+        "total_genes": len(all_catalog),
+        "genes": all_catalog,
+    }
+    cat_path.write_text(json.dumps(cat_payload_f, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     print(f"\n[ALL DONE] Total catalog genes: {len(all_catalog)} -> {cat_path}", flush=True)
     return 0

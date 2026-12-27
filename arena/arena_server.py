@@ -178,7 +178,7 @@ def competitor_key(r: dict[str, Any]) -> str:
 
 def build_overview(season: str = CURRENT_SEASON) -> dict[str, Any]:
     s_clean = (season or CURRENT_SEASON).strip().upper()
-    if s_clean not in ("S1", "S2", "S3"):
+    if s_clean not in ("S1", "S2", "S3", "S4"):
         s_clean = CURRENT_SEASON
     with get_conn() as conn:
         rows = [
@@ -226,7 +226,7 @@ def build_task_detail(task_id: str, season: str = CURRENT_SEASON) -> dict[str, A
     if task_id not in TASKS:
         raise KeyError(task_id)
     s_clean = (season or CURRENT_SEASON).strip().upper()
-    if s_clean not in ("S1", "S2", "S3"):
+    if s_clean not in ("S1", "S2", "S3", "S4"):
         s_clean = CURRENT_SEASON
     with get_conn() as conn:
         rows = [
