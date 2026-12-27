@@ -16,7 +16,37 @@
 
 ---
 
-## 2. Verified Champion Leaderboard (Post-Fix Oracle-`100/100` Graders, All `gate_failed=False`, `flags=[]`)
+## 2. Core Benchmark Design Methodology & Anti-Bias Principles
+
+Hardened through 8 rounds of external platform review (`v1 → v8`) and literature calibration (`S3-v11`), every benchmark release in this repository enforces four non-negotiable engineering rules:
+
+### 2.1 Species Breadth & Cross-Clade Symmetry (Anti-Single-Species Bias)
+- **Broad phylogenetic coverage + negative controls + unseen holdouts**: Built around the 6 core Research Plan angiosperms (`3 Monocots: Maize, Sorghum, Rice` + `3 Dicots: Soybean, Arabidopsis, Tomato`), expanded in Aim 1 to **28 real Ensembl Plants R63 genomes** (non-seed moss, basal angiosperms, monocots, dicots, slow woody clocks, plus **5 zero-lineage-specific-WGD negative controls**) and **3 fragmented draft stress tests** (`N50 ≈ 500 kb`).
+- **Worst-clade & cross-clade macro scoring**: Aim 1 uses `0.70 × macro_clade_mean + 0.30 × worst_25pct_mean` CVaR scoring so strong scores cannot hide collapse on hard lineages. Ring 5 WGD+TE, CRISPR, and eQTL benchmarks apply explicit cross-clade macro-averaging (`0.5 Monocot + 0.5 Dicot`).
+- **Eliminated single-species biases**:
+  - **Motif bank de-biasing**: Replaced Arabidopsis-skewed legacy JASPAR (`74.54%` *A. thaliana*) and dropped all ortholog-transferred PlantTFDB entries, yielding a **100% direct-experimental Pan-Angiosperm library** (`320` PFMs / `108` archetypes: `23.44%` Arabidopsis, `36.56%` monocot, `37.81%` other dicot) with species-local non-coding GC calibration (`-23.3%` cross-clade drift).
+  - **Protein complex de-biasing**: Extended PanPlant transfer across 5 diverse reference proteomes (*Selaginella*, *Arabidopsis*, *Oryza*, *Solanum*, *Glycine*) and masked **50% of blind `cluster_id` complexes** in Aim 1 `dev_blind` to defeat lookup shortcuts.
+  - **Dual-clade Ring 5 symmetry**: Added `2,133` real *Arabidopsis* dicot asymmetric WGD+TE pairs alongside `157` monocot pairs (`141` Maize + `16` Rice).
+  - **Explicit assay transparency**: Missing assays (e.g., tomato without ATAC, maize without 3D loops) are hard-coded in `SPECIES_ASSAY_MATRIX` — never fabricated, imputed, or switched dynamically via `has_any_*`.
+
+### 2.2 Gene Breadth & Zero-Leakage Physical Isolation
+- **Genome-wide / large-scale non-redundant coverage**: `416,362` WGD anchor pairs (Aim 1), `2,300` 30 kb loci (Aim 2), `30k+` SNVs (Aim 3A, with **5-kb physical LD-block 5-seed deduplication** on Maize caQTL and exact **12-way `ref>alt` mutation-sign balance** on eQTLs to block GC shortcuts), `700` gazing loci, and `29` real CRISPR loci across `24` independent gene families (Aim 3B).
+- **Strict cross-split isolation**: Chromosome-level separation for same-species splits (e.g., *Arabidopsis* `Chr4–5` train vs `Chr1–3` blind), `≥ 10,000 bp` minimum physical distance across `train / dev / private` SNP splits, zero gene or WGD sister-copy overlap, and gene-level CRISPR splits paired with **gene-family macro-averaging** (`_canonical_gene_family`).
+
+### 2.3 Independent Real Multi-Omics Data & Literature Calibration
+- **100% traceable provenance & nucleotide verification**: Every dataset originates from public repositories (Ensembl Plants, NCBI GEO, PLAZA 5.0, Conservatory V10, and peer-reviewed wet-lab supplements) logged in `provenance_manifest.json`, with **100% reference FASTA nucleotide verification** for variants and CRISPR alleles.
+- **Strict separation of independent truth vs derived features**: Wet-lab assay labels (`STARR-seq`, `ATAC`, `3D loops`, `caQTL`, `MPRA`, `eQTL`, `CRISPR`, `CNS`) are explicitly distinguished in documentation from derived composite constraint indices.
+- **Physical calibration against published literature**: Replaced NG86 saturation pile-up (`Ks = 3.2381` reduced from `54,845` to `136` pairs) with an empirical **`GY94 + F3x4` codon maximum-likelihood model**, and tightened TE-CRE exaptation to dual-evidence criteria (`11.0%–25.8%` active non-CNS TE rates matching published plant literature).
+
+### 2.4 Verifier & Anti-Cheat Engineering Standards
+- **Symmetric 1-to-1 optimal bipartite matching**: Both predictions and ground truth share the exact same evaluable domain (`10–2500 bp`, `merged exon overlap ≤ 50%`, fair short-CNS rule for `truth_width < 100 bp`), matched 1-to-1 via `scipy.optimize.linear_sum_assignment` to eliminate wide-window tiling and duplicate spam.
+- **Precision-coupled recall**: Every subset recall metric (Dark-CRE, 3D loop-CRE, exapted TE-CRE) is gated by global/distal precision — zero pure-recall farming.
+- **Physical perturbation & specificity-gain hard gates (`P5`)**: Enforces 50-bp FASTA shuffle specificity F1 gain, universal `Ref↔Alt` swap antisymmetry (`swap_corr ≥ 0.80`), same-seed flanking-sequence shuffle collapse, and metacell column-shuffle detection; failed gates trigger `gate_failed=True` (`×0.25` penalty).
+- **Isolated sandbox & mandatory double gate**: Solvers run under hardened static AST audit and `0700`-isolated single-track staging; every benchmark release must pass **Oracle = `100.00 / 100`** and **all anti-cheat shortcuts < `10 / 100`**, with explicit failure reasons surfaced in `diagnostics.json` (never silent fallbacks or empty-prediction rewards).
+
+---
+
+## 3. Verified Champion Leaderboard (Post-Fix Oracle-`100/100` Graders, All `gate_failed=False`, `flags=[]`)
 
 > **Oracle & Anti-Cheat Sanity Audit (`tests/test_oracle_sanity_all3.py`)**: All 3 Aims' exact ground-truth Oracle ceilings score **`100.00 / 100`** (`Dev` & `Private`), while promoter-only (`1.75–3.08`), all-TE spam (`1.67`), and dense 500-bp tiling (`5.42–9.22`) fail P5 hard gates and score `< 10 / 100`.
 
