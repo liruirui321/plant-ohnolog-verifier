@@ -156,7 +156,7 @@ def test_track3b_slwox9_integration_and_disjointness() -> None:
 
     wox_t = priv_t[priv_t["locus_hidden"] == "Sl_WOX9"]
     assert len(wox_t) == 19
-    assert set(wox_t["dosage_zone"].unique()) == {"LOCKED", "PARTIAL", "RELAXED"}
+    assert set(wox_t["dosage_zone"].unique()) == {"Forbidden", "Tunable", "Buffered"}
     assert set(wox_t["is_functional"].unique()) == {0, 1}
     assert set(wox_t["signed_polarity"].unique()) == {-1, 0, 1}
     assert (wox_t["source_doi_hidden"] == "10.1016/j.cell.2021.02.001").all()

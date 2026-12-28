@@ -839,6 +839,9 @@ def grade_single_species_wgd_v2(
 
         verified_pairs, n_verified_blocks = _verify_collinear_synteny_support(pred_pairs, blind_genes)
         verified_frac = len(verified_pairs) / max(len(pred_pair_map), 1)
+        truth_verified_pairs, _ = _verify_collinear_synteny_support(truth_pairs, blind_genes)
+        oracle_vfrac = len(truth_verified_pairs) / max(len(truth_pair_map), 1) if len(truth_pair_map) > 0 else 1.0
+        synteny_vfrac_thresh = min(0.50, 0.75 * oracle_vfrac) if len(truth_pair_map) > 0 else 0.50
 
         # Pair Ks Spearman
         ks_spearman = 0.0
@@ -977,7 +980,7 @@ def grade_single_species_wgd_v2(
 
     # --- Combine 5 Pillars (exact 25 / 25 / 25 / 15 / 10 weights) ---
     p1 = 0.75 * pair_f1 + 0.25 * macro_f1
-    if verified_frac < 0.50 or pair_prec < 0.10 or ev_metrics["unsupported_events"] > 0 or len(pred_pair_map) == 0:
+    if verified_frac < synteny_vfrac_thresh or pair_prec < 0.10 or ev_metrics["unsupported_events"] > 0 or len(pred_pair_map) == 0:
         p1 *= 0.35
         flags.append("UNSUPPORTED_SYNTENY_PEAK")
 

@@ -721,22 +721,35 @@ def _score_aim4_s3(
             species_aucs.append(_safe_auc(ys_sp, sp_grp["priority_score"].to_numpy(dtype=float)))
     macro_species_auc = float(np.mean(species_aucs)) if species_aucs else global_auc
 
+    _p4_zone_alias = {
+        "FORBIDDEN": "Forbidden",
+        "LOCKED": "Forbidden",
+        "TUNABLE": "Tunable",
+        "PARTIAL": "Tunable",
+        "BUFFERED": "Buffered",
+        "RELAXED": "Buffered",
+    }
+    _norm_true_zone = cm["dosage_zone"].fillna("").astype(str).map(lambda v: _p4_zone_alias.get(v.strip().upper(), v.strip()))
+    _norm_pred_zone = cm["pred_zone"].fillna("").astype(str).map(lambda v: _p4_zone_alias.get(v.strip().upper(), v.strip()))
+
     top_k = max(10, int(0.20 * len(cm)))
     top_idx = np.argsort(-p_prio)[:top_k]
     top_tun = float(
         (
-            (cm["dosage_zone"].to_numpy()[top_idx] == "Tunable")
+            (_norm_true_zone.to_numpy()[top_idx] == "Tunable")
             | (cm["is_key_functional_element"].to_numpy()[top_idx] == 1)
         ).mean()
     )
-    zone_acc = float((cm["pred_zone"].to_numpy() == cm["dosage_zone"].to_numpy()).mean())
+    zone_acc = float((_norm_pred_zone.to_numpy() == _norm_true_zone.to_numpy()).mean())
 
     # Canonical gene-family macro-averaged dosage-zone accuracy (collapses CLV3, etc. across species/regions)
     cm["_gene_family"] = cm["locus_hidden"].astype(str).map(_canonical_gene_family)
+    cm["_norm_true_zone"] = _norm_true_zone
+    cm["_norm_pred_zone"] = _norm_pred_zone
     family_zone_accs: list[float] = []
     for _fam, fam_grp in cm.groupby("_gene_family"):
         family_zone_accs.append(
-            float((fam_grp["pred_zone"].to_numpy() == fam_grp["dosage_zone"].to_numpy()).mean())
+            float((fam_grp["_norm_pred_zone"].to_numpy() == fam_grp["_norm_true_zone"].to_numpy()).mean())
         )
     macro_family_zone_acc = float(np.mean(family_zone_accs)) if family_zone_accs else zone_acc
     n_gene_families = int(cm["_gene_family"].nunique())

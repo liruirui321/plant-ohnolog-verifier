@@ -54,11 +54,17 @@ def combine_track_reports(
     p3a = rep_3a.get("pillars") or {}
     p3b = rep_3b.get("pillars") or {}
 
-    p1 = round(20.0 * (_extract_p(p3a, "P1") + _extract_p(p3a, "P3")) / 45.0, 2)
-    p2 = round(20.0 * (_extract_p(p3a, "P2") + _extract_p(p3a, "P4")) / 40.0, 2)
-    p3 = round(20.0 * (_extract_p(p3b, "P1") + _extract_p(p3b, "P2") + _extract_p(p3b, "P3")) / 55.0, 2)
-    p4 = round(25.0 * _extract_p(p3b, "P4") / 35.0, 2)
-    p5 = round(7.5 * (_extract_p(p3a, "P5") / 15.0) + 7.5 * (_extract_p(p3b, "P5") / 10.0), 2)
+    gate_3a = bool(rep_3a.get("gate_failed", False))
+    gate_3b = bool(rep_3b.get("gate_failed", False))
+    gate_failed = gate_3a or gate_3b
+    mult_3a = 0.0 if gate_3a else 1.0
+    mult_3b = 0.25 if gate_3b else 1.0
+
+    p1 = round(mult_3a * 20.0 * (_extract_p(p3a, "P1") + _extract_p(p3a, "P3")) / 45.0, 2)
+    p2 = round(mult_3a * 20.0 * (_extract_p(p3a, "P2") + _extract_p(p3a, "P4")) / 40.0, 2)
+    p3 = round(mult_3b * 20.0 * (_extract_p(p3b, "P1") + _extract_p(p3b, "P2") + _extract_p(p3b, "P3")) / 55.0, 2)
+    p4 = round(mult_3b * 25.0 * _extract_p(p3b, "P4") / 35.0, 2)
+    p5 = round(mult_3a * 7.5 * (_extract_p(p3a, "P5") / 15.0) + mult_3b * 7.5 * (_extract_p(p3b, "P5") / 10.0), 2)
 
     pillars_out: dict[str, float] = {
         "P1": p1,
@@ -68,14 +74,11 @@ def combine_track_reports(
         "P5": p5,
     }
     if scoring_version == "s4":
-        p6 = round(7.5 * (_extract_p(p3a, "P6") / 15.0) + 7.5 * (_extract_p(p3b, "P6") / 15.0), 2)
+        p6 = round(mult_3a * 7.5 * (_extract_p(p3a, "P6") / 15.0) + mult_3b * 7.5 * (_extract_p(p3b, "P6") / 15.0), 2)
         pillars_out["P6_s4"] = p6
         score_100 = round(100.0 * (p1 + p2 + p3 + p4 + p5 + p6) / 115.0, 2)
     else:
         score_100 = round(p1 + p2 + p3 + p4 + p5, 2)
-    gate_3a = bool(rep_3a.get("gate_failed", False))
-    gate_3b = bool(rep_3b.get("gate_failed", False))
-    gate_failed = gate_3a or gate_3b
 
     flags: list[str] = []
     for f in rep_3a.get("flags") or []:
