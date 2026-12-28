@@ -329,6 +329,7 @@ def normalize_report(task_id: str, rep: dict[str, Any]) -> tuple[float, bool, li
             ("P3", ["P3_topology_25", "P3", "p3"]),
             ("P4", ["P4_ssd_dosage_15", "P4", "p4"]),
             ("P5", ["P5_anti_shortcut_10", "P5", "p5"]),
+            ("P6", ["P6_s4_evolutionary_prior", "P6", "p6"]),
         ]
         for k, candidates in mapping:
             for c in candidates:
@@ -337,7 +338,7 @@ def normalize_report(task_id: str, rep: dict[str, Any]) -> tuple[float, bool, li
                     break
     elif task_id == "aim2":
         pa = rep.get("pillars") or rep.get("pillar_scores") or rep
-        for idx in range(1, 6):
+        for idx in range(1, 7):
             prefix = f"P{idx}"
             for key, val in pa.items():
                 if str(key).upper().startswith(prefix) and isinstance(val, (int, float)):
@@ -361,7 +362,7 @@ def normalize_report(task_id: str, rep: dict[str, Any]) -> tuple[float, bool, li
             }
     elif task_id in ("aim3", "aim4"):
         pa = rep.get("pillars") or rep.get("pillar_scores") or rep
-        for idx in range(1, 6):
+        for idx in range(1, 7):
             prefix = f"P{idx}"
             for key, val in pa.items():
                 if str(key).upper().startswith(prefix) and isinstance(val, (int, float)):
