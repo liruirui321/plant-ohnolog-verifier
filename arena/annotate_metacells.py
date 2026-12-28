@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Annotate anonymized MC00..MC49 metacells with real biological cell-type groups.
 
-Reads the real, gene-ID-labeled source scRNA matrices on ``$PLANT_DATA_ROOT``
+Reads the real, gene-ID-labeled source scRNA matrices on `$EXT_DATA_ROOT`
 and writes a compact, self-contained `arena/gene_explorer_cache/metacell_annotations.json`
 mapping each species' exact MC00..MC49 column indices to real plant cell-type lineages:
   - oryza_sativa:         Reference transfer against GSE252040 128-cell-type atlas
@@ -9,6 +9,8 @@ mapping each species' exact MC00..MC49 column indices to real plant cell-type li
   - arabidopsis_thaliana: Canonical TAIR10 root scRNA markers (GSM7504014)
   - zea_mays:             Canonical B73 NAM5 GFF3 root markers (GSE173087)
   - glycine_max:          Canonical Wm82 GFF3 developing-seed markers (GSE243174)
+  - solanum_lycopersicum: Canonical SL3.0 GFF3 leaf markers (GSE201931)
+  - sorghum_bicolor:      B73 NAM5 1:1 RBH ortholog root markers (GSE225118)
 
 Run once with: .venv_mps/bin/python arena/annotate_metacells.py
 """
@@ -31,8 +33,8 @@ PROJECT_ROOT = ARENA_DIR.parent
 CACHE_DIR = ARENA_DIR / "gene_explorer_cache"
 OUT_JSON = CACHE_DIR / "metacell_annotations.json"
 
-SSD_DATA = Path(os.environ.get("PLANT_DATA_ROOT", "./data/plant-ohnolog-data"))
-RICE_PILOT = Path(os.environ.get("RICE_PILOT_ROOT", "./data/rice_wgd_pilot"))
+SSD_DATA = Path(os.environ.get("PLANT_OHNOLOG_DATA_DIR", "/data/plant-ohnolog-data"))
+RICE_PILOT = Path(os.environ.get("RICE_WGD_PILOT_DIR", "/data/rice_wgd_pilot"))
 RICE_PROC = RICE_PILOT / "processed"
 RICE_RAW = RICE_PILOT / "raw"
 OSA_ID_CONV = RICE_RAW / "plaza_id_conversion.osa.csv.gz"
@@ -463,6 +465,159 @@ def annotate_soybean() -> dict[str, Any]:
     }
 
 
+def annotate_tomato() -> dict[str, Any]:
+    print("\n=== solanum_lycopersicum (Leaf scRNA GSE201931) ===", flush=True)
+    src = SSD_DATA / "solanum_lycopersicum/processed/biolens_50metacell_rna_log2cpm.parquet"
+    df = pd.read_parquet(src).drop_duplicates("gene_id").set_index("gene_id")
+    mc_cols = [f"MC{i:02d}" for i in range(50)]
+    df = df[mc_cols]
+
+    # Verify exact 50/50 column parity against Aim 1 dev_blind matrix
+    dev_sc = pd.read_parquet(AIM1_DEV / "solanum_lycopersicum/scrna_metacells.parquet")
+    r_par = float(np.corrcoef(df[mc_cols].mean(0), dev_sc[mc_cols].mean(0))[0, 1])
+    print(f"  Verify 50-MC mean profile match vs Aim 1 parquet: r={r_par:.6f}", flush=True)
+    assert r_par >= 0.99, f"Tomato column parity check failed: r={r_par:.4f}"
+
+    desc = _parse_gff_name_desc(SSD_DATA / "solanum_lycopersicum/reference/Solanum_lycopersicum.SL3.0.62.chr.gff3.gz")
+    patterns = {
+        "Mesophyll": re.compile(r"\b(RBCS|LHCB|LHCA|PSB|PSA|CAB|ribulose|chlorophyll|photosystem|plastocyanin)\b", re.I),
+        "Epidermis": re.compile(r"\b(LTP|CER|KCS|lipid transfer|wax|cutin|expansin|EXPA|EXPB|defensin|PDF|GDSL)\b", re.I),
+        "Guard Cell": re.compile(r"\b(FAMA|SPCH|MUTE|SLAC1|KAT1|ALMT|OST1|MYB60|guard|stomata|potassium channel)\b", re.I),
+        "Vascular": re.compile(r"\b(SWEET|SUT|SUC|VND|CESA|IRX|LAC|laccase|PIN|cellulose synthase|sugar transporter|xylem|phloem)\b", re.I),
+        "Trichome": re.compile(r"\b(terpene synthase|TPS|chalcone|flavonoid|trichome|acyltransferase|peroxidase)\b", re.I),
+        "Dividing": re.compile(r"\b(histone|CYCB|CDKB|PCNA|MCM|cyclin|cell division|tubulin)\b", re.I),
+    }
+    group_genes: dict[str, list[str]] = {k: [] for k in patterns}
+    for gid in df.index:
+        txt = desc.get(str(gid), "")
+        if not txt:
+            continue
+        for k, pat in patterns.items():
+            if pat.search(txt):
+                group_genes[k].append(str(gid))
+    stds = df.std(axis=1)
+    for k in list(group_genes.keys()):
+        group_genes[k] = sorted(group_genes[k], key=lambda g: -float(stds.get(g, 0.0)))[:60]
+
+    group_order = ["Mesophyll", "Epidermis", "Guard Cell", "Vascular", "Trichome", "Dividing"]
+    group_short = {
+        "Mesophyll": "Mesophyll",
+        "Epidermis": "Epidermis",
+        "Guard Cell": "Guard",
+        "Vascular": "Vascular",
+        "Trichome": "Trichome",
+        "Dividing": "Dividing",
+    }
+    group_zh = {
+        "Mesophyll": "叶肉光合",
+        "Epidermis": "表皮/角质",
+        "Guard Cell": "保卫细胞/气孔",
+        "Vascular": "维管转运",
+        "Trichome": "腺毛/次生代谢",
+        "Dividing": "分裂分生",
+    }
+    order, groups, per_mc = _assign_by_marker_zscore(df, group_genes, group_zh, group_order, group_short)
+    print("  Groups:", [(g["name"], g["count"]) for g in groups], flush=True)
+    return {
+        "organ_en": "Leaf",
+        "organ_zh": "叶片单细胞图谱",
+        "atlas_id": "GSE201931",
+        "method": "SL3.0 GFF3 canonical leaf markers (mean z-score)",
+        "order": order,
+        "groups": groups,
+        "metacells": per_mc,
+    }
+
+
+def _read_cds_gene_map(path: Path, is_gz: bool = False) -> dict[str, str]:
+    out: dict[str, str] = {}
+    opener = gzip.open(path, "rt", encoding="utf-8", errors="ignore") if is_gz else path.open("r", encoding="utf-8", errors="ignore")
+    cur: str | None = None
+    buf: list[str] = []
+    with opener as fh:
+        for ln in fh:
+            if ln.startswith(">"):
+                if cur is not None:
+                    out[cur] = "".join(buf).upper()
+                hdr = ln[1:].strip()
+                gid = hdr.split()[0]
+                for tok in hdr.split():
+                    if tok.startswith("gene:"):
+                        gid = tok[5:].split(".")[0]
+                        break
+                cur, buf = gid, []
+            else:
+                buf.append(ln.strip())
+        if cur is not None:
+            out[cur] = "".join(buf).upper()
+    return out
+
+
+def annotate_sorghum() -> dict[str, Any]:
+    print("\n=== sorghum_bicolor (Root scRNA/snRNA GSE225118) ===", flush=True)
+    mc_cols = [f"MC{i:02d}" for i in range(50)]
+    df = pd.read_parquet(AIM1_DEV / "sorghum_bicolor/scrna_metacells.parquet").drop_duplicates("gene_id").set_index("gene_id")[mc_cols]
+
+    # Exact CDS bridge: anonymized GENE_* -> SORBI_*
+    ref_cds = _read_cds_gene_map(SSD_DATA / "sorghum_bicolor/reference/Sorghum_bicolor.Sorghum_bicolor_NCBIv3.cds.all.fa.gz", is_gz=True)
+    seq2sb = {s: g for g, s in ref_cds.items() if len(s) >= 60}
+    dev_cds = _read_cds_gene_map(AIM1_DEV / "sorghum_bicolor/cds_sequences.fa", is_gz=False)
+    gene_to_sb = {g: seq2sb[s] for g, s in dev_cds.items() if s in seq2sb}
+
+    # 1:1 DIAMOND RBH bridge: SORBI_* -> Maize Zm00001eb* -> B73 NAM5 GFF3 descriptions
+    rbh = pd.read_parquet(SSD_DATA / "cache/sorghum_zm_rbh_s4.parquet")
+    rbh = rbh.sort_values("bitscore_fwd", ascending=False).drop_duplicates("sb_gene_id")
+    sb_to_zm = dict(zip(rbh["sb_gene_id"].astype(str), rbh["zm_gene_id"].astype(str)))
+    zm_desc = _parse_gff_name_desc(SSD_DATA / "zea_mays/reference/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.63.gff3.gz")
+    print(f"  Linked {sum(1 for g in df.index if str(g) in gene_to_sb)}/{len(df)} scRNA genes to SORBI_*, {len(sb_to_zm)} RBH pairs", flush=True)
+
+    patterns = {
+        "Meristem": re.compile(r"\b(H3|H4|H2A|H2B|H32|H33|CYC|CYCB|CDKB|PCNA|MCM|KNOLLE|TOP2|Histone|cyclin)\b", re.I),
+        "Epidermis": re.compile(r"\b(LTP|EXP|EXPA|EXPB|RTH|DEF|CER|KCS|lipid transfer|expansin|defensin|suberin|cutin|wax)\b", re.I),
+        "Cortex": re.compile(r"\b(PIP|TIP|aquaporin|ADH|SUS|XTH|XET|sucrose synthase|xyloglucan)\b", re.I),
+        "Endodermis": re.compile(r"\b(MYB36|CASP|SHR|SCR|PER\d*|PRX\d*|peroxidase|CYP86|ESB1|casparian)\b", re.I),
+        "Vascular": re.compile(r"\b(VND|IRX|CESA|SWEET|SUT|LAC\d*|laccase|PIN\d*|SUC|cellulose synthase|lignin)\b", re.I),
+        "Root Cap": re.compile(r"\b(SMB|BRN|NAC\d*|BGLU|PG\d*|pectin|polygalacturonase|beta-glucosidase)\b", re.I),
+    }
+    group_genes: dict[str, list[str]] = {k: [] for k in patterns}
+    for gid in df.index:
+        sb_id = gene_to_sb.get(str(gid))
+        zm_id = sb_to_zm.get(sb_id) if sb_id else None
+        txt = zm_desc.get(zm_id, "") if zm_id else ""
+        if not txt:
+            continue
+        txt_clean = re.sub(r"([A-Za-z])_\d+\b", r"\1", txt)
+        txt_clean = re.sub(r"([A-Za-z]\d+)_\d+\b", r"\1", txt_clean)
+        for k, pat in patterns.items():
+            if pat.search(txt_clean):
+                group_genes[k].append(str(gid))
+    stds = df.std(axis=1)
+    for k in list(group_genes.keys()):
+        group_genes[k] = sorted(group_genes[k], key=lambda g: -float(stds.get(g, 0.0)))[:60]
+
+    group_order = ["Meristem", "Epidermis", "Cortex", "Endodermis", "Vascular", "Root Cap"]
+    group_short = {k: k for k in group_order}
+    group_zh = {
+        "Meristem": "分生区",
+        "Epidermis": "表皮/根毛",
+        "Cortex": "皮层",
+        "Endodermis": "内皮层",
+        "Vascular": "中柱/维管",
+        "Root Cap": "根冠",
+    }
+    order, groups, per_mc = _assign_by_marker_zscore(df, group_genes, group_zh, group_order, group_short)
+    print("  Groups:", [(g["name"], g["count"]) for g in groups], flush=True)
+    return {
+        "organ_en": "Root",
+        "organ_zh": "根系单细胞图谱",
+        "atlas_id": "GSE225118",
+        "method": "B73 NAM5 1:1 RBH ortholog root markers (mean z-score)",
+        "order": order,
+        "groups": groups,
+        "metacells": per_mc,
+    }
+
+
 def main() -> int:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -470,6 +625,8 @@ def main() -> int:
         "oryza_sativa": annotate_rice(),
         "zea_mays": annotate_maize(),
         "glycine_max": annotate_soybean(),
+        "solanum_lycopersicum": annotate_tomato(),
+        "sorghum_bicolor": annotate_sorghum(),
     }
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n[SAVED] {OUT_JSON} ({OUT_JSON.stat().st_size / 1024:.1f} KB)", flush=True)
