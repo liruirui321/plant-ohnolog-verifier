@@ -381,7 +381,7 @@ def _score_s4_mechanistic_enrichment(
                 except (TypeError, ValueError):
                     yp.append(float("nan"))
             rho = _safe_spearman(yt, yp)
-            cell_score = round(max(0.0, rho), 4)
+            cell_score = round(min(1.0, max(0.0, rho / 0.50)), 4)
         else:
             cell_score = 0.0
         applicable.append(cell_score)

@@ -318,14 +318,29 @@ def _score_s4_crispr_and_tier1_linkage(
             pol_score = 0.0
         parts.append(pol_score)
 
-    # 2. CRISPR 3-zone Macro-F1 (LOCKED / PARTIAL / RELAXED)
-    zone_classes = ("LOCKED", "PARTIAL", "RELAXED")
+    # 2. CRISPR 3-zone Macro-F1 (canonical Forbidden / Tunable / Buffered aligned with P4; maps LOCKED/PARTIAL/RELAXED)
+    zone_classes = ("Forbidden", "Tunable", "Buffered")
+    _zone_alias = {
+        "FORBIDDEN": "Forbidden",
+        "LOCKED": "Forbidden",
+        "TUNABLE": "Tunable",
+        "PARTIAL": "Tunable",
+        "BUFFERED": "Buffered",
+        "RELAXED": "Buffered",
+    }
     z_f1: float | None = None
-    zmask = cm["dosage_zone"].astype(str).isin(zone_classes)
-    if int(zmask.sum()) >= 6 and cm.loc[zmask, "dosage_zone"].nunique() >= 2:
+    _yt_norm = cm["dosage_zone"].fillna("").astype(str).map(lambda v: _zone_alias.get(v.strip().upper(), v.strip()))
+    zmask = _yt_norm.isin(zone_classes)
+    if int(zmask.sum()) >= 6 and _yt_norm[zmask].nunique() >= 2:
         if "pred_zone" in cm.columns:
-            yt_z = cm.loc[zmask, "dosage_zone"].astype(str).tolist()
-            yp_z = cm.loc[zmask, "pred_zone"].fillna("MISSING").astype(str).tolist()
+            yt_z = _yt_norm[zmask].tolist()
+            yp_z = (
+                cm.loc[zmask, "pred_zone"]
+                .fillna("MISSING")
+                .astype(str)
+                .map(lambda v: _zone_alias.get(v.strip().upper(), "MISSING"))
+                .tolist()
+            )
             if len({z for z in yp_z if z in zone_classes}) <= 1:
                 z_f1 = 0.0
             else:
@@ -342,33 +357,54 @@ def _score_s4_crispr_and_tier1_linkage(
             z_f1 = 0.0
         parts.append(z_f1)
 
-    # 3. Tier 1 GWAS + SNP purifying enrichment among predicted hypotheses
+    # 3. Tier 1 GWAS + SNP purifying enrichment: score-ranked AUROC over GWAS-assayed true CREs
+    # (rewards high hypothesis_score on GWAS-hit CREs; constant/all-cover spam & random score -> 0.0; Oracle -> 1.0)
     t1_score: float | None = None
-    if gaze_s4_df is not None and not gaze_s4_df.empty and hyp_df is not None and not hyp_df.empty and {"locus_id", "rel_start_bp", "rel_end_bp"}.issubset(hyp_df.columns):
+    if (
+        gaze_s4_df is not None
+        and not gaze_s4_df.empty
+        and hyp_df is not None
+        and not hyp_df.empty
+        and {"locus_id", "rel_start_bp", "rel_end_bp"}.issubset(hyp_df.columns)
+    ):
         gm_eval = gaze_s4_df[gaze_s4_df["has_gwas_assay"] == 1]
         if len(gm_eval) >= 20:
-            hyp_by: dict[str, list[tuple[int, int]]] = {}
-            for lid, s, e in zip(hyp_df["locus_id"].astype(str), hyp_df["rel_start_bp"].astype(int), hyp_df["rel_end_bp"].astype(int)):
-                hyp_by.setdefault(lid, []).append((s, e))
-            hit_flags = []
+            has_hscore = "hypothesis_score" in hyp_df.columns
+            hscores = (
+                pd.to_numeric(hyp_df["hypothesis_score"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+                if has_hscore
+                else np.ones(len(hyp_df), dtype=float)
+            )
+            hyp_by: dict[str, list[tuple[int, int, float]]] = {}
+            for lid, s, e, sc in zip(
+                hyp_df["locus_id"].astype(str),
+                hyp_df["rel_start_bp"].astype(int),
+                hyp_df["rel_end_bp"].astype(int),
+                hscores,
+            ):
+                hyp_by.setdefault(lid, []).append((s, e, float(sc)))
+            max_scores = []
+            cov_flags = []
             for r in gm_eval.itertuples(index=False):
                 ivs = hyp_by.get(str(r.locus_id), ())
-                hit_flags.append(1 if any(_overlaps(int(r.rel_start_bp), int(r.rel_end_bp), a, b) for a, b in ivs) else 0)
-            hit_arr = np.asarray(hit_flags, dtype=np.int8)
-            g_arr = gm_eval["gwas_hit_5kb"].to_numpy(dtype=np.int8)
-            rec_gate = min(1.0, float(hit_arr.mean()) / 0.20)
-            if int((g_arr == 1).sum()) >= 5 and int((g_arr == 0).sum()) >= 5 and hit_arr.sum() > 0:
-                if hit_arr.sum() == len(hit_arr):
-                    t1_score = 0.0  # All-overlap spam -> 0
+                rs, re_ = int(r.rel_start_bp), int(r.rel_end_bp)
+                ov_sc = [sc for a, b, sc in ivs if _overlaps(rs, re_, a, b)]
+                if ov_sc:
+                    cov_flags.append(1)
+                    max_scores.append(max(ov_sc))
                 else:
-                    rec_g = float(np.mean(hit_arr[g_arr == 1]))
-                    fpr_g = float(np.mean(hit_arr[g_arr == 0]))
-                    t1_score = round(float(np.clip((rec_g - fpr_g) / max(0.01, 1.0 - fpr_g), 0.0, 1.0)) * rec_gate, 4)
-                    # Wait: calibrate so exact Oracle (hit_arr == 1 on all true CREs) saturates cleanly at 1.0
-                    if int(hit_arr.sum()) == len(hit_arr):
-                        t1_score = 0.0
-                    elif rec_g >= 0.999 and fpr_g >= 0.999:
-                        t1_score = 0.0
+                    cov_flags.append(0)
+                    max_scores.append(0.0)
+            cov_arr = np.asarray(cov_flags, dtype=np.int8)
+            sc_arr = np.asarray(max_scores, dtype=float)
+            g_arr = gm_eval["gwas_hit_5kb"].to_numpy(dtype=np.int8)
+            rec_gate = min(1.0, float(cov_arr.mean()) / 0.20)
+            if int((g_arr == 1).sum()) >= 5 and int((g_arr == 0).sum()) >= 5 and cov_arr.sum() > 0:
+                if float(np.std(sc_arr)) <= 1e-12:
+                    t1_score = 0.0  # Constant-score / all-overlap spam -> 0.0
+                else:
+                    gwas_auc = _safe_auc(g_arr, sc_arr)
+                    t1_score = round(float(np.clip((gwas_auc - 0.50) / 0.50, 0.0, 1.0)) * rec_gate, 4)
             else:
                 t1_score = 0.0
             if t1_score is not None:
